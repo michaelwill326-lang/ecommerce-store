@@ -844,7 +844,7 @@ ${url}`, "success");
                 <input value={disputeReply} onChange={e => setDisputeReply(e.target.value)} placeholder="Admin response..." style={{ flex: 1, padding: "10px 14px", background: "var(--bg-secondary)", border: "1px solid var(--border-color)", borderRadius: "8px", color: "var(--text-primary)", outline: "none" }} />
                 <button onClick={async () => {
                   if (!disputeReply.trim()) return;
-                  const res = await axios.post(`${API}/api/disputes/${selectedDispute._id}/reply`, { message: disputeReply, sender: "TechMart Admin", senderType: "admin" });
+                  const res = await axios.post(`${API}/api/admin/disputes/${selectedDispute._id}/reply`, { message: disputeReply }, { headers });
                   setSelectedDispute(res.data.data);
                   setDisputeReply("");
                 }} style={{ padding: "10px 20px", background: "linear-gradient(135deg, #f97316, #dc2626)", color: "var(--text-primary)", border: "none", borderRadius: "8px", cursor: "pointer", fontWeight: "700" }}>Send</button>

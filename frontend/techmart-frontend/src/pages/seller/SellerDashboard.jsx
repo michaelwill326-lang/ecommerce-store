@@ -161,9 +161,9 @@ export default function SellerDashboard() {
   const replyDispute = async () => {
     if (!disputeReply.trim()) return;
     try {
-      const res = await axios.post(`${API}/api/disputes/${selectedDispute._id}/reply`, {
-        message: disputeReply, sender: seller.storeName, senderType: "seller"
-      });
+      const res = await axios.post(`${API}/api/seller/disputes/${selectedDispute._id}/reply`, {
+        message: disputeReply
+      }, { headers });
       setSelectedDispute(res.data.data);
       setDisputeReply("");
     } catch { setMsg("Failed to send reply"); }

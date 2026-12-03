@@ -6,6 +6,24 @@ const API =
 
 export const CartContext = createContext();
 
+// Keep different variants of the same product as separate cart entries.
+export const getCartItemKey = (item) => {
+  const productId = String(item?.productId || item?._id || "");
+  const variant = item?.selectedVariant;
+
+  if (!variant) return productId;
+
+  const variantIdentity = variant._id
+    ? String(variant._id)
+    : [
+        variant.name, variant.color, variant.size, variant.storage,
+        variant.ram, variant.battery, variant.grade,
+        variant.workingStatus, variant.condition, variant.price,
+      ].map((value) => String(value ?? "").trim()).join("|");
+
+  return `${productId}::variant::${variantIdentity}`;
+};
+
 export function CartProvider({ children }) {
   const isLoggedIn = () => !!sessionStorage.getItem("token");
 
@@ -136,11 +154,14 @@ export function CartProvider({ children }) {
     }
 
     setCart((prev) => {
-      const existing = prev.find((item) => item._id === product._id);
+      const productKey = getCartItemKey(product);
+      const existing = prev.find(
+        (item) => getCartItemKey(item) === productKey
+      );
 
       if (existing) {
         return prev.map((item) =>
-          item._id === product._id
+          getCartItemKey(item) === productKey
             ? {
                 ...item,
                 quantity: (item.quantity || 1) + 1,
@@ -161,19 +182,31 @@ export function CartProvider({ children }) {
     return true;
   };
 
-  const removeFromCart = (id) => {
+  const removeFromCart = (cartItem) => {
     if (!isLoggedIn()) return;
 
-    setCart((prev) => prev.filter((item) => item._id !== id));
+    const itemKey =
+      typeof cartItem === "object"
+        ? getCartItemKey(cartItem)
+        : String(cartItem);
+
+    setCart((prev) =>
+      prev.filter((item) => getCartItemKey(item) !== itemKey)
+    );
   };
 
-  const updateQuantity = (id, quantity) => {
+  const updateQuantity = (cartItem, quantity) => {
     if (!isLoggedIn()) return;
     if (quantity < 1) return;
 
+    const itemKey =
+      typeof cartItem === "object"
+        ? getCartItemKey(cartItem)
+        : String(cartItem);
+
     setCart((prev) =>
       prev.map((item) =>
-        item._id === id
+        getCartItemKey(item) === itemKey
           ? {
               ...item,
               quantity,

@@ -15,13 +15,11 @@ const InvalidatedTokenSchema = new mongoose.Schema({
 const InvalidatedToken = mongoose.models.InvalidatedToken ||
   mongoose.model("InvalidatedToken", InvalidatedTokenSchema);
 
+const { hasTokenSafely } = require("./utils/securityHelpers");
+
 const tokenBlacklist = {
   async has(token) {
-    try {
-      return !!(await InvalidatedToken.exists({ token }));
-    } catch {
-      return false;
-    }
+    return hasTokenSafely(token, (filter) => InvalidatedToken.exists(filter));
   },
   async add(token) {
     try {
@@ -663,6 +661,217 @@ const User = mongoose.model(
     createdAt: { type: Date, default: Date.now }
   })
 );
+// ===========================
+ // TECHMART PAY WALLET FUNDING
+ // ===========================
+const walletFundingSchema = new mongoose.Schema({
+  reference: {
+    type: String,
+    required: true,
+    unique: true,
+    trim: true
+  },
+  userId: {
+    type: mongoose.Schema.Types.ObjectId,
+    ref: "User",
+    required: true,
+    index: true
+  },
+  provider: {
+    type: String,
+    enum: ["paystack"],
+    default: "paystack",
+    required: true
+  },
+  currency: {
+    type: String,
+    enum: ["NGN"],
+    default: "NGN",
+    required: true
+  },
+  amountKobo: {
+    type: Number,
+    required: true,
+    min: 1,
+    validate: {
+      validator: Number.isSafeInteger,
+      message: "Funding amount must be a safe integer in kobo"
+    }
+  },
+  status: {
+    type: String,
+    enum: ["pending", "credited", "failed"],
+    default: "pending",
+    required: true
+  },
+  paystackTransactionId: {
+    type: String,
+    default: null
+  },
+  expiresAt: {
+    type: Date,
+    default: null
+  },
+  paidAt: {
+    type: Date,
+    default: null
+  },
+  creditedAt: {
+    type: Date,
+    default: null
+  },
+  failureReason: {
+    type: String,
+    default: null
+  }
+}, { timestamps: true });
+
+walletFundingSchema.index({ userId: 1, createdAt: -1 });
+
+const WalletFunding = mongoose.model("WalletFunding", walletFundingSchema);
+
+// ===========================
+ // TECHMART PAY BANK WITHDRAWALS
+ // ===========================
+const walletWithdrawalSchema = new mongoose.Schema({
+  reference: { type: String, required: true, unique: true, trim: true },
+  idempotencyKey: { type: String, required: true, trim: true },
+  requestFingerprint: { type: String, required: true },
+  userId: { type: mongoose.Schema.Types.ObjectId, ref: "User", required: true },
+  amount: {
+    type: Number,
+    required: true,
+    min: 500,
+    validate: {
+      validator: Number.isSafeInteger,
+      message: "Withdrawal amount must be a whole number of naira"
+    }
+  },
+  currency: { type: String, enum: ["NGN"], default: "NGN" },
+  provider: { type: String, enum: ["flutterwave"], default: "flutterwave" },
+  status: {
+    type: String,
+    enum: ["pending", "processing", "successful", "failed", "reversed", "review"],
+    default: "pending",
+    required: true
+  },
+  bankCode: { type: String, required: true },
+  accountName: { type: String, required: true },
+  accountNumberLast4: { type: String, required: true },
+  transferId: { type: String, default: null },
+  providerStatus: { type: String, default: null },
+  failureReason: { type: String, default: null },
+  reservedAt: { type: Date, default: Date.now },
+  completedAt: { type: Date, default: null },
+  refundedAt: { type: Date, default: null },
+  lastVerifiedAt: { type: Date, default: null },
+  verificationAttempts: { type: Number, default: 0 }
+}, { timestamps: true });
+
+walletWithdrawalSchema.index({ userId: 1, idempotencyKey: 1 }, { unique: true });
+walletWithdrawalSchema.index({ userId: 1, createdAt: -1 });
+walletWithdrawalSchema.index({ status: 1, updatedAt: 1 });
+
+const WalletWithdrawal = mongoose.models.WalletWithdrawal ||
+  mongoose.model("WalletWithdrawal", walletWithdrawalSchema);
+
+async function settleWalletWithdrawal(withdrawalId, transfer) {
+  const providerStatus = String(transfer?.status || "").toUpperCase();
+
+  if (!["SUCCESSFUL", "FAILED", "CANCELLED"].includes(providerStatus)) {
+    return { settled: false, status: providerStatus || "UNKNOWN" };
+  }
+
+  const session = await mongoose.startSession();
+  let result = { settled: false, status: providerStatus };
+
+  try {
+    await session.withTransaction(async () => {
+      const withdrawal = await WalletWithdrawal.findById(withdrawalId).session(session);
+      if (!withdrawal) throw new Error("Withdrawal record not found");
+
+      if (["successful", "failed", "reversed"].includes(withdrawal.status)) {
+        result = { settled: true, status: withdrawal.status };
+        return;
+      }
+
+      if (String(transfer.reference || "") !== String(withdrawal.reference)) {
+        throw new Error("Flutterwave reference mismatch");
+      }
+
+      const user = await User.findById(withdrawal.userId).session(session);
+      if (!user) throw new Error("Withdrawal owner not found");
+
+      const ledger = (user.walletTransactions || []).find(
+        x => x.reference === withdrawal.reference && x.channel === "withdrawal"
+      );
+
+      withdrawal.providerStatus = providerStatus;
+      withdrawal.transferId = transfer.id
+        ? String(transfer.id)
+        : withdrawal.transferId;
+      withdrawal.lastVerifiedAt = new Date();
+
+      if (providerStatus === "SUCCESSFUL") {
+        withdrawal.status = "successful";
+        withdrawal.completedAt = new Date();
+        withdrawal.failureReason = "";
+        if (ledger) ledger.status = "completed";
+      } else {
+        // Refund only after Flutterwave explicitly confirms terminal failure.
+        user.walletBalance = Number(user.walletBalance || 0) + Number(withdrawal.amount);
+
+        if (ledger) ledger.status = "reversed";
+
+        // Correct today's usage only; do not alter a later day's usage bucket.
+        if (user.dailyUsage && user.dailyUsage.date === getLagosDate()) {
+          user.dailyUsage.withdrawn = Math.max(
+            0,
+            Number(user.dailyUsage.withdrawn || 0) - Number(withdrawal.amount)
+          );
+        }
+
+        withdrawal.status = "reversed";
+        withdrawal.refundedAt = new Date();
+        withdrawal.failureReason = String(
+          transfer.complete_message ||
+          transfer.message ||
+          `Flutterwave transfer ${providerStatus.toLowerCase()}`
+        ).slice(0, 500);
+
+        const refundReference = `${withdrawal.reference}-REFUND`;
+        const alreadyRefunded = (user.walletTransactions || []).some(
+          x => x.reference === refundReference
+        );
+
+        if (!alreadyRefunded) {
+          user.walletTransactions.push({
+            type: "credit",
+            amount: Number(withdrawal.amount),
+            description: `Refund for failed bank withdrawal ${withdrawal.reference}`,
+            reference: refundReference,
+            channel: "withdrawal_refund",
+            status: "completed",
+            meta: {
+              provider: "flutterwave",
+              originalReference: withdrawal.reference
+            }
+          });
+        }
+      }
+
+      await user.save({ session });
+      await withdrawal.save({ session });
+
+      result = { settled: true, status: withdrawal.status };
+    });
+
+    return result;
+  } finally {
+    await session.endSession();
+  }
+}
+
 // 🧠 Behavioral Intelligence Schema
 const BehaviorEvent = mongoose.model("BehaviorEvent", new mongoose.Schema({
   userId: { type: String, default: null },
@@ -2671,47 +2880,103 @@ function checkDailyLimit(user, type, amount) {
 }
 
 // 🏦 Create Savings Vault
-app.post("/api/pay/vault/lock", auth, async (req, res) => {
+app.post("/api/pay/vault/lock", auth, pinLimiter, async (req, res) => {
+  let session;
+
   try {
-    const { amount, lockDays } = req.body;
-    if (!amount || Number(amount) < 1000) return res.status(400).json({ error: "Minimum savings amount is ₦1,000" });
-    if (![7, 30, 90].includes(Number(lockDays))) return res.status(400).json({ error: "Choose 7, 30, or 90 days" });
+    const { amount, lockDays, pin } = req.body || {};
+    const depositAmount = Number(amount);
+    const days = Number(lockDays);
 
-    const user = await User.findById(req.user.id);
-    const pinCheck = await verifyWalletPin(user, pin);
-    if (!pinCheck.ok) return res.status(400).json({ error: pinCheck.error });
+    if (!Number.isSafeInteger(depositAmount) || depositAmount < 1000) {
+      return res.status(400).json({ error: "Minimum savings amount is ₦1,000" });
+    }
 
-    if ((user.walletBalance || 0) < Number(amount)) return res.status(400).json({ error: "Insufficient wallet balance" });
+    if (![7, 30, 90].includes(days)) {
+      return res.status(400).json({ error: "Choose 7, 30, or 90 days" });
+    }
 
-    // Calculate interest (5% monthly, pro-rated)
-    const monthlyRate = 0.05;
-    const dailyRate = monthlyRate / 30;
-    const expectedInterest = Math.floor(Number(amount) * dailyRate * Number(lockDays));
-    const maturityDate = new Date(Date.now() + Number(lockDays) * 24 * 60 * 60 * 1000);
+    session = await mongoose.startSession();
+    let vault;
+    let reference;
 
-    // Deduct from wallet
-    user.walletBalance -= Number(amount);
-    user.walletTransactions.push({
-      type: "debit",
-      amount: Number(amount),
-      description: `Locked ₦${Number(amount).toLocaleString()} in Savings Vault for ${lockDays} days`,
-      reference: "VAULT-" + Date.now()
+    await session.withTransaction(async () => {
+      const user = await User.findById(req.user.id).session(session);
+
+      if (!user) {
+        const error = new Error("User account not found");
+        error.statusCode = 404;
+        throw error;
+      }
+
+      const pinCheck = await verifyWalletPin(user, pin);
+      if (!pinCheck.ok) {
+        const error = new Error(pinCheck.error);
+        error.statusCode = 400;
+        throw error;
+      }
+
+      if ((user.walletBalance || 0) < depositAmount) {
+        const error = new Error("Insufficient wallet balance");
+        error.statusCode = 400;
+        throw error;
+      }
+
+      const monthlyRate = 0.05;
+      const dailyRate = monthlyRate / 30;
+      const expectedInterest = Math.floor(depositAmount * dailyRate * days);
+      const maturityDate = new Date(Date.now() + days * 24 * 60 * 60 * 1000);
+
+      reference = "VAULT-" + Date.now() + "-" +
+        require("crypto").randomBytes(4).toString("hex");
+
+      user.walletBalance = (user.walletBalance || 0) - depositAmount;
+      user.walletTransactions.push({
+        type: "debit",
+        amount: depositAmount,
+        description: `Locked ₦${depositAmount.toLocaleString()} in Savings Vault for ${days} days`,
+        reference
+      });
+
+      await user.save({ session });
+
+      const created = await SavingsVault.create([{
+        userId: String(req.user.id),
+        amount: depositAmount,
+        lockDays: days,
+        expectedInterest,
+        maturityDate
+      }], { session });
+
+      vault = created[0];
     });
-    await user.save();
 
-    const vault = await SavingsVault.create({
-      userId: req.user.id,
-      amount: Number(amount),
-      lockDays: Number(lockDays),
-      expectedInterest,
-      maturityDate
+    if (!vault) {
+      return res.status(500).json({
+        error: "The savings deposit could not be confirmed. Please check your wallet before retrying."
+      });
+    }
+
+    try {
+      await updateNetworkScore(req.user.id, 50, {
+        savingsBalance: depositAmount
+      });
+    } catch (scoreError) {
+      console.error("Vault network score update failed:", scoreError.message);
+    }
+
+    res.json({
+      success: true,
+      vault,
+      message: `₦${depositAmount.toLocaleString()} locked for ${days} days. You'll earn ₦${vault.expectedInterest.toLocaleString()} interest!`
     });
-
-    // Update network score for saving
-    try { await updateNetworkScore(req.user.id, 50, { savingsBalance: Number(amount) }); } catch {}
-    res.json({ success: true, vault, message: `₦${Number(amount).toLocaleString()} locked for ${lockDays} days. You'll earn ₦${expectedInterest.toLocaleString()} interest!` });
   } catch (err) {
-    res.status(500).json({ error: "Failed to create savings vault" });
+    console.error("Savings Vault deposit error:", err.message);
+    res.status(err.statusCode || 500).json({
+      error: err.statusCode ? err.message : "Failed to create savings vault. No partial wallet debit should remain."
+    });
+  } finally {
+    if (session) await session.endSession().catch(() => {});
   }
 });
 
@@ -2727,34 +2992,135 @@ app.get("/api/pay/vault", auth, async (req, res) => {
 
 // 🏦 Withdraw Matured Vault
 app.post("/api/pay/vault/:vaultId/withdraw", auth, async (req, res) => {
+  let session;
+
   try {
-    const vault = await SavingsVault.findById(req.params.vaultId);
-    if (!vault) return res.status(404).json({ error: "Vault not found" });
-    if (vault.userId !== req.user.id) return res.status(403).json({ error: "Not your vault" });
-    if (vault.status !== "active") return res.status(400).json({ error: "Vault already withdrawn" });
-    if (new Date() < new Date(vault.maturityDate)) {
-      const daysLeft = Math.ceil((new Date(vault.maturityDate) - new Date()) / (1000 * 60 * 60 * 24));
-      return res.status(400).json({ error: `Vault matures in ${daysLeft} day(s). Early withdrawal not allowed.` });
+    session = await mongoose.startSession();
+
+    let result;
+
+    await session.withTransaction(async () => {
+      const now = new Date();
+      const userId = String(req.user.id);
+
+      const vault = await SavingsVault.findById(req.params.vaultId).session(session);
+
+      if (!vault) {
+        const error = new Error("Vault not found");
+        error.statusCode = 404;
+        throw error;
+      }
+
+      if (String(vault.userId) !== userId) {
+        const error = new Error("Not your vault");
+        error.statusCode = 403;
+        throw error;
+      }
+
+      if (vault.status !== "active") {
+        const error = new Error("Vault has already been withdrawn or is no longer active");
+        error.statusCode = 400;
+        throw error;
+      }
+
+      if (now < new Date(vault.maturityDate)) {
+        const daysLeft = Math.ceil(
+          (new Date(vault.maturityDate) - now) / (1000 * 60 * 60 * 24)
+        );
+        const error = new Error(
+          `Vault matures in ${daysLeft} day(s). Early withdrawal not allowed.`
+        );
+        error.statusCode = 400;
+        throw error;
+      }
+
+      const amount = Number(vault.amount);
+      const interest = Number(vault.expectedInterest);
+      const total = amount + interest;
+
+      if (
+        !Number.isSafeInteger(amount) ||
+        !Number.isSafeInteger(interest) ||
+        !Number.isSafeInteger(total) ||
+        amount <= 0 ||
+        interest < 0
+      ) {
+        const error = new Error("Vault contains an invalid balance and requires review");
+        error.statusCode = 400;
+        throw error;
+      }
+
+      // Claim the matured Vault exactly once inside the transaction.
+      const claimedVault = await SavingsVault.findOneAndUpdate(
+        {
+          _id: vault._id,
+          userId,
+          status: "active",
+          maturityDate: { $lte: now }
+        },
+        {
+          $set: {
+            status: "withdrawn",
+            interestCredited: true
+          }
+        },
+        { new: true, session }
+      );
+
+      if (!claimedVault) {
+        const error = new Error("This Vault has already been processed. Please refresh your Vault list.");
+        error.statusCode = 409;
+        throw error;
+      }
+
+      const user = await User.findById(userId).session(session);
+
+      if (!user) {
+        const error = new Error("User account not found");
+        error.statusCode = 404;
+        throw error;
+      }
+
+      const reference = "VAULT-OUT-" + Date.now() + "-" +
+        require("crypto").randomBytes(4).toString("hex");
+
+      user.walletBalance = (user.walletBalance || 0) + total;
+      user.walletTransactions.push({
+        type: "credit",
+        amount: total,
+        description: `Savings Vault matured — ₦${amount.toLocaleString()} + ₦${interest.toLocaleString()} interest`,
+        reference
+      });
+
+      await user.save({ session });
+
+      result = {
+        amount,
+        interest,
+        total
+      };
+    });
+
+    if (!result) {
+      return res.status(500).json({
+        error: "Withdrawal could not be confirmed. Please refresh your wallet and Vault list before retrying."
+      });
     }
 
-    const user = await User.findById(req.user.id);
-    const total = vault.amount + vault.expectedInterest;
-    user.walletBalance = (user.walletBalance || 0) + total;
-    user.walletTransactions.push({
-      type: "credit",
-      amount: total,
-      description: `Savings Vault matured — ₦${vault.amount.toLocaleString()} + ₦${vault.expectedInterest.toLocaleString()} interest`,
-      reference: "VAULT-OUT-" + Date.now()
+    return res.json({
+      success: true,
+      message: `₦${result.total.toLocaleString()} credited to your wallet (including ₦${result.interest.toLocaleString()} interest)!`
     });
-    await user.save();
-
-    vault.status = "withdrawn";
-    vault.interestCredited = true;
-    await vault.save();
-
-    res.json({ success: true, message: `₦${total.toLocaleString()} credited to your wallet (including ₦${vault.expectedInterest.toLocaleString()} interest)!` });
   } catch (err) {
-    res.status(500).json({ error: "Failed to withdraw vault" });
+    console.error("Savings Vault withdrawal error:", err.message);
+
+    return res.status(err.statusCode || 500).json({
+      error: err.statusCode
+        ? err.message
+        : "Withdrawal could not be confirmed. Please check your wallet and Vault status before retrying."
+    });
+  } finally {
+    if (session) await session.endSession().catch(() => {});
   }
 });
 
@@ -3129,81 +3495,18 @@ async function updateSellerResponseTime(sellerId) {
 
 // 🎁 Purchase Gift Card
 app.post("/api/giftcard/purchase", auth, async (req, res) => {
-  try {
-    const { amount } = req.body;
-    const validAmounts = [2000, 5000, 10000, 20000];
-    if (!validAmounts.includes(Number(amount))) return res.status(400).json({ error: "Invalid gift card amount. Choose ₦2,000, ₦5,000, ₦10,000 or ₦20,000" });
-
-    const user = await User.findById(req.user.id);
-    const pinCheck = await verifyWalletPin(user, pin);
-    if (!pinCheck.ok) return res.status(400).json({ error: pinCheck.error });
-
-    if ((user.walletBalance || 0) < Number(amount)) return res.status(400).json({ error: "Insufficient wallet balance" });
-
-    // Deduct from wallet
-    user.walletBalance -= Number(amount);
-    user.walletTransactions.push({
-      type: "debit",
-      amount: Number(amount),
-      description: `Gift card purchase — ₦${Number(amount).toLocaleString()}`,
-      reference: "GC-" + Date.now()
-    });
-    await user.save();
-
-    // Generate unique code
-    let code;
-    let exists = true;
-    while (exists) {
-      code = generateGiftCardCode();
-      exists = await GiftCard.findOne({ code });
-    }
-
-    const expiresAt = new Date(Date.now() + 180 * 24 * 60 * 60 * 1000); // 6 months
-    const giftCard = await GiftCard.create({ code, amount: Number(amount), purchasedBy: req.user.id, expiresAt });
-
-    res.json({ success: true, code, amount: Number(amount), expiresAt, message: `Gift card created! Share code ${code} with someone special 🎁` });
-  } catch (err) {
-    res.status(500).json({ error: "Failed to purchase gift card" });
-  }
+  return res.status(503).json({
+    success: false,
+    error: "Gift Card purchases are temporarily unavailable. Your wallet has not been charged."
+  });
 });
 
 // 🎁 Redeem Gift Card
 app.post("/api/giftcard/redeem", auth, async (req, res) => {
-  try {
-    const { code } = req.body;
-    if (!code) return res.status(400).json({ error: "Enter a gift card code" });
-
-    const giftCard = await GiftCard.findOne({ code: code.toUpperCase().trim() });
-    if (!giftCard) return res.status(404).json({ error: "Invalid gift card code" });
-    if (giftCard.status === "redeemed") return res.status(400).json({ error: "This gift card has already been redeemed" });
-    if (giftCard.status === "expired" || new Date() > giftCard.expiresAt) {
-      giftCard.status = "expired";
-      await giftCard.save();
-      return res.status(400).json({ error: "This gift card has expired" });
-    }
-    if (String(giftCard.purchasedBy) === String(req.user.id)) {
-  return res.status(400).json({ error: "You cannot redeem your own gift card" });
-}
-
-    const user = await User.findById(req.user.id);
-    user.walletBalance = (user.walletBalance || 0) + giftCard.amount;
-    user.walletTransactions.push({
-      type: "credit",
-      amount: giftCard.amount,
-      description: `Gift card redeemed — ${code}`,
-      reference: "GC-REDEEM-" + Date.now()
-    });
-    await user.save();
-
-    giftCard.status = "redeemed";
-    giftCard.redeemedBy = req.user.id;
-    giftCard.redeemedAt = new Date();
-    await giftCard.save();
-
-    res.json({ success: true, amount: giftCard.amount, message: `🎁 ₦${giftCard.amount.toLocaleString()} credited to your wallet!` });
-  } catch (err) {
-    res.status(500).json({ error: "Failed to redeem gift card" });
-  }
+  return res.status(503).json({
+    success: false,
+    error: "Gift Card redemption is temporarily unavailable. No wallet credit was made."
+  });
 });
 
 // 🎁 My Gift Cards
@@ -3652,31 +3955,373 @@ app.post("/api/pay/verify-bvn", auth, async (req, res) => {
 });
 
 app.post("/api/pay/withdraw", auth, pinLimiter, async (req, res) => {
+  const {
+    amount, bankCode, accountNumber, accountName, pin, idempotencyKey
+  } = req.body || {};
+
+  const value = Number(amount);
+  const bank = String(bankCode || "").trim();
+  const account = String(accountNumber || "").replace(/\s/g, "");
+  let name = String(accountName || "").trim();
+
+  if (
+    !Number.isSafeInteger(value) || value < 500 ||
+    !bank || !/^\d{10}$/.test(account) || !name ||
+    typeof idempotencyKey !== "string" ||
+    !/^[A-Za-z0-9_-]{16,100}$/.test(idempotencyKey)
+  ) {
+    return res.status(400).json({
+      error: "Enter a valid amount, verified bank account, account name, and request key."
+    });
+  }
+
+  if (!process.env.FLUTTERWAVE_SECRET_KEY) {
+    return res.status(503).json({
+      error: "Bank withdrawals are temporarily unavailable."
+    });
+  }
+
+  // Verify the destination account on the server before reserving wallet funds.
   try {
-    const { amount, bankCode, accountNumber, accountName, pin } = req.body;
-    if (!amount || !bankCode || !accountNumber || !accountName) return res.status(400).json({ error: "All fields are required" });
-    if (Number(amount) < 500) return res.status(400).json({ error: "Minimum withdrawal is N500" });
-
-    const user = await User.findById(req.user.id);
-    const pinCheck = await verifyWalletPin(user, pin);
-    if (!pinCheck.ok) return res.status(400).json({ error: pinCheck.error });
-
-    if ((user.walletBalance || 0) < Number(amount)) return res.status(400).json({ error: "Insufficient wallet balance" });
-
-    const reference = "WTH-FLW-" + Date.now();
-    const flwRes = await axios.post(
-      "https://api.flutterwave.com/v3/transfers",
-      { account_bank: bankCode, account_number: accountNumber, amount: Number(amount), currency: "NGN", reference, narration: `TechMart Pay — ${user.name}`, debit_currency: "NGN" },
-      { headers: { Authorization: `Bearer ${process.env.FLUTTERWAVE_SECRET_KEY}` } }
+    const accountCheck = await axios.post(
+      "https://api.flutterwave.com/v3/accounts/resolve",
+      { account_number: account, account_bank: bank },
+      {
+        headers: {
+          Authorization: `Bearer ${process.env.FLUTTERWAVE_SECRET_KEY}`
+        },
+        timeout: 15000
+      }
     );
-    if (flwRes.data.status !== "success") return res.status(400).json({ error: flwRes.data.message || "Transfer failed" });
-    user.walletBalance = (user.walletBalance || 0) - Number(amount);
-    user.walletTransactions.push({ type:"debit", amount:Number(amount), description:`Bank transfer to ${accountName} (${accountNumber})`, reference, channel:"withdrawal", status:"completed", meta:{ provider:"flutterwave", bankCode, accountNumber, accountName } });
-    await user.save();
-    res.json({ success:true, reference, message:`₦${Number(amount).toLocaleString()} is on its way to ${accountName}. Arrives in 1–2 minutes.` });
+
+    const resolvedName = String(
+      accountCheck.data?.data?.account_name || ""
+    ).trim();
+
+    const normalizeName = value => value
+      .normalize("NFKD")
+      .replace(/[\\u0300-\\u036f]/g, "")
+      .toUpperCase()
+      .replace(/[^A-Z0-9]/g, "");
+
+    if (!resolvedName ||
+        normalizeName(resolvedName) !== normalizeName(name)) {
+      return res.status(400).json({
+        error: "The account name does not match the verified bank account."
+      });
+    }
+
+    name = resolvedName;
+  } catch (verificationError) {
+    console.error(
+      "Withdrawal account verification failed:",
+      verificationError.response?.data || verificationError.message
+    );
+    return res.status(422).json({
+      error: "The destination account could not be verified. No money was deducted."
+    });
+  }
+
+  const fingerprint = crypto.createHash("sha256").update(JSON.stringify({
+    amount: value,
+    bankCode: bank,
+    accountNumber: account,
+    accountName: name.toLowerCase()
+  })).digest("hex");
+
+  let withdrawal;
+  let session;
+
+  try {
+    // A repeated request key must never initiate another transfer.
+    const previous = await WalletWithdrawal.findOne({
+      userId: req.user.id,
+      idempotencyKey
+    });
+
+    if (previous) {
+      if (previous.requestFingerprint !== fingerprint) {
+        return res.status(409).json({
+          error: "This request key was already used for different withdrawal details."
+        });
+      }
+
+      return res.status(200).json({
+        success: true,
+        reference: previous.reference,
+        status: previous.status,
+        message: "This withdrawal request is already recorded. Do not submit it again."
+      });
+    }
+
+    session = await mongoose.startSession();
+
+    await session.withTransaction(async () => {
+      const user = await User.findById(req.user.id).session(session);
+
+      if (!user) {
+        const error = new Error("User account not found");
+        error.statusCode = 404;
+        throw error;
+      }
+
+      const pinCheck = await verifyWalletPin(user, pin);
+
+      if (!pinCheck.ok) {
+        const error = new Error(pinCheck.error);
+        error.statusCode = 400;
+        throw error;
+      }
+
+      const unresolved = await WalletWithdrawal.findOne({
+        userId: user._id,
+        status: { $in: ["pending", "processing", "review"] }
+      }).session(session);
+
+      if (unresolved) {
+        const error = new Error(
+          "You already have a withdrawal awaiting confirmation. Please wait for its final status."
+        );
+        error.statusCode = 409;
+        throw error;
+      }
+
+      const limit = checkLimit(user, "withdrawal", value);
+
+      if (!limit.ok) {
+        const error = new Error(limit.error);
+        error.statusCode = 400;
+        throw error;
+      }
+
+      if (Number(user.walletBalance || 0) < value) {
+        const error = new Error("Insufficient wallet balance");
+        error.statusCode = 400;
+        throw error;
+      }
+
+      const reference = "WTH-FLW-" + Date.now() + "-" +
+        crypto.randomBytes(5).toString("hex");
+
+      // Reserve the wallet amount and create the withdrawal atomically.
+      user.walletBalance = Number(user.walletBalance || 0) - value;
+      recordUsage(user, "withdrawal", value);
+
+      user.walletTransactions.push({
+        type: "debit",
+        amount: value,
+        description: `Bank withdrawal to ${name} (****${account.slice(-4)})`,
+        reference,
+        channel: "withdrawal",
+        status: "pending",
+        meta: {
+          provider: "flutterwave",
+          bankCode: bank,
+          accountNumberLast4: account.slice(-4),
+          accountName: name
+        }
+      });
+
+      const created = await WalletWithdrawal.create([{
+        reference,
+        idempotencyKey,
+        requestFingerprint: fingerprint,
+        userId: user._id,
+        amount: value,
+        bankCode: bank,
+        accountName: name,
+        accountNumberLast4: account.slice(-4),
+        status: "processing"
+      }], { session });
+
+      withdrawal = created[0];
+      await user.save({ session });
+    });
+
+    await session.endSession();
+    session = null;
+
+    let providerResponse;
+
+    try {
+      providerResponse = await axios.post(
+        "https://api.flutterwave.com/v3/transfers",
+        {
+          account_bank: bank,
+          account_number: account,
+          amount: value,
+          currency: "NGN",
+          reference: withdrawal.reference,
+          narration: `TechMart Pay withdrawal ${withdrawal.reference}`,
+          debit_currency: "NGN"
+        },
+        {
+          headers: {
+            Authorization: `Bearer ${process.env.FLUTTERWAVE_SECRET_KEY}`,
+            "Content-Type": "application/json"
+          },
+          timeout: 20000
+        }
+      );
+    } catch (providerError) {
+      // A timeout is ambiguous. Keep funds reserved; never auto-refund here.
+      await WalletWithdrawal.updateOne(
+        { _id: withdrawal._id },
+        {
+          $set: {
+            status: "review",
+            failureReason: "Provider response was not confirmed; awaiting transfer lookup.",
+            lastVerifiedAt: new Date()
+          }
+        }
+      );
+
+      console.error(
+        "Flutterwave withdrawal response ambiguous:",
+        providerError.response?.data || providerError.message
+      );
+
+      return res.status(202).json({
+        success: true,
+        reference: withdrawal.reference,
+        status: "review",
+        message: "Your request is awaiting bank confirmation. Your funds remain reserved. Please do not submit again."
+      });
+    }
+
+    const transfer = providerResponse.data?.data || {};
+
+    if (transfer.reference && String(transfer.reference) !== withdrawal.reference) {
+      await WalletWithdrawal.updateOne(
+        { _id: withdrawal._id },
+        {
+          $set: {
+            status: "review",
+            transferId: transfer.id ? String(transfer.id) : null,
+            providerStatus: String(transfer.status || "UNKNOWN"),
+            failureReason: "Provider returned a mismatched transfer reference."
+          }
+        }
+      );
+
+      return res.status(202).json({
+        success: true,
+        reference: withdrawal.reference,
+        status: "review",
+        message: "Your request requires verification. Your funds remain reserved; do not submit again."
+      });
+    }
+
+    await WalletWithdrawal.updateOne(
+      { _id: withdrawal._id },
+      {
+        $set: {
+          transferId: transfer.id ? String(transfer.id) : null,
+          providerStatus: String(transfer.status || "UNKNOWN"),
+          lastVerifiedAt: new Date()
+        }
+      }
+    );
+
+    const providerStatus = String(transfer.status || "").toUpperCase();
+
+    if (["SUCCESSFUL", "FAILED", "CANCELLED"].includes(providerStatus)) {
+      const settled = await settleWalletWithdrawal(withdrawal._id, transfer);
+
+      return res.status(200).json({
+        success: settled.status === "successful",
+        reference: withdrawal.reference,
+        status: settled.status,
+        message: settled.status === "successful"
+          ? `₦${value.toLocaleString()} was successfully sent to ${name}.`
+          : "Flutterwave confirmed the transfer failed. The reserved amount has been returned to your wallet."
+      });
+    }
+
+    await WalletWithdrawal.updateOne(
+      { _id: withdrawal._id },
+      { $set: { status: "processing", failureReason: "" } }
+    );
+
+    return res.status(202).json({
+      success: true,
+      reference: withdrawal.reference,
+      status: "processing",
+      message: "Your withdrawal is processing. Funds remain reserved until Flutterwave confirms the final outcome. Do not submit again."
+    });
+
   } catch (err) {
+    if (session) await session.endSession();
+
+    if (err.code === 11000) {
+      const existing = await WalletWithdrawal.findOne({
+        userId: req.user.id,
+        idempotencyKey
+      });
+
+      if (existing && existing.requestFingerprint === fingerprint) {
+        return res.status(200).json({
+          success: true,
+          reference: existing.reference,
+          status: existing.status,
+          message: "This withdrawal is already recorded. Do not submit it again."
+        });
+      }
+
+      return res.status(409).json({
+        error: "This request key has already been used."
+      });
+    }
+
     console.error("Withdrawal error:", err.response?.data || err.message);
-    res.status(500).json({ error: err.response?.data?.message || "Withdrawal failed. Please try again." });
+
+    return res.status(err.statusCode || 500).json({
+      error: err.statusCode
+        ? err.message
+        : "Withdrawal could not be started. Please try again."
+    });
+  }
+});
+
+// Get the customer's unresolved withdrawal after a page refresh.
+app.get("/api/pay/withdrawals/pending", auth, async (req, res) => {
+  try {
+    const withdrawal = await WalletWithdrawal.findOne({
+      userId: req.user.id,
+      status: { $in: ["pending", "processing", "review"] }
+    }).sort({ createdAt: -1 }).select(
+      "reference amount accountName accountNumberLast4 status providerStatus createdAt"
+    );
+
+    return res.json({ success: true, withdrawal: withdrawal || null });
+  } catch (err) {
+    console.error("Pending withdrawal lookup error:", err.message);
+    return res.status(500).json({
+      error: "Could not retrieve pending withdrawal."
+    });
+  }
+});
+
+// Get one of the customer's own withdrawal records.
+app.get("/api/pay/withdrawals/:reference", auth, async (req, res) => {
+  try {
+    const withdrawal = await WalletWithdrawal.findOne({
+      reference: req.params.reference,
+      userId: req.user.id
+    }).select(
+      "reference amount accountName accountNumberLast4 status providerStatus failureReason createdAt completedAt refundedAt"
+    );
+
+    if (!withdrawal) {
+      return res.status(404).json({ error: "Withdrawal not found" });
+    }
+
+    return res.json({ success: true, withdrawal });
+  } catch (err) {
+    console.error("Withdrawal status lookup error:", err.message);
+    return res.status(500).json({
+      error: "Could not retrieve withdrawal status."
+    });
   }
 });
 
@@ -3950,37 +4595,12 @@ app.get("/api/pay/cabletv/plans/:provider", auth, async (req, res) => {
 
 // 14. Pay Cable TV Subscription
 app.post("/api/pay/cabletv", auth, pinLimiter, async (req, res) => {
-  try {
-    const { smartcardNumber, provider, planId, planName, amount, customerName, pin } = req.body;
-    if (!smartcardNumber || !provider || !planId || !amount) return res.status(400).json({ error: "All fields are required" });
-    const user = await User.findById(req.user.id);
-    const pinCheck = await verifyWalletPin(user, pin);
-    if (!pinCheck.ok) return res.status(400).json({ error: pinCheck.error });
-    if ((user.walletBalance || 0) < Number(amount)) return res.status(400).json({ error: "Insufficient wallet balance" });
-
-    const reference = "CATV-" + Date.now();
-
-    // Debit wallet first
-    user.walletBalance = (user.walletBalance || 0) - Number(amount);
-    user.walletTransactions.push({
-      type: "debit",
-      amount: Number(amount),
-      description: `${provider} ${planName || planId} for smartcard ${smartcardNumber}`,
-      reference,
-      status: "pending"
-    });
-    await user.save();
-
-    // TODO: Replace with live Clubkonnect API call when credentials are active
-    // const ckUrl = `https://www.nellobytesystems.com/APICableTVV1.asp?UserID=${process.env.CLUBKONNECT_USER_ID}&APIKey=${process.env.CLUBKONNECT_API_KEY}&CableTV=${provider}&SmartCardNo=${smartcardNumber}&PackageCode=${planId}&Amount=${amount}&RequestID=${reference}&CallBackURL=`;
-    // const ckRes = await axios.get(ckUrl);
-
-    analyzeFraud(user, "cabletv_payment", { provider, planId, amount, reference }).catch(() => {});
-    res.json({ success: true, reference, message: `${provider} ${planName || planId} subscription successful` });
-  } catch (err) {
-    console.error("Cable TV error:", err.response?.data || err.message);
-    res.status(500).json({ error: "Cable TV payment failed" });
-  }
+  // Provider integration is not active. Never debit a wallet or report
+  // a successful subscription until the provider confirms payment.
+  return res.status(503).json({
+    success: false,
+    error: "Cable TV payments are temporarily unavailable. Your wallet has not been charged."
+  });
 });
 
 
@@ -5025,6 +5645,7 @@ app.post("/api/disputes", auth, async (req, res) => {
     const { orderId, subject, description, reason } = req.body;
     if (!orderId || !description) return res.status(400).json({ error: "Order ID and description are required" });
     const user = await User.findById(req.user.id);
+    if (!user) return res.status(401).json({ error: "User account not found" });
     const order = await Order.findById(orderId);
     if (!order) return res.status(404).json({ error: "Order not found" });
     if (order.email !== user.email) return res.status(403).json({ error: "Not your order" });
@@ -5067,22 +5688,10 @@ app.get("/api/seller/disputes", sellerAuth, async (req, res) => {
   }
 });
 
-app.post("/api/disputes/:id/reply", async (req, res) => {
-  try {
-    const { message, sender, senderType } = req.body;
-    const dispute = await Dispute.findByIdAndUpdate(
-      req.params.id,
-      {
-        $push: { messages: { sender, senderType, message } },
-        status: senderType === "seller" ? "seller_responded" : "open"
-      },
-      { new: true }
-    );
-    res.json({ success: true, data: dispute });
-  } catch (err) {
-    res.status(500).json({ error: "Failed to reply to dispute" });
-  }
-});
+// Isolated dispute reply routes; dependencies use the existing production middleware and models.
+app.use(require("./routes/disputeReplies")({
+  auth, sellerAuth, adminOnly, User, Seller, Dispute
+}));
 
 app.get("/api/admin/disputes", adminOnly, async (req, res) => {
   try {
@@ -6167,10 +6776,15 @@ app.post("/api/seller/reset-password", async (req,res)=>{
 
 
 // Seller middleware
-function sellerAuth(req, res, next) {
+async function sellerAuth(req, res, next) {
   const token = req.headers.authorization?.split(" ")[1];
   if (!token) return res.status(401).json({ error: "No token" });
+
   try {
+    if (await tokenBlacklist.has(token)) {
+      return res.status(401).json({ error: "Token has been invalidated. Please log in again." });
+    }
+
     const decoded = jwt.verify(token, process.env.JWT_SECRET);
     if (decoded.role !== "seller") return res.status(403).json({ error: "Seller access only" });
     req.seller = decoded;
@@ -6562,92 +7176,315 @@ app.delete("/api/admin/sellers/:id", adminOnly, async (req, res) => {
   }
 });
 
-app.post("/api/paystack/init", async (req, res) => {
+app.post("/api/paystack/init", auth, async (req, res) => {
+  const reference = "TX-" + Date.now() + "-" + Math.random().toString(36).slice(2, 8);
+  const allocatedItems = [];
+  let buyer = null;
+  let appliedWalletDebit = 0;
+  let walletDebited = false;
+  let orderCreated = false;
+
+  const fail = (message, statusCode = 400) => {
+    const error = new Error(message);
+    error.statusCode = statusCode;
+    throw error;
+  };
+
   try {
-    const { email, amount, cart, deliveryAddress, phone, couponCode, walletDebit, deliveryFee, deliveryZone } = req.body;
-    if (!email || !amount || !cart || cart.length === 0) {
-      return res.status(400).json({ error: "Missing checkout payload information" });
+    const {
+      cart,
+      deliveryAddress,
+      phone,
+      couponCode,
+      walletDebit
+    } = req.body || {};
+
+    if (!Array.isArray(cart) || cart.length === 0) {
+      return res.status(400).json({ error: "Your cart is empty or invalid." });
     }
-    // Apply coupon discount if provided
-    let finalAmount = amount;
+
+    if (!deliveryAddress || !String(deliveryAddress).trim()) {
+      return res.status(400).json({ error: "Delivery address is required." });
+    }
+
+    if (!phone || !String(phone).trim()) {
+      return res.status(400).json({ error: "Phone number is required." });
+    }
+
+    buyer = await User.findById(req.user.id);
+    if (!buyer) return res.status(401).json({ error: "Buyer account not found." });
+
+    const variantFields = [
+      "name", "color", "size", "storage", "ram",
+      "battery", "grade", "workingStatus", "condition"
+    ];
+
+    const validatedItems = [];
+    let subtotal = 0;
+
+    // Fetch authoritative products, prices and variant details.
+    for (const item of cart) {
+      const productId = item.productId || item._id;
+      const quantity = Number(item.quantity ?? 1);
+
+      if (!productId || !mongoose.Types.ObjectId.isValid(productId)) {
+        fail("A cart item has an invalid product ID.");
+      }
+
+      if (!Number.isSafeInteger(quantity) || quantity < 1 || quantity > 100) {
+        fail("Invalid product quantity.");
+      }
+
+      const product = await Product.findById(productId).lean();
+
+      if (!product) {
+        fail("A product in your cart is no longer available.", 409);
+      }
+
+      let variant = null;
+      let variantMatch = null;
+
+      if (product.variants && product.variants.length > 0) {
+        const selected = item.selectedVariant;
+
+        if (!selected) {
+          fail(`Please select a variant for "${product.name}".`);
+        }
+
+        const suppliedFields = variantFields.filter(
+          field => selected[field] !== undefined &&
+            selected[field] !== null &&
+            String(selected[field]).trim() !== ""
+        );
+
+        variant = product.variants.find(candidate => {
+          if (selected._id) {
+            return String(candidate._id) === String(selected._id);
+          }
+
+          return suppliedFields.length > 0 &&
+            suppliedFields.every(
+              field => String(candidate[field] ?? "").trim() ===
+                String(selected[field]).trim()
+            );
+        });
+
+        if (!variant) {
+          fail(`The selected variant for "${product.name}" is no longer available.`, 409);
+        }
+
+        variantMatch = variant._id
+          ? { _id: variant._id }
+          : Object.fromEntries(
+              suppliedFields.map(field => [field, variant[field]])
+            );
+      }
+
+      const unitPrice = variant && Number(variant.price) > 0
+        ? Number(variant.price)
+        : Number(product.price);
+
+      if (!Number.isFinite(unitPrice) || unitPrice <= 0) {
+        fail(`Invalid price for "${product.name}".`);
+      }
+
+      const lineTotal = unitPrice * quantity;
+      subtotal += lineTotal;
+
+      validatedItems.push({
+        _id: String(product._id),
+        productId: String(product._id),
+        name: product.name,
+        price: unitPrice,
+        quantity,
+        image: product.images?.[0] || item.image || "",
+        images: product.images || [],
+        vendorId: product.vendorId || "",
+        vendorName: product.vendorName || "",
+        ...(variant ? {
+          selectedVariant: {
+            ...(variant._id ? { _id: String(variant._id) } : {}),
+            ...Object.fromEntries(
+              variantFields.map(field => [field, variant[field] ?? ""])
+            ),
+            price: Number(variant.price) || unitPrice
+          }
+        } : {})
+      });
+
+      validatedItems[validatedItems.length - 1]._stockReservation = {
+        productId: String(product._id),
+        quantity,
+        variantMatch
+      };
+    }
+
+    // Revalidate coupon against the database-calculated subtotal.
+    let discount = 0;
     let appliedCoupon = null;
-    let appliedWalletDebit = 0;
+
     if (couponCode) {
-      const coupon = await Coupon.findOne({ code: couponCode.toUpperCase(), active: true });
-      if (coupon && (!coupon.expiresAt || new Date() <= coupon.expiresAt) && amount >= coupon.minOrder) {
-        const discount = coupon.type === "percent"
-          ? Math.round((coupon.value / 100) * amount)
-          : Math.min(coupon.value, amount);
-        finalAmount = amount - discount;
-        appliedCoupon = couponCode.toUpperCase();
+      const normalizedCode = String(couponCode).trim().toUpperCase();
+      const coupon = await Coupon.findOne({
+        code: normalizedCode,
+        active: true
+      });
+
+      if (!coupon) fail("This coupon is invalid or inactive.");
+
+      if (coupon.expiresAt && new Date() > new Date(coupon.expiresAt)) {
+        fail("This coupon has expired.");
       }
-    }
-    // Apply wallet debit
-    if (walletDebit && walletDebit > 0) {
-      const buyer = await User.findOne({ email });
-      if (buyer && buyer.walletBalance >= walletDebit) {
-        appliedWalletDebit = Math.min(walletDebit, finalAmount);
-        finalAmount = Math.max(0, finalAmount - appliedWalletDebit);
+
+      if (subtotal < (Number(coupon.minOrder) || 0)) {
+        fail("Your order does not meet this coupon's minimum spend.");
       }
+
+      discount = coupon.type === "percent"
+        ? Math.min(subtotal, Math.round((Number(coupon.value) / 100) * subtotal))
+        : Math.min(subtotal, Number(coupon.value) || 0);
+
+      appliedCoupon = normalizedCode;
     }
 
-    const reference = "TX-" + Date.now();
-    const allocatedItems = [];
+    // Calculate delivery on the server. The free-delivery threshold
+    // uses the product subtotal, before coupon deductions.
+    const delivery = calculateDeliveryFee(String(deliveryAddress).trim());
+    const deliveryFee = subtotal >= FREE_DELIVERY_THRESHOLD ? 0 : delivery.fee;
+    const deliveryZone = delivery.zone;
 
-    // ⚡ RUN ATOMIC CHECK & DECREMENT LOOP FOR ALL CART ITEMS
-    try {
-      for (const item of cart) {
-        // Find item and decrement stock ONLY if existing stock is >= requested qty
-        const updatedProduct = await Product.findOneAndUpdate(
+    const amountBeforeWallet = Math.max(0, subtotal - discount + deliveryFee);
+    const requestedWalletDebit = Number(walletDebit || 0);
+
+    if (!Number.isFinite(requestedWalletDebit) || requestedWalletDebit < 0) {
+      fail("Invalid wallet payment amount.");
+    }
+
+    appliedWalletDebit = Math.min(
+      requestedWalletDebit,
+      Math.max(0, Number(buyer.walletBalance) || 0),
+      amountBeforeWallet
+    );
+
+    const finalAmount = Math.max(0, amountBeforeWallet - appliedWalletDebit);
+
+    // Atomically reserve parent or selected-variant stock.
+    for (const item of validatedItems) {
+      const reservation = item._stockReservation;
+      let updatedProduct;
+
+      if (reservation.variantMatch) {
+        updatedProduct = await Product.findOneAndUpdate(
           {
-            _id: item._id || item.productId,
-            stock: { $gte: item.quantity || 1 }
+            _id: reservation.productId,
+            variants: {
+              $elemMatch: {
+                ...reservation.variantMatch,
+                stock: { $gte: reservation.quantity }
+              }
+            }
           },
           {
-            $inc: { stock: -(item.quantity || 1) }
+            $inc: {
+              "variants.$.stock": -reservation.quantity
+            }
           },
           { new: true }
         );
-
-        // If update yields null, it means stock is insufficient
-        if (!updatedProduct) {
-          throw new Error(`Item "${item.name || 'Product'}" is out of stock or unavailable.`);
-        }
-
-        // Log local tracking array to roll back changes if an upcoming item checks out failing
-        allocatedItems.push({
-          productId: item._id || item.productId,
-          quantity: item.quantity || 1
-        });
-        // Send low stock alert if stock drops to 5 or below
-        if (updatedProduct.stock <= 5) {
-          sendLowStockAlert(updatedProduct).catch(err => console.error("Low stock alert failed:", err.message));
-        }
+      } else {
+        updatedProduct = await Product.findOneAndUpdate(
+          {
+            _id: reservation.productId,
+            stock: { $gte: reservation.quantity }
+          },
+          {
+            $inc: { stock: -reservation.quantity }
+          },
+          { new: true }
+        );
       }
-    } catch (stockError) {
-      // 🔄 ROLLBACK COMPLETED DECREMENTS IF THE TRANSACTION CALL ABORTS MID-LOOP
-      for (const rollbackItem of allocatedItems) {
-        await Product.findByIdAndUpdate(rollbackItem.productId, {
-          $inc: { stock: rollbackItem.quantity }
-        });
+
+      if (!updatedProduct) {
+        fail(`"${item.name}" has insufficient stock. Please update your cart.`, 409);
       }
-      return res.status(400).json({ error: stockError.message });
+
+      allocatedItems.push(reservation);
+
+      if (!reservation.variantMatch && updatedProduct.stock <= 5) {
+        sendLowStockAlert(updatedProduct).catch(error =>
+          console.error("Low stock alert failed:", error.message)
+        );
+      }
     }
 
-    // Create pending database record since items are locked down securely
-    // Deduct wallet if used
+    // Debit the wallet with a balance condition to prevent overspending.
     if (appliedWalletDebit > 0) {
-      await User.findOneAndUpdate({ email }, {
-        $inc: { walletBalance: -appliedWalletDebit },
-        $push: { walletTransactions: { type: "debit", amount: appliedWalletDebit, description: `Wallet payment for order ${reference}`, reference } }
+      const debitedBuyer = await User.findOneAndUpdate(
+        {
+          _id: buyer._id,
+          walletBalance: { $gte: appliedWalletDebit }
+        },
+        {
+          $inc: { walletBalance: -appliedWalletDebit },
+          $push: {
+            walletTransactions: {
+              type: "debit",
+              amount: appliedWalletDebit,
+              description: `Wallet payment for order ${reference}`,
+              reference
+            }
+          }
+        },
+        { new: true }
+      );
+
+      if (!debitedBuyer) {
+        fail("Your wallet balance changed. Please try checkout again.", 409);
+      }
+
+      walletDebited = true;
+    }
+
+    // Never store client-submitted prices or delivery charges.
+    const orderItems = validatedItems.map(({ _stockReservation, ...item }) => item);
+
+    await Order.create({
+      email: buyer.email,
+      items: orderItems,
+      amount: finalAmount,
+      originalAmount: subtotal + deliveryFee,
+      couponCode: appliedCoupon,
+      walletDebit: appliedWalletDebit,
+      deliveryFee,
+      deliveryZone,
+      reference,
+      status: "Pending",
+      deliveryAddress: String(deliveryAddress).trim(),
+      phone: String(phone).trim()
+    });
+
+    orderCreated = true;
+
+    // A wallet-only checkout needs no Paystack transaction.
+    if (finalAmount === 0) {
+      await Order.findOneAndUpdate(
+        { reference, status: "Pending" },
+        { $set: { status: "Paid", paymentMethod: "TechMart Wallet" } }
+      );
+
+      const frontendUrl = (
+        process.env.FRONTEND_URL || "https://techmart-frontend.onrender.com"
+      ).replace(/\/$/, "");
+
+      return res.json({
+        url: `${frontendUrl}/success?reference=${encodeURIComponent(reference)}`
       });
     }
-    await Order.create({ email, items: cart, amount: finalAmount, originalAmount: amount, couponCode: appliedCoupon, walletDebit: appliedWalletDebit, deliveryFee: deliveryFee || 0, deliveryZone: deliveryZone || "", reference, status: "Pending", deliveryAddress: deliveryAddress || "", phone: phone || "" });
 
     const response = await axios.post(
       "https://api.paystack.co/transaction/initialize",
       {
-        email,
+        email: buyer.email,
         amount: Math.round(finalAmount * 100),
         reference,
         callback_url: `${process.env.FRONTEND_URL}/success`
@@ -6659,51 +7496,77 @@ app.post("/api/paystack/init", async (req, res) => {
         }
       }
     );
-    res.json({ url: response.data.data.authorization_url });
-  } catch (err) {
-    console.error("PAYSTACK ERROR:", err.response?.data || err.message);
 
-    // Roll back stock and wallet debit if Paystack initialization fails.
-    try {
-      if (typeof allocatedItems !== "undefined" && Array.isArray(allocatedItems)) {
-        for (const rollbackItem of allocatedItems) {
-          await Product.findByIdAndUpdate(rollbackItem.productId, {
-            $inc: { stock: rollbackItem.quantity }
-          });
-        }
-      }
+    const authorizationUrl = response.data?.data?.authorization_url;
 
-      if (typeof appliedWalletDebit !== "undefined" && appliedWalletDebit > 0 && email) {
-        await User.findOneAndUpdate(
-          { email },
-          {
-            $inc: { walletBalance: appliedWalletDebit },
-            $push: {
-              walletTransactions: {
-                type: "credit",
-                amount: appliedWalletDebit,
-                description: "Wallet refund after failed Paystack initialization",
-                reference: typeof reference !== "undefined" ? reference : "PAYSTACK-INIT-REFUND-" + Date.now()
-              }
-            }
-          }
-        );
-      }
-
-      if (typeof reference !== "undefined") {
-        await Order.deleteOne({ reference, status: "Pending" });
-      }
-
-      console.log("✅ Paystack initialization rollback completed");
-    } catch (rollbackError) {
-      console.error("❌ Paystack rollback failed:", rollbackError.message);
+    if (!authorizationUrl) {
+      throw new Error("Paystack did not return a payment authorization URL.");
     }
 
-    res.status(500).json({ error: "Payment routing setup failed" });
+    return res.json({ url: authorizationUrl });
+
+  } catch (err) {
+    console.error("PAYSTACK CHECKOUT ERROR:", err.response?.data || err.message);
+
+    // Restore stock reservations in reverse order.
+    for (const reservation of allocatedItems.reverse()) {
+      try {
+        if (reservation.variantMatch) {
+          await Product.findOneAndUpdate(
+            {
+              _id: reservation.productId,
+              variants: { $elemMatch: reservation.variantMatch }
+            },
+            {
+              $inc: {
+                "variants.$.stock": reservation.quantity
+              }
+            }
+          );
+        } else {
+          await Product.findByIdAndUpdate(
+            reservation.productId,
+            { $inc: { stock: reservation.quantity } }
+          );
+        }
+      } catch (rollbackError) {
+        console.error("Stock rollback failed:", rollbackError.message);
+      }
+    }
+
+    // Refund wallet funds if the debit succeeded.
+    if (walletDebited && buyer) {
+      try {
+        await User.findByIdAndUpdate(buyer._id, {
+          $inc: { walletBalance: appliedWalletDebit },
+          $push: {
+            walletTransactions: {
+              type: "credit",
+              amount: appliedWalletDebit,
+              description: "Wallet refund after failed Paystack initialization",
+              reference: `REFUND-${reference}`
+            }
+          }
+        });
+      } catch (refundError) {
+        console.error("Wallet refund failed:", refundError.message);
+      }
+    }
+
+    if (orderCreated) {
+      try {
+        await Order.deleteOne({ reference, status: "Pending" });
+      } catch (deleteError) {
+        console.error("Pending order cleanup failed:", deleteError.message);
+      }
+    }
+
+    return res.status(err.statusCode || 500).json({
+      error: err.statusCode ? err.message : "Payment setup failed. Please try again."
+    });
   }
 });
 
-/* 2. SECURE & IDEMPOTENT WEBHOOK RECEIVER */
 app.post("/api/paystack/webhook", express.raw({ type: "application/json" }), async (req, res) => {
   try {
     // 1. VERIFY SIGNATURE
@@ -10254,6 +11117,143 @@ cron.schedule("0 8 * * *", async () => {
       responseTimeMs: Date.now() - monitorStartedAt,
       error: e.message
     });
+  }
+});
+
+// ── Flutterwave withdrawal reconciliation (every 5 minutes)
+cron.schedule("*/5 * * * *", async () => {
+  const startedAt = Date.now();
+
+  try {
+    const items = await WalletWithdrawal.find({
+      status: { $in: ["pending", "processing", "review"] }
+    }).sort({ updatedAt: 1 }).limit(50);
+
+    for (const item of items) {
+      try {
+        if (!process.env.FLUTTERWAVE_SECRET_KEY) {
+          throw new Error("Flutterwave secret key is not configured");
+        }
+
+        const headers = {
+          Authorization: `Bearer ${process.env.FLUTTERWAVE_SECRET_KEY}`
+        };
+
+        let transfer = null;
+
+        if (item.transferId) {
+          const response = await axios.get(
+            `https://api.flutterwave.com/v3/transfers/${encodeURIComponent(item.transferId)}`,
+            { headers, timeout: 15000 }
+          );
+          transfer = response.data?.data || null;
+        } else {
+          // Flutterwave v3 defaults the transfer list to successful.
+          // Search both documented terminal statuses so failed transfers
+          // can also be found and safely refunded after an ambiguous timeout.
+          const responses = await Promise.all(
+            ["successful", "failed", "cancelled"].map(status =>
+              axios.get(
+                "https://api.flutterwave.com/v3/transfers",
+                {
+                  headers,
+                  params: {
+                    reference: item.reference,
+                    page: 1,
+                    status
+                  },
+                  timeout: 15000
+                }
+              )
+            )
+          );
+
+          const rows = responses.flatMap(response =>
+            Array.isArray(response.data?.data) ? response.data.data : []
+          );
+
+          transfer = rows.find(
+            row => String(row.reference || "") === item.reference
+          ) || null;
+        }
+
+        if (!transfer) {
+          // A missing lookup result is NOT proof of failure.
+          await WalletWithdrawal.updateOne(
+            { _id: item._id },
+            {
+              $set: {
+                status: "review",
+                failureReason: "Transfer not visible in provider lookup; funds remain reserved.",
+                lastVerifiedAt: new Date()
+              },
+              $inc: { verificationAttempts: 1 }
+            }
+          );
+          continue;
+        }
+
+        if (String(transfer.reference || "") !== item.reference) {
+          throw new Error("Flutterwave lookup returned a mismatched reference");
+        }
+
+        await WalletWithdrawal.updateOne(
+          { _id: item._id },
+          {
+            $set: {
+              transferId: transfer.id ? String(transfer.id) : item.transferId,
+              providerStatus: String(transfer.status || "UNKNOWN"),
+              lastVerifiedAt: new Date()
+            },
+            $inc: { verificationAttempts: 1 }
+          }
+        );
+
+        await settleWalletWithdrawal(item._id, transfer);
+
+      } catch (error) {
+        console.error(
+          `Withdrawal reconciliation ${item.reference}:`,
+          error.response?.data || error.message
+        );
+
+        await WalletWithdrawal.updateOne(
+          { _id: item._id },
+          {
+            $set: {
+              status: "review",
+              failureReason: "Provider status could not be verified; funds remain reserved.",
+              lastVerifiedAt: new Date()
+            },
+            $inc: { verificationAttempts: 1 }
+          }
+        );
+      }
+    }
+
+    await recordSystemStatus(
+      "flutterwave-withdrawal-reconciliation",
+      "healthy",
+      {
+        responseTimeMs: Date.now() - startedAt,
+        metadata: { checked: items.length }
+      }
+    );
+
+  } catch (error) {
+    console.error(
+      "Flutterwave withdrawal reconciliation cron error:",
+      error.message
+    );
+
+    await recordSystemStatus(
+      "flutterwave-withdrawal-reconciliation",
+      "down",
+      {
+        responseTimeMs: Date.now() - startedAt,
+        error: error.message
+      }
+    );
   }
 });
 

@@ -32,7 +32,10 @@ export default function TechMartPay() {
   // Withdraw state
   const [withdrawForm, setWithdrawForm] = useState({ amount: "", bankCode: "", accountNumber: "", accountName: "" });
   const [withdrawLoading, setWithdrawLoading] = useState(false);
+  const [withdrawRequestKey, setWithdrawRequestKey] = useState("");
   const [verifyingAccount, setVerifyingAccount] = useState(false);
+  const [withdrawalPending, setWithdrawalPending] = useState(false);
+  const [withdrawalReference, setWithdrawalReference] = useState("");
   const [bvnInput, setBvnInput] = useState("");
   const [bvnLoading, setBvnLoading] = useState(false);
   const [bvnVerified, setBvnVerified] = useState(false);
@@ -222,17 +225,55 @@ const [otpTimer, setOtpTimer] = useState(600);
     finally { setVaultLoading(false); }
   };
 
-  const lockVault = async () => {
-    if (!vaultForm.amount || Number(vaultForm.amount) < 1000) return setMsg({ text: "Minimum savings is ₦1,000", type: "error" });
+  const lockVault = async (pin) => {
+    const depositAmount = Number(vaultForm.amount);
+    const lockDays = Number(vaultForm.lockDays);
+
+    if (!Number.isSafeInteger(depositAmount) || depositAmount < 1000) {
+      return setMsg({ text: "Minimum savings is ₦1,000", type: "error" });
+    }
+
+    const userId = String(user?._id || user?.id || "account");
+    const fingerprint = `${depositAmount}:${lockDays}`;
+    const storageKey = `techmart:vault-deposit:${userId}:${fingerprint}`;
+
     setVaultLoading(true);
     try {
-      const res = await axios.post(`${API}/api/pay/vault/lock`, vaultForm, { headers });
+      let idempotencyKey = sessionStorage.getItem(storageKey);
+      if (!idempotencyKey) {
+        idempotencyKey = window.crypto?.randomUUID?.() ||
+          `vault-${Date.now()}-${Math.random().toString(36).slice(2)}-${Math.random().toString(36).slice(2)}`;
+        sessionStorage.setItem(storageKey, idempotencyKey);
+      }
+
+      const res = await axios.post(
+        `${API}/api/pay/vault/lock`,
+        { ...vaultForm, amount: depositAmount, lockDays, pin },
+        {
+          headers: {
+            ...headers,
+            "Idempotency-Key": idempotencyKey
+          }
+        }
+      );
+
+      sessionStorage.removeItem(storageKey);
       setMsg({ text: res.data.message, type: "success" });
       setVaultForm({ amount: "", lockDays: 30 });
       fetchVaults();
       fetchDashboard();
-    } catch (err) { setMsg({ text: err.response?.data?.error || "Failed to lock vault", type: "error" }); }
-    finally { setVaultLoading(false); }
+    } catch (err) {
+      const status = err.response?.status;
+      if (status >= 400 && status < 500 && status !== 409) {
+        sessionStorage.removeItem(storageKey);
+      }
+      setMsg({
+        text: err.response?.data?.error || "The deposit result could not be confirmed. Retry the same amount and lock period to safely check the result.",
+        type: "error"
+      });
+    } finally {
+      setVaultLoading(false);
+    }
   };
 
   const withdrawVault = async (vaultId) => {
@@ -361,20 +402,190 @@ const [otpTimer, setOtpTimer] = useState(600);
     } finally { setVerifyingAccount(false); }
   };
 
+  useEffect(() => {
+    let cancelled = false;
+
+    const loadPendingWithdrawal = async () => {
+      try {
+        const response = await axios.get(
+          `${API}/api/pay/withdrawals/pending`,
+          { headers }
+        );
+
+        if (cancelled || !response.data?.withdrawal) return;
+
+        setWithdrawalPending(true);
+        setWithdrawalReference(response.data.withdrawal.reference);
+        setMsg({
+          text: "You have a withdrawal awaiting bank confirmation. Please do not submit another withdrawal.",
+          type: "success"
+        });
+      } catch (error) {
+        // A temporary lookup failure must not block normal page loading.
+      }
+    };
+
+    loadPendingWithdrawal();
+
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!withdrawalPending || !withdrawalReference) return undefined;
+
+    let cancelled = false;
+
+    const checkWithdrawal = async () => {
+      try {
+        const response = await axios.get(
+          `${API}/api/pay/withdrawals/${encodeURIComponent(withdrawalReference)}`,
+          { headers }
+        );
+
+        if (cancelled) return;
+
+        const item = response.data?.withdrawal;
+        if (!item) return;
+
+        if (item.status === "successful") {
+          setMsg({
+            text: `₦${Number(item.amount).toLocaleString()} was successfully sent to ${item.accountName}.`,
+            type: "success"
+          });
+
+          setWithdrawForm({
+            amount: "",
+            bankCode: "",
+            accountNumber: "",
+            accountName: ""
+          });
+          setWithdrawRequestKey("");
+          setWithdrawalPending(false);
+          setWithdrawalReference("");
+          fetchDashboard();
+
+        } else if (["reversed", "failed"].includes(item.status)) {
+          setMsg({
+            text: item.failureReason ||
+              "The transfer failed and the reserved amount was returned to your wallet.",
+            type: "error"
+          });
+
+          setWithdrawForm({
+            amount: "",
+            bankCode: "",
+            accountNumber: "",
+            accountName: ""
+          });
+          setWithdrawRequestKey("");
+          setWithdrawalPending(false);
+          setWithdrawalReference("");
+          fetchDashboard();
+        }
+
+      } catch (error) {
+        // Keep the withdrawal locked if status lookup temporarily fails.
+      }
+    };
+
+    checkWithdrawal();
+    const timer = setInterval(checkWithdrawal, 15000);
+
+    return () => {
+      cancelled = true;
+      clearInterval(timer);
+    };
+  }, [withdrawalPending, withdrawalReference]);
+
   const withdraw = async (pin) => {
     setMsg({ text: "", type: "" });
-    if (!withdrawForm.amount || !withdrawForm.bankCode || !withdrawForm.accountNumber || !withdrawForm.accountName) {
-      setMsg({ text: "Please fill all fields and verify account", type: "error" }); return;
+
+    if (
+      !withdrawForm.amount ||
+      !withdrawForm.bankCode ||
+      !withdrawForm.accountNumber ||
+      !withdrawForm.accountName
+    ) {
+      setMsg({
+        text: "Please fill all fields and verify account",
+        type: "error"
+      });
+      return;
     }
+
+    if (withdrawalPending) {
+      setMsg({
+        text: "Your previous withdrawal is still being processed. Please wait for confirmation.",
+        type: "error"
+      });
+      return;
+    }
+
     setWithdrawLoading(true);
+
     try {
-      const res = await axios.post(`${API}/api/pay/withdraw`, { ...withdrawForm, pin }, { headers });
-      setMsg({ text: res.data.message, type: "success" });
-      setWithdrawForm({ amount: "", bankCode: "", accountNumber: "", accountName: "" });
-      fetchDashboard();
+      const requestKey = withdrawRequestKey || crypto.randomUUID();
+
+      if (!withdrawRequestKey) {
+        setWithdrawRequestKey(requestKey);
+      }
+
+      const res = await axios.post(
+        `${API}/api/pay/withdraw`,
+        { ...withdrawForm, pin, idempotencyKey: requestKey },
+        { headers }
+      );
+
+      if (res.data.status === "successful") {
+        setMsg({ text: res.data.message, type: "success" });
+        setWithdrawForm({
+          amount: "",
+          bankCode: "",
+          accountNumber: "",
+          accountName: ""
+        });
+        setWithdrawRequestKey("");
+        setWithdrawalPending(false);
+        setWithdrawalReference("");
+        fetchDashboard();
+
+      } else if (
+        ["processing", "pending", "review"].includes(res.data.status)
+      ) {
+        setWithdrawalPending(true);
+        setWithdrawalReference(res.data.reference || "");
+        setMsg({ text: res.data.message, type: "success" });
+
+      } else if (["reversed", "failed"].includes(res.data.status)) {
+        setMsg({ text: res.data.message, type: "error" });
+        setWithdrawForm({
+          amount: "",
+          bankCode: "",
+          accountNumber: "",
+          accountName: ""
+        });
+        setWithdrawRequestKey("");
+        setWithdrawalPending(false);
+        setWithdrawalReference("");
+        fetchDashboard();
+
+      } else {
+        setMsg({
+          text: res.data.message || "Withdrawal status is being checked.",
+          type: "success"
+        });
+      }
+
     } catch (err) {
-      setMsg({ text: err.response?.data?.error || "Withdrawal failed", type: "error" });
-    } finally { setWithdrawLoading(false); }
+      setMsg({
+        text: err.response?.data?.error || "Withdrawal failed",
+        type: "error"
+      });
+    } finally {
+      setWithdrawLoading(false);
+    }
   };
 
   const buyAirtime = async (pin) => {
@@ -1016,8 +1227,8 @@ const requestPinReset = async () => {
                   </div>
                 </div>
               )}
-              <button onClick={()=>requirePin(withdraw)} disabled={withdrawLoading||!withdrawForm.accountName||Number(withdrawForm.amount)<500} style={{width:"100%",padding:"16px",background:(withdrawForm.accountName&&Number(withdrawForm.amount)>=500)?"linear-gradient(135deg,#f97316,#dc2626)":"#1a1a1a",color:(withdrawForm.accountName&&Number(withdrawForm.amount)>=500)?"#fff":"#555",border:"none",borderRadius:"12px",cursor:(withdrawForm.accountName&&Number(withdrawForm.amount)>=500)?"pointer":"not-allowed",fontWeight:"800",fontSize:"16px",transition:"background 0.2s"}}>
-                {withdrawLoading?"⏳ Processing...":(withdrawForm.accountName&&Number(withdrawForm.amount)>=500)?`🏦 Withdraw ₦${Number(withdrawForm.amount).toLocaleString()} to Bank`:"Enter amount and verify account"}
+              <button onClick={()=>requirePin(withdraw)} disabled={withdrawLoading||withdrawalPending||!withdrawForm.accountName||Number(withdrawForm.amount)<500} style={{width:"100%",padding:"16px",background:(withdrawForm.accountName&&Number(withdrawForm.amount)>=500)?"linear-gradient(135deg,#f97316,#dc2626)":"#1a1a1a",color:(withdrawForm.accountName&&Number(withdrawForm.amount)>=500)?"#fff":"#555",border:"none",borderRadius:"12px",cursor:(withdrawForm.accountName&&Number(withdrawForm.amount)>=500)?"pointer":"not-allowed",fontWeight:"800",fontSize:"16px",transition:"background 0.2s"}}>
+                {withdrawalPending?"⏳ Awaiting bank confirmation":withdrawLoading?"⏳ Processing...":(withdrawForm.accountName&&Number(withdrawForm.amount)>=500)?`🏦 Withdraw ₦${Number(withdrawForm.amount).toLocaleString()} to Bank`:"Enter amount and verify account"}
               </button>
               <p style={{color:"var(--text-muted)",fontSize:"11px",textAlign:"center",margin:"10px 0 0"}}>🔐 Your wallet PIN is required to confirm this transfer</p>
             </div>
@@ -1053,7 +1264,7 @@ const requestPinReset = async () => {
                   </p>
                 </div>
               )}
-              <button onClick={lockVault} disabled={vaultLoading} style={{ width: "100%", padding: "14px", background: "linear-gradient(135deg, #f97316, #dc2626)", color: "#fff", border: "none", borderRadius: "10px", cursor: "pointer", fontWeight: "700", fontSize: "15px" }}>
+              <button onClick={() => requirePin(lockVault)} disabled={vaultLoading} style={{ width: "100%", padding: "14px", background: "linear-gradient(135deg, #f97316, #dc2626)", color: "#fff", border: "none", borderRadius: "10px", cursor: "pointer", fontWeight: "700", fontSize: "15px" }}>
                 {vaultLoading ? "Processing..." : "🔒 Lock Savings"}
               </button>
             </div>

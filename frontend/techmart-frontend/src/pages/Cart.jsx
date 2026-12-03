@@ -1,6 +1,6 @@
 import { useContext, useState, useEffect } from "react";
 import { Link } from "react-router-dom";
-import { CartContext } from "../context/CartContext";
+import { CartContext, getCartItemKey } from "../context/CartContext";
 
 const FALLBACK_IMG = "https://placehold.co/150x150?text=No+Image";
 
@@ -86,7 +86,7 @@ export default function Cart() {
         )}
         <div style={styles.itemsCol}>
           {cart.map((item) => (
-            <div key={item._id} style={styles.card}>
+            <div key={getCartItemKey(item)} style={styles.card}>
               <img
                 src={item.images?.[0] || FALLBACK_IMG}
                 alt={item.name}
@@ -101,12 +101,12 @@ export default function Cart() {
                 </p>
                 <p style={{ color: "var(--text-muted)", fontSize: "13px" }}>₦{item.price?.toLocaleString()} each</p>
                 <div style={styles.qtyRow}>
-                  <button onClick={() => updateQuantity(item._id, (item.quantity || 1) - 1)} style={styles.qtyBtn}>−</button>
+                  <button onClick={() => updateQuantity(item, (item.quantity || 1) - 1)} style={styles.qtyBtn}>−</button>
                   <span style={styles.qtyNum}>{item.quantity || 1}</span>
-                  <button onClick={() => updateQuantity(item._id, (item.quantity || 1) + 1)} style={styles.qtyBtn}>+</button>
+                  <button onClick={() => updateQuantity(item, (item.quantity || 1) + 1)} style={styles.qtyBtn}>+</button>
                 </div>
               </div>
-              <button onClick={() => removeFromCart(item._id)} style={styles.removeBtn}>🗑️</button>
+              <button onClick={() => removeFromCart(item)} style={styles.removeBtn}>🗑️</button>
             </div>
           ))}
           <button onClick={clearCart} style={styles.clearBtn}>🗑️ Clear Cart</button>

@@ -414,13 +414,18 @@ const sendOTPEmail = async (email, name, otp) => {
         <p style="color: #888;">If you did not request this, please ignore this email.</p>
       </div>
     `;
-    await brevo.transactionalEmails.sendTransacEmail({
+    const result = await brevo.transactionalEmails.sendTransacEmail({
       sender: FROM,
       to: [{ email, name }],
       subject: "Your TechMart Login Code",
       htmlContent: html,
+      tags: ["techmart-login-otp"],
     });
-    console.log("OTP email sent to:", email);
+    console.log("OTP email accepted by Brevo:", {
+      to: email,
+      messageId: result?.messageId || "NOT_RETURNED",
+    });
+    return result;
   } catch (err) {
     console.error("OTP email error:", err.message);
     throw err;
