@@ -81,8 +81,22 @@ export default function Checkout() {
   const [freeDelivery, setFreeDelivery] = useState(false);
   const couponDiscount = couponStatus?.discount || 0;
   const afterCoupon = total - couponDiscount;
-  const walletApplied = useWallet ? Math.min(walletBalance, afterCoupon + deliveryFee) : 0;
-  const finalTotal = Math.max(0, afterCoupon + deliveryFee - walletApplied);
+  const checkoutAmount = Math.max(0, afterCoupon + deliveryFee);
+  const walletApplied = useWallet && (paymentMethod === "online" || paymentMethod === "pod")
+    ? Math.min(walletBalance, checkoutAmount)
+    : 0;
+  const finalTotal = Math.max(0, checkoutAmount - walletApplied);
+  const bnplTotalKobo = Math.round(checkoutAmount * 100);
+  const bnplBaseKobo = Math.floor(bnplTotalKobo / bnplInstallments);
+  const bnplRemainderKobo = bnplTotalKobo - bnplBaseKobo * bnplInstallments;
+  const bnplFirstPayment =
+    (bnplBaseKobo + (bnplRemainderKobo > 0 ? 1 : 0)) / 100;
+  const getBnplInstallmentPreview = (count) => {
+    const totalKobo = Math.round(checkoutAmount * 100);
+    const baseKobo = Math.floor(totalKobo / count);
+    const remainderKobo = totalKobo - baseKobo * count;
+    return (baseKobo + (remainderKobo > 0 ? 1 : 0)) / 100;
+  };
 
   const [isMobile, setIsMobile] = useState(() => typeof window !== "undefined" ? window.innerWidth <= 768 : false);
   useEffect(() => {
@@ -197,8 +211,15 @@ export default function Checkout() {
       return showToast("You are not eligible for BNPL yet", "warning");
     }
 
-    if (finalTotal < 5000) {
-      return showToast("Minimum order amount for BNPL is ₦5,000", "warning");
+    if (total < 5000) {
+      return showToast("Minimum product subtotal for BNPL is ₦5,000", "warning");
+    }
+
+    if (walletBalance < bnplFirstPayment) {
+      return showToast(
+        `Your wallet needs at least ₦${bnplFirstPayment.toLocaleString()} for the first installment.`,
+        "warning"
+      );
     }
 
     setLoading(true);
@@ -212,12 +233,10 @@ export default function Checkout() {
         `${API}/api/orders/checkout-escrow`,
         {
           items: cart,
-          amount: finalTotal,
+          amount: checkoutAmount,
           deliveryAddress: address,
           phone,
           couponCode: couponStatus?.discount ? couponCode : null,
-          deliveryFee,
-          deliveryZone,
           paymentMode: "bnpl",
           installments: bnplInstallments
         },
@@ -242,19 +261,25 @@ export default function Checkout() {
   };
 
   const handleEscrowCheckout = async () => {
+    if (!token || !user) {
+      navigate("/login");
+      return;
+    }
+    if (cart.length === 0) return showToast("Your cart is empty", "warning");
     if (!address.trim()) return showToast("Please enter your delivery address", "warning");
     if (!phone.trim()) return showToast("Please enter your phone number", "warning");
+    if (walletBalance < checkoutAmount) {
+      return showToast("Your wallet balance is not enough to pay the full escrow checkout amount.", "warning");
+    }
     setLoading(true);
     try {
       const token = sessionStorage.getItem("token");
       const res = await axios.post(`${API}/api/orders/checkout-escrow`, {
         items: cart,
-        amount: finalTotal,
+        amount: checkoutAmount,
         deliveryAddress: address,
         phone,
         couponCode: couponStatus?.discount ? couponCode : null,
-        deliveryFee,
-        deliveryZone,
         paymentMode: "escrow"
       }, { headers: { Authorization: `Bearer ${token}` } });
       if (res.data.success) {
@@ -317,15 +342,15 @@ export default function Checkout() {
               <div style={styles.divider} />
               <div style={styles.summaryRow}>
                 <span style={styles.summaryLabel}>Delivery</span>
-                <span style={{ color: "#22c55e" }}>Free</span>
+                <span style={{ color: freeDelivery ? "#22c55e" : "var(--text-primary)" }}>
+                  {deliveryLoading ? "Calculating..." : freeDelivery ? "Free" : deliveryFee > 0 ? `₦${deliveryFee.toLocaleString()}` : "Enter address"}
+                </span>
               </div>
               <div style={styles.divider} />
               <div style={styles.summaryRow}>
                 <span style={{ color: "var(--text-primary)", fontWeight: "800", fontSize: "16px" }}>Total</span>
                 <span style={{ color: "var(--cta-color)", fontWeight: "800", fontSize: "18px" }}>
-                  {couponStatus?.discount ? (
-                    <><span style={{ textDecoration: "line-through", color: "#999", fontSize: "13px" }}>₦{total.toLocaleString()}</span>{" "}₦{finalTotal.toLocaleString()}</>
-                  ) : <>₦{total.toLocaleString()}</>}
+                  ₦{finalTotal.toLocaleString()}
                 </span>
               </div>
             </div>
@@ -453,13 +478,13 @@ export default function Checkout() {
             <div style={styles.summaryRow}>
               <span style={{ color: "var(--text-primary)", fontWeight: "800", fontSize: "18px" }}>Total</span>
               <span style={{ color: "var(--cta-color)", fontWeight: "800", fontSize: "22px" }}>
-                {(couponDiscount > 0 || walletApplied > 0) ? (
+                {(couponDiscount > 0 || walletApplied > 0 || deliveryFee > 0) ? (
                   <>
                     <span style={{ textDecoration: "line-through", color: "#999", fontSize: "14px" }}>₦{total.toLocaleString()}</span>
                     {" "}₦{finalTotal.toLocaleString()}
                   </>
                 ) : (
-                  <>₦{total.toLocaleString()}</>
+                  <>₦{checkoutAmount.toLocaleString()}</>
                 )}
               </span>
             </div>
@@ -479,7 +504,7 @@ export default function Checkout() {
                   <p style={{ color: "var(--text-muted)", fontSize: "11px", margin: 0 }}>{podEligible ? "Pay delivery fee now, rest on arrival" : "Complete 1 order to unlock"}</p>
                 </div>
               </div>
-              {walletBalance >= finalTotal && finalTotal > 0 && (
+              {walletBalance >= checkoutAmount && checkoutAmount > 0 && (
                 <div onClick={() => setPaymentMethod("escrow")} style={{ marginTop: "10px", padding: "12px", borderRadius: "10px", border: `2px solid ${paymentMethod === "escrow" ? "var(--cta-color)" : "#333"}`, background: paymentMethod === "escrow" ? "#1a0a00" : "#111", cursor: "pointer", textAlign: "center" }}>
                   <p style={{ margin: "0 0 2px", fontSize: "18px" }}>🔐</p>
                   <p style={{ color: paymentMethod === "escrow" ? "var(--cta-color)" : "#fff", fontWeight: "700", fontSize: "13px", margin: 0 }}>Pay with Wallet (Escrow)</p>
@@ -487,7 +512,7 @@ export default function Checkout() {
                 </div>
               )}
               {/* BNPL Option */}
-              {FEATURES.bnpl && bnplChecked && finalTotal >= 5000 && (
+              {FEATURES.bnpl && bnplChecked && total >= 5000 && (
                 <div onClick={() => bnplEligible && setPaymentMethod("bnpl")} style={{ marginTop: "10px", padding: "12px", borderRadius: "10px", border: `2px solid ${paymentMethod === "bnpl" ? "#3b82f6" : "#333"}`, background: paymentMethod === "bnpl" ? "#0a0a1a" : "#111", cursor: bnplEligible ? "pointer" : "not-allowed", textAlign: "center", opacity: !bnplEligible ? 0.5 : 1 }}>
                   <p style={{ margin: "0 0 2px", fontSize: "18px" }}>🔄</p>
                   <p style={{ color: paymentMethod === "bnpl" ? "#3b82f6" : "#fff", fontWeight: "700", fontSize: "13px", margin: 0 }}>Buy Now Pay Later</p>
@@ -501,17 +526,17 @@ export default function Checkout() {
                     {[2, 3].map(n => (
                       <div key={n} onClick={() => setBnplInstallments(n)} style={{ flex: 1, padding: "10px", borderRadius: "8px", border: `2px solid ${bnplInstallments === n ? "#3b82f6" : "#333"}`, background: bnplInstallments === n ? "#111a2a" : "#111", cursor: "pointer", textAlign: "center" }}>
                         <p style={{ color: bnplInstallments === n ? "#3b82f6" : "#888", fontWeight: "700", fontSize: "13px", margin: "0 0 2px" }}>{n} Payments</p>
-                        <p style={{ color: "var(--text-muted)", fontSize: "11px", margin: 0 }}>₦{Math.ceil(finalTotal / n).toLocaleString()} each</p>
+                        <p style={{ color: "var(--text-muted)", fontSize: "11px", margin: 0 }}>₦{getBnplInstallmentPreview(n).toLocaleString()} each</p>
                         <p style={{ color: "var(--text-muted)", fontSize: "10px", margin: 0 }}>{n === 2 ? "Now + 30 days" : "Now + 30 + 60 days"}</p>
                       </div>
                     ))}
                   </div>
-                  <p style={{ color: "#3b82f6", fontSize: "11px", margin: "10px 0 0", textAlign: "center" }}>First payment of ₦{Math.ceil(finalTotal / bnplInstallments).toLocaleString()} due now from wallet</p>
+                  <p style={{ color: "#3b82f6", fontSize: "11px", margin: "10px 0 0", textAlign: "center" }}>First payment of ₦{bnplFirstPayment.toLocaleString()} due now from wallet</p>
                 </div>
               )}
             </div>
             {/* WALLET */}
-            {walletBalance > 0 && (
+            {walletBalance > 0 && (paymentMethod === "online" || paymentMethod === "pod") && (
               <div style={{ background: "#0a2a1a", border: "1px solid #22c55e", borderRadius: "10px", padding: "12px 16px", marginBottom: "12px" }}>
                 <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
                   <div>
@@ -550,20 +575,20 @@ export default function Checkout() {
             {paymentMethod === "escrow" && (
               <div>
                 <div style={{ background: "#0a1a0a", border: "1px solid #22c55e", borderRadius: "10px", padding: "12px", marginBottom: "12px" }}>
-                  <p style={{ color: "#22c55e", fontSize: "13px", margin: 0 }}>🔐 ₦{finalTotal.toLocaleString()} will be held in escrow until you confirm delivery. Funds are released to the seller only after you receive your order.</p>
+                  <p style={{ color: "#22c55e", fontSize: "13px", margin: 0 }}>🔐 ₦{checkoutAmount.toLocaleString()} will be charged from your wallet; the product value will be held in escrow until you confirm delivery. Funds are released to the seller only after you receive your order.</p>
                 </div>
                 <button onClick={handleEscrowCheckout} disabled={loading} style={{ ...styles.payBtn, background: "linear-gradient(135deg, #22c55e, #16a34a)", opacity: loading ? 0.7 : 1 }}>
-                  {loading ? "Processing..." : `🔐 Pay ₦${finalTotal.toLocaleString()} with Escrow →`}
+                  {loading ? "Processing..." : `🔐 Pay ₦${checkoutAmount.toLocaleString()} with Escrow →`}
                 </button>
               </div>
             )}
             {paymentMethod === "bnpl" && bnplEligible && (
               <div>
                 <div style={{ background: "#0a0a1a", border: "1px solid #3b82f6", borderRadius: "10px", padding: "12px", marginBottom: "12px" }}>
-                  <p style={{ color: "#3b82f6", fontSize: "13px", margin: 0 }}>🔄 First payment of ₦{Math.ceil(finalTotal / bnplInstallments).toLocaleString()} will be deducted from your wallet now. Remaining {bnplInstallments - 1} payment(s) auto-deducted every 30 days.</p>
+                  <p style={{ color: "#3b82f6", fontSize: "13px", margin: 0 }}>🔄 First payment of ₦{bnplFirstPayment.toLocaleString()} will be deducted from your wallet now. Remaining {bnplInstallments - 1} payment(s) auto-deducted every 30 days.</p>
                 </div>
                 <button onClick={handleBNPLCheckout} disabled={loading} style={{ ...styles.payBtn, background: "linear-gradient(135deg, #3b82f6, #1d4ed8)", opacity: loading ? 0.7 : 1 }}>
-                  {loading ? "Processing..." : `🔄 Pay ₦${Math.ceil(finalTotal / bnplInstallments).toLocaleString()} Now (${bnplInstallments}x installments) →`}
+                  {loading ? "Processing..." : `🔄 Pay ₦${bnplFirstPayment.toLocaleString()} Now (${bnplInstallments}x installments) →`}
                 </button>
               </div>
             )}

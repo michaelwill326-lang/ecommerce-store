@@ -905,7 +905,7 @@ const BNPLPlan = mongoose.model("BNPLPlan", new mongoose.Schema({
   paidInstallments: { type: Number, default: 1 },
   status: {
     type: String,
-    enum: ["active", "completed", "defaulted"],
+    enum: ["active", "completed", "defaulted", "return_pending", "cancelled"],
     default: "active"
   },
   payments: [{
@@ -1262,6 +1262,8 @@ const Order = mongoose.model(
     deliveryAddress: { type: String, default: "" },
     phone: { type: String, default: "" },
     deliveryFee: { type: Number, default: 0 },
+    walletDebit: { type: Number, default: 0 },
+    discount: { type: Number, default: 0 },
     deliveryZone: { type: String, default: "" },
     paymentMethod: { type: String, default: "Paystack" },
     depositPaid: { type: Number, default: 0 },
@@ -1293,6 +1295,9 @@ const ReturnSchema = new mongoose.Schema({
   description: { type: String },
   status: { type: String, enum: ["pending", "approved", "rejected", "completed"], default: "pending" },
   refundAmount: { type: Number, default: 0 },
+  refundCredited: { type: Boolean, default: false },
+  refundCreditedAt: { type: Date, default: null },
+  bnplPreviousStatus: { type: String, default: "" },
   adminNote: { type: String, default: "" },
   createdAt: { type: Date, default: Date.now }
 });
@@ -8745,44 +8750,125 @@ app.post("/api/orders/:orderId/confirm-delivery", auth, async (req, res) => {
 
 // Cancel order and refund to wallet
 app.post("/api/orders/:orderId/cancel", auth, async (req, res) => {
+  const session = await mongoose.startSession();
+
   try {
     const { reason } = req.body;
-    const order = await Order.findById(req.params.orderId);
-    if (!order) return res.status(404).json({ error: "Order not found" });
-    if (order.email !== req.user.email) return res.status(403).json({ error: "Not your order" });
+    let refundAmount = 0;
+    let isBnpl = false;
 
-    const cancellableStatuses = ["Pending", "Processing"];
-    if (!cancellableStatuses.includes(order.status)) {
-      return res.status(400).json({ error: `Cannot cancel an order that is ${order.status}` });
-    }
+    await session.withTransaction(async () => {
+      const order = await Order.findById(req.params.orderId).session(session);
 
-    // Refund to wallet if order was paid
-    const refundAmount = Number(order.amount) || 0;
-    if (refundAmount > 0) {
-      const buyer = await User.findOne({ email: order.email });
-      if (buyer) {
+      if (!order) {
+        const error = new Error("Order not found");
+        error.statusCode = 404;
+        throw error;
+      }
+
+      if (order.email !== req.user.email) {
+        const error = new Error("Not your order");
+        error.statusCode = 403;
+        throw error;
+      }
+
+      isBnpl = String(order.paymentMethod || "").toUpperCase() === "BNPL";
+
+      const cancellableStatuses = isBnpl
+        ? ["Paid", "Processing"]
+        : ["Pending", "Processing"];
+
+      if (!cancellableStatuses.includes(order.status)) {
+        const error = new Error(`Cannot cancel an order that is ${order.status}`);
+        error.statusCode = 400;
+        throw error;
+      }
+
+      const existingReturn = await Return.findOne({
+        orderId: order._id,
+        status: { $in: ["pending", "approved", "completed"] }
+      }).session(session);
+
+      if (existingReturn) {
+        const error = new Error("This order has a return request that must be resolved before cancellation");
+        error.statusCode = 409;
+        throw error;
+      }
+
+      let bnplPlan = null;
+
+      if (isBnpl) {
+        bnplPlan = await BNPLPlan.findOne({
+          orderId: order._id
+        }).session(session);
+
+        if (!bnplPlan || ["cancelled", "return_pending"].includes(bnplPlan.status)) {
+          const error = new Error("This BNPL plan cannot be cancelled");
+          error.statusCode = 409;
+          throw error;
+        }
+
+        refundAmount = bnplPlan.payments.reduce((total, payment) => {
+          return payment.status === "paid"
+            ? total + Number(payment.amount || 0)
+            : total;
+        }, 0);
+
+        refundAmount = Math.round(refundAmount * 100) / 100;
+        bnplPlan.status = "cancelled";
+        await bnplPlan.save({ session });
+      } else {
+        refundAmount = Number(order.amount) || 0;
+      }
+
+      const buyer = await User.findOne({ email: order.email }).session(session);
+
+      if (refundAmount > 0) {
+        if (!buyer) {
+          const error = new Error("Buyer account not found for refund");
+          error.statusCode = 404;
+          throw error;
+        }
+
         buyer.walletBalance = (buyer.walletBalance || 0) + refundAmount;
         buyer.walletTransactions = buyer.walletTransactions || [];
         buyer.walletTransactions.push({
           type: "credit",
           amount: refundAmount,
           description: `Refund for cancelled order #${order.trackingNumber || order._id}`,
-          reference: "REF-" + Date.now()
+          reference: isBnpl
+            ? `BNPL-CANCEL-${order._id}`
+            : `REF-${order._id}`
         });
-        await buyer.save();
+
+        await buyer.save({ session });
       }
-    }
 
-    order.status = "Cancelled";
-    order.cancelledAt = new Date();
-    order.cancelReason = reason || "Cancelled by buyer";
-    if (order.escrowStatus === "holding") order.escrowStatus = "refunded";
-    await order.save();
+      order.status = "Cancelled";
+      order.cancelledAt = new Date();
+      order.cancelReason = reason || "Cancelled by buyer";
 
-    res.json({ success: true, message: "Order cancelled. Refund added to your TechMart wallet." });
+      if (order.escrowStatus === "holding") {
+        order.escrowStatus = "refunded";
+      }
+
+      await order.save({ session });
+    });
+
+    res.json({
+      success: true,
+      refundAmount,
+      message: refundAmount > 0
+        ? `Order cancelled. ₦${refundAmount.toLocaleString()} refunded to your TechMart wallet.`
+        : "Order cancelled successfully."
+    });
   } catch (err) {
     console.error("Cancel error:", err.message);
-    res.status(500).json({ error: "Failed to cancel order" });
+    res.status(err.statusCode || 500).json({
+      error: err.statusCode ? err.message : "Failed to cancel order"
+    });
+  } finally {
+    await session.endSession();
   }
 });
 
@@ -8854,34 +8940,103 @@ app.post("/api/auth/verify-otp", async (req, res) => {
 
 // Submit Return Request
 app.post("/api/returns", auth, async (req, res) => {
+  const session = await mongoose.startSession();
+
   try {
     const { orderId, reason, description } = req.body;
-    if (!orderId || !reason) return res.status(400).json({ error: "Order ID and reason are required" });
 
-    const order = await Order.findById(orderId);
-    if (!order) return res.status(404).json({ error: "Order not found" });
-    if (order.email !== req.user.email) return res.status(403).json({ error: "Not your order" });
-    if (!["Delivered", "Paid", "Shipped"].includes(order.status)) {
-      return res.status(400).json({ error: "Only delivered or shipped orders can be returned" });
+    if (!orderId || !reason) {
+      return res.status(400).json({ error: "Order ID and reason are required" });
     }
 
-    const existing = await Return.findOne({ orderId, buyerEmail: req.user.email });
-    if (existing) return res.status(400).json({ error: "You already submitted a return for this order" });
+    let returnRequest;
 
-    const user = await User.findById(req.user.id);
-    const returnRequest = await Return.create({
-      orderId,
-      buyerEmail: req.user.email,
-      buyerName: user?.name || req.user.email,
-      reason,
-      description,
-      refundAmount: order.amount
+    await session.withTransaction(async () => {
+      const order = await Order.findById(orderId).session(session);
+
+      if (!order) {
+        const error = new Error("Order not found");
+        error.statusCode = 404;
+        throw error;
+      }
+
+      if (order.email !== req.user.email) {
+        const error = new Error("Not your order");
+        error.statusCode = 403;
+        throw error;
+      }
+
+      if (!["Delivered", "Paid", "Shipped"].includes(order.status)) {
+        const error = new Error("Only delivered or shipped orders can be returned");
+        error.statusCode = 400;
+        throw error;
+      }
+
+      const existing = await Return.findOne({
+        orderId,
+        buyerEmail: req.user.email
+      }).session(session);
+
+      if (existing) {
+        const error = new Error("You already submitted a return for this order");
+        error.statusCode = 400;
+        throw error;
+      }
+
+      let refundAmount = Number(order.amount) || 0;
+      let bnplPreviousStatus = "";
+
+      if (String(order.paymentMethod || "").toUpperCase() === "BNPL") {
+        const plan = await BNPLPlan.findOne({
+          orderId: order._id
+        }).session(session);
+
+        if (!plan || plan.status === "cancelled") {
+          const error = new Error("No valid BNPL repayment record was found for this order");
+          error.statusCode = 400;
+          throw error;
+        }
+
+        bnplPreviousStatus = plan.status;
+
+        refundAmount = plan.payments.reduce((total, payment) => {
+          return payment.status === "paid"
+            ? total + Number(payment.amount || 0)
+            : total;
+        }, 0);
+
+        refundAmount = Math.round(refundAmount * 100) / 100;
+        plan.status = "return_pending";
+        await plan.save({ session });
+      }
+
+      const user = await User.findById(req.user.id).session(session);
+
+      const [created] = await Return.create([{
+        orderId,
+        buyerEmail: req.user.email,
+        buyerName: user?.name || req.user.email,
+        reason,
+        description,
+        refundAmount,
+        bnplPreviousStatus
+      }], { session });
+
+      returnRequest = created;
     });
 
-    res.json({ success: true, message: "Return request submitted. We will review it within 24 hours.", returnRequest });
+    res.json({
+      success: true,
+      message: "Return request submitted. We will review it within 24 hours.",
+      returnRequest
+    });
   } catch (err) {
     console.error("Return error:", err.message);
-    res.status(500).json({ error: "Failed to submit return request" });
+    res.status(err.statusCode || 500).json({
+      error: err.statusCode ? err.message : "Failed to submit return request"
+    });
+  } finally {
+    await session.endSession();
   }
 });
 
@@ -8907,36 +9062,136 @@ app.get("/api/admin/returns", adminOnly, async (req, res) => {
 
 // Admin — approve/reject return
 app.put("/api/admin/returns/:id", adminOnly, async (req, res) => {
+  const session = await mongoose.startSession();
+
   try {
     const { status, adminNote, refundAmount } = req.body;
-    const returnReq = await Return.findByIdAndUpdate(
-      req.params.id,
-      { status, adminNote, refundAmount },
-      { new: true }
-    );
-    if (!returnReq) return res.status(404).json({ error: "Return not found" });
 
-    // If approved, credit buyer wallet
-    if (status === "approved") {
-      const buyer = await User.findOne({ email: returnReq.buyerEmail });
-      if (buyer) {
-        buyer.walletBalance = (buyer.walletBalance || 0) + Number(refundAmount || returnReq.refundAmount);
-        buyer.walletTransactions.push({
-          type: "credit",
-          amount: Number(refundAmount || returnReq.refundAmount),
-          description: `Refund approved for return request #${returnReq._id}`,
-          reference: "RET-" + Date.now()
-        });
-        await buyer.save();
-      }
+    if (!["approved", "rejected"].includes(status)) {
+      return res.status(400).json({ error: "Invalid return status" });
     }
 
-    res.json({ success: true, returnReq });
+    let updatedReturn;
+
+    await session.withTransaction(async () => {
+      const returnReq = await Return.findById(req.params.id).session(session);
+
+      if (!returnReq) {
+        const error = new Error("Return not found");
+        error.statusCode = 404;
+        throw error;
+      }
+
+      if (returnReq.refundCredited) {
+        const error = new Error("This return has already been refunded");
+        error.statusCode = 409;
+        throw error;
+      }
+
+      if (["approved", "completed"].includes(returnReq.status)) {
+        const error = new Error("This return has already been approved");
+        error.statusCode = 409;
+        throw error;
+      }
+
+      const order = await Order.findById(returnReq.orderId).session(session);
+
+      if (!order) {
+        const error = new Error("The original order was not found");
+        error.statusCode = 404;
+        throw error;
+      }
+
+      let finalRefundAmount = Number(returnReq.refundAmount) || 0;
+      let bnplPlan = null;
+
+      if (String(order.paymentMethod || "").toUpperCase() === "BNPL") {
+        bnplPlan = await BNPLPlan.findOne({
+          orderId: order._id
+        }).session(session);
+
+        if (!bnplPlan || bnplPlan.status !== "return_pending") {
+          const error = new Error("BNPL plan is not awaiting return review");
+          error.statusCode = 409;
+          throw error;
+        }
+
+        finalRefundAmount = bnplPlan.payments.reduce((total, payment) => {
+          return payment.status === "paid"
+            ? total + Number(payment.amount || 0)
+            : total;
+        }, 0);
+
+        finalRefundAmount = Math.round(finalRefundAmount * 100) / 100;
+      } else if (status === "approved" && refundAmount !== undefined) {
+        finalRefundAmount = Number(refundAmount);
+
+        if (!Number.isFinite(finalRefundAmount) || finalRefundAmount < 0) {
+          const error = new Error("Invalid refund amount");
+          error.statusCode = 400;
+          throw error;
+        }
+      }
+
+      if (status === "approved") {
+        const buyer = await User.findOne({
+          email: returnReq.buyerEmail
+        }).session(session);
+
+        if (!buyer) {
+          const error = new Error("Buyer account not found");
+          error.statusCode = 404;
+          throw error;
+        }
+
+        if (finalRefundAmount > 0) {
+          buyer.walletBalance = (buyer.walletBalance || 0) + finalRefundAmount;
+          buyer.walletTransactions = buyer.walletTransactions || [];
+          buyer.walletTransactions.push({
+            type: "credit",
+            amount: finalRefundAmount,
+            description: `Refund approved for return request #${returnReq._id}`,
+            reference: `RET-${returnReq._id}`
+          });
+
+          await buyer.save({ session });
+        }
+
+        returnReq.refundAmount = finalRefundAmount;
+        returnReq.refundCredited = true;
+        returnReq.refundCreditedAt = new Date();
+
+        if (bnplPlan) {
+          bnplPlan.status = "cancelled";
+          await bnplPlan.save({ session });
+        }
+      } else if (bnplPlan) {
+        bnplPlan.status = returnReq.bnplPreviousStatus || (
+          bnplPlan.paidInstallments >= bnplPlan.installments
+            ? "completed"
+            : "active"
+        );
+
+        await bnplPlan.save({ session });
+      }
+
+      returnReq.status = status;
+      if (adminNote !== undefined) returnReq.adminNote = adminNote;
+      await returnReq.save({ session });
+
+      updatedReturn = returnReq;
+    });
+
+    res.json({ success: true, returnReq: updatedReturn });
   } catch (err) {
-    res.status(500).json({ error: "Failed to update return" });
+    console.error("Return approval error:", err.message);
+    res.status(err.statusCode || 500).json({
+      error: err.statusCode ? err.message : "Failed to update return"
+    });
+  } finally {
+    await session.endSession();
   }
 });
-
 
 /* ===========================
    🤖 AI PLATFORM ASSISTANT V2
@@ -9804,323 +10059,478 @@ app.post("/api/orders/bundle", auth, async (req, res) => {
 
 // 2. Checkout with wallet escrow / BNPL
 app.post("/api/orders/checkout-escrow", auth, async (req, res) => {
+  let checkoutResult = null;
+
   try {
     const {
       items,
-      amount,
       deliveryAddress,
       phone,
       couponCode,
-      deliveryFee,
-      deliveryZone,
       paymentMode = "escrow",
       installments
     } = req.body;
 
-    if (!items || !Array.isArray(items) || !items.length) {
-      return res.status(400).json({
-        error: "Items are required"
-      });
+    const fail = (message, status = 400) => {
+      const error = new Error(message);
+      error.status = status;
+      throw error;
+    };
+
+    if (!Array.isArray(items) || !items.length) {
+      return res.status(400).json({ error: "Items are required." });
     }
 
-    if (!amount || Number(amount) <= 0) {
-      return res.status(400).json({
-        error: "A valid order amount is required"
-      });
+    if (items.length > 50) {
+      return res.status(400).json({ error: "Too many cart items." });
     }
 
-    if (!deliveryAddress?.trim()) {
-      return res.status(400).json({
-        error: "Delivery address is required"
-      });
+    if (typeof deliveryAddress !== "string" || !deliveryAddress.trim()) {
+      return res.status(400).json({ error: "Delivery address is required." });
     }
 
-    if (!phone?.trim()) {
-      return res.status(400).json({
-        error: "Phone number is required"
-      });
+    if (typeof phone !== "string" || !phone.trim()) {
+      return res.status(400).json({ error: "Phone number is required." });
     }
 
     if (!["escrow", "bnpl"].includes(paymentMode)) {
-      return res.status(400).json({
-        error: "Invalid payment mode"
-      });
+      return res.status(400).json({ error: "Invalid payment mode." });
     }
 
-    const user = await User.findById(req.user.id);
-
-    if (!user) {
-      return res.status(401).json({
-        error: "User not found"
-      });
-    }
-
-    // Validate stock and always use the database product price.
-    const validatedItems = [];
-
-    for (const item of items) {
-      const productId = item.productId || item._id;
-
-      if (!productId) {
-        return res.status(400).json({
-          error: "Invalid item — missing product ID"
-        });
-      }
-
-      const qty = Number(item.quantity) || 1;
-
-      if (qty < 1 || qty > 100) {
-        return res.status(400).json({
-          error: "Quantity must be between 1 and 100"
-        });
-      }
-
-      const product = await Product.findById(productId)
-        .select("name price stock vendorId");
-
-      if (!product) {
-        return res.status(404).json({
-          error: `Product not found: ${productId}`
-        });
-      }
-
-      if (product.stock < qty) {
-        return res.status(400).json({
-          error:
-            `Sorry, only ${product.stock} unit(s) of "${product.name}" available`
-        });
-      }
-
-      validatedItems.push({
-        productId: product._id,
-        _id: product._id,
-        name: product.name,
-        price: Number(product.price),
-        quantity: qty,
-        vendorId: product.vendorId
-      });
-    }
-
-    const totalAmount = validatedItems.reduce(
-      (sum, item) => sum + (Number(item.price) * Number(item.quantity)),
-      0
-    );
-
-    // BNPL must have a valid installment count.
     const installmentCount = Number(installments || 2);
 
-    if (
-      paymentMode === "bnpl" &&
-      ![2, 3].includes(installmentCount)
-    ) {
-      return res.status(400).json({
-        error: "Choose 2 or 3 installments"
-      });
+    if (paymentMode === "bnpl" && ![2, 3].includes(installmentCount)) {
+      return res.status(400).json({ error: "Choose 2 or 3 installments." });
     }
 
-    // BNPL eligibility.
-    if (paymentMode === "bnpl") {
-      if (totalAmount < 5000) {
-        return res.status(400).json({
-          error: "Minimum order amount for BNPL is ₦5,000"
+    const variantFields = [
+      "name", "color", "size", "storage", "ram",
+      "battery", "grade", "workingStatus", "condition"
+    ];
+
+    const session = await mongoose.startSession();
+
+    try {
+      await session.withTransaction(async () => {
+        const buyer = await User.findById(req.user.id).session(session);
+
+        if (!buyer) fail("Buyer account not found.", 401);
+
+        const validatedItems = [];
+        const reservations = [];
+        let subtotalCents = 0;
+
+        // Load authoritative product and variant information.
+        for (const item of items) {
+          const productId = item.productId || item._id;
+          const quantity = Number(item.quantity ?? 1);
+
+          if (!productId || !mongoose.Types.ObjectId.isValid(productId)) {
+            fail("A cart item has an invalid product ID.");
+          }
+
+          if (!Number.isSafeInteger(quantity) || quantity < 1 || quantity > 100) {
+            fail("Invalid product quantity.");
+          }
+
+          const product = await Product.findById(productId)
+            .session(session)
+            .lean();
+
+          if (!product) {
+            fail("A product in your cart is no longer available.", 409);
+          }
+
+          let variant = null;
+          let variantMatch = null;
+
+          if (product.variants && product.variants.length) {
+            const selected = item.selectedVariant;
+
+            if (!selected) {
+              fail(`Please select a variant for "${product.name}".`);
+            }
+
+            const suppliedFields = variantFields.filter(
+              field => selected[field] !== undefined &&
+                selected[field] !== null &&
+                String(selected[field]).trim() !== ""
+            );
+
+            variant = product.variants.find(candidate => {
+              if (selected._id) {
+                return String(candidate._id) === String(selected._id);
+              }
+
+              return suppliedFields.length > 0 &&
+                suppliedFields.every(
+                  field => String(candidate[field] ?? "").trim() ===
+                    String(selected[field]).trim()
+                );
+            });
+
+            if (!variant) {
+              fail(`The selected variant for "${product.name}" is no longer available.`, 409);
+            }
+
+            variantMatch = { _id: variant._id };
+          }
+
+          const unitPrice = variant && Number(variant.price) > 0
+            ? Number(variant.price)
+            : Number(product.price);
+
+          if (!Number.isFinite(unitPrice) || unitPrice <= 0) {
+            fail(`Invalid price for "${product.name}".`);
+          }
+
+          const availableStock = variant
+            ? Number(variant.stock)
+            : Number(product.stock);
+
+          if (!Number.isFinite(availableStock) || availableStock < quantity) {
+            fail(`Sorry, "${product.name}" does not have enough stock.`, 409);
+          }
+
+          const lineCents = Math.round(unitPrice * quantity * 100);
+          subtotalCents += lineCents;
+
+          validatedItems.push({
+            _id: String(product._id),
+            productId: String(product._id),
+            name: product.name,
+            price: unitPrice,
+            quantity,
+            image: product.images?.[0] || item.image || "",
+            images: product.images || [],
+            vendorId: product.vendorId || "",
+            vendorName: product.vendorName || "",
+            ...(variant ? {
+              selectedVariant: {
+                _id: String(variant._id),
+                ...Object.fromEntries(
+                  variantFields.map(field => [field, variant[field] ?? ""])
+                ),
+                price: unitPrice
+              }
+            } : {})
+          });
+
+          reservations.push({
+            productId: product._id,
+            quantity,
+            variantMatch,
+            name: product.name
+          });
+        }
+
+        const subtotal = subtotalCents / 100;
+
+        // Revalidate coupon using the database subtotal.
+        let discountCents = 0;
+        let appliedCoupon = "";
+
+        if (couponCode) {
+          const normalizedCode = String(couponCode).trim().toUpperCase();
+
+          const coupon = await Coupon.findOne({
+            code: normalizedCode,
+            active: true
+          }).session(session);
+
+          if (!coupon) fail("This coupon is invalid or inactive.");
+
+          if (coupon.expiresAt && new Date() > new Date(coupon.expiresAt)) {
+            fail("This coupon has expired.");
+          }
+
+          if (subtotal < (Number(coupon.minOrder) || 0)) {
+            fail("Your order does not meet this coupon's minimum spend.");
+          }
+
+          const value = Number(coupon.value);
+
+          if (!Number.isFinite(value) || value <= 0) {
+            fail("This coupon has an invalid discount.");
+          }
+
+          const discount = coupon.type === "percent"
+            ? Math.round((value / 100) * subtotal)
+            : value;
+
+          discountCents = Math.min(
+            subtotalCents,
+            Math.round(discount * 100)
+          );
+
+          appliedCoupon = normalizedCode;
+        }
+
+        // Allocate coupon discount across item prices.
+        // This keeps escrow seller allocations equal to order.amount.
+        let cumulativeGrossCents = 0;
+        let allocatedDiscountCents = 0;
+
+        validatedItems.forEach(item => {
+          const grossCents = Math.round(item.price * item.quantity * 100);
+          cumulativeGrossCents += grossCents;
+
+          const cumulativeDiscountCents = Math.floor(
+            discountCents * cumulativeGrossCents / subtotalCents
+          );
+
+          const lineDiscountCents =
+            cumulativeDiscountCents - allocatedDiscountCents;
+
+          allocatedDiscountCents = cumulativeDiscountCents;
+
+          const netLineCents = grossCents - lineDiscountCents;
+          item.price = netLineCents / 100 / item.quantity;
         });
-      }
 
-      const completedOrders = await Order.countDocuments({
-        email: user.email,
-        status: "Delivered"
-      });
+        const productTotal = (subtotalCents - discountCents) / 100;
 
-      if (completedOrders < 3) {
-        return res.status(403).json({
-          error:
-            `You need ${3 - completedOrders} more completed order(s) to unlock Buy Now Pay Later`
-        });
-      }
-    }
+        // Server-calculated delivery. Threshold uses original subtotal.
+        const delivery = calculateDeliveryFee(deliveryAddress.trim());
 
-    // Calculate the amount actually charged to the wallet.
-    // For BNPL, split the total exactly so installments never
-    // overcharge due to rounding.
-    let walletCharge = totalAmount;
-    let bnplPaymentAmounts = [];
+        const deliveryFee = subtotal >= FREE_DELIVERY_THRESHOLD
+          ? 0
+          : delivery.fee;
 
-    if (paymentMode === "bnpl") {
-      const baseInstallment = Math.floor(totalAmount / installmentCount);
-      const remainder = totalAmount - (baseInstallment * installmentCount);
+        const deliveryZone = delivery.zone;
 
-      for (let i = 0; i < installmentCount; i++) {
-        bnplPaymentAmounts.push(
-          baseInstallment + (i < remainder ? 1 : 0)
+        // Escrow holds product value; delivery is separately included
+        // in the wallet payment. BNPL finances product value + delivery.
+        const checkoutTotal = productTotal + deliveryFee;
+
+        if (!Number.isFinite(checkoutTotal) || checkoutTotal <= 0) {
+          fail("Invalid checkout total.");
+        }
+
+        if (paymentMode === "bnpl") {
+          if (subtotal < 5000) {
+            fail("Minimum order amount for BNPL is ₦5,000.");
+          }
+
+          const completedOrders = await Order.countDocuments({
+            email: buyer.email,
+            status: "Delivered"
+          }).session(session);
+
+          if (completedOrders < 3) {
+            fail(
+              `You need ${3 - completedOrders} more completed order(s) to unlock Buy Now Pay Later.`,
+              403
+            );
+          }
+        }
+
+        // Split the exact BNPL amount into kobo to avoid rounding errors.
+        const bnplPaymentAmounts = [];
+
+        if (paymentMode === "bnpl") {
+          const totalKobo = Math.round(checkoutTotal * 100);
+          const base = Math.floor(totalKobo / installmentCount);
+          const remainder = totalKobo - base * installmentCount;
+
+          for (let i = 0; i < installmentCount; i++) {
+            bnplPaymentAmounts.push(
+              (base + (i < remainder ? 1 : 0)) / 100
+            );
+          }
+        }
+
+        const walletCharge = paymentMode === "bnpl"
+          ? bnplPaymentAmounts[0]
+          : checkoutTotal;
+
+        if ((Number(buyer.walletBalance) || 0) < walletCharge) {
+          fail(
+            `Insufficient wallet balance. You need ₦${walletCharge.toLocaleString()} but have ₦${(Number(buyer.walletBalance) || 0).toLocaleString()}.`
+          );
+        }
+
+        // Reserve all requested stock inside the transaction.
+        for (const reservation of reservations) {
+          let updated;
+
+          if (reservation.variantMatch) {
+            updated = await Product.findOneAndUpdate(
+              {
+                _id: reservation.productId,
+                variants: {
+                  $elemMatch: {
+                    ...reservation.variantMatch,
+                    stock: { $gte: reservation.quantity }
+                  }
+                }
+              },
+              {
+                $inc: {
+                  "variants.$.stock": -reservation.quantity
+                }
+              },
+              { new: true, session }
+            );
+          } else {
+            updated = await Product.findOneAndUpdate(
+              {
+                _id: reservation.productId,
+                stock: { $gte: reservation.quantity }
+              },
+              {
+                $inc: { stock: -reservation.quantity }
+              },
+              { new: true, session }
+            );
+          }
+
+          if (!updated) {
+            fail(
+              `"${reservation.name}" is no longer available in the requested quantity.`,
+              409
+            );
+          }
+        }
+
+        const reference =
+          (paymentMode === "bnpl" ? "BNPL-" : "ESC-") +
+          Date.now() + "-" +
+          Math.random().toString(36).slice(2, 8).toUpperCase();
+
+        const trackingNumber =
+          "TM" + Math.random().toString(36).substring(2, 8).toUpperCase();
+
+        // Conditional wallet debit protects against concurrent spending.
+        const updatedBuyer = await User.findOneAndUpdate(
+          {
+            _id: buyer._id,
+            walletBalance: { $gte: walletCharge }
+          },
+          {
+            $inc: { walletBalance: -walletCharge },
+            $push: {
+              walletTransactions: {
+                type: "debit",
+                amount: walletCharge,
+                description: paymentMode === "bnpl"
+                  ? `BNPL first installment for order ${trackingNumber}`
+                  : `Escrow and delivery payment for order ${trackingNumber}`,
+                reference
+              }
+            }
+          },
+          { new: true, session }
         );
-      }
 
-      walletCharge = bnplPaymentAmounts[0];
-    }
+        if (!updatedBuyer) {
+          fail("Your wallet balance changed. Please try checkout again.", 409);
+        }
 
-    if ((user.walletBalance || 0) < walletCharge) {
-      return res.status(400).json({
-        error:
-          `Insufficient wallet balance. You need ₦${walletCharge.toLocaleString()} ` +
-          `but have ₦${(user.walletBalance || 0).toLocaleString()}`
+        const orderAmount = paymentMode === "escrow"
+          ? productTotal
+          : checkoutTotal;
+
+        const [order] = await Order.create([{
+          email: buyer.email,
+          items: validatedItems,
+          amount: orderAmount,
+          originalAmount: subtotal + deliveryFee,
+          discount: discountCents / 100,
+          walletDebit: walletCharge,
+          deliveryFee,
+          deliveryZone,
+          deliveryAddress: sanitize(deliveryAddress.trim()),
+          phone: sanitize(phone.trim()),
+          couponCode: appliedCoupon,
+          reference,
+          trackingNumber,
+          status: "Paid",
+          paymentMethod: paymentMode === "bnpl"
+            ? "BNPL"
+            : "TechMart Wallet",
+          escrow: paymentMode === "escrow",
+          escrowStatus: paymentMode === "escrow"
+            ? "holding"
+            : "none",
+          buyerConfirmed: false
+        }], { session });
+
+        let plan = null;
+
+        if (paymentMode === "bnpl") {
+          const now = new Date();
+
+          const payments = bnplPaymentAmounts.map((paymentAmount, index) => {
+            const dueDate = new Date(now);
+            dueDate.setDate(dueDate.getDate() + index * 30);
+
+            return {
+              amount: paymentAmount,
+              dueDate,
+              paidAt: index === 0 ? now : null,
+              status: index === 0 ? "paid" : "pending"
+            };
+          });
+
+          const [createdPlan] = await BNPLPlan.create([{
+            userId: buyer._id,
+            orderId: order._id,
+            totalAmount: checkoutTotal,
+            installments: installmentCount,
+            installmentAmount: payments[0].amount,
+            paidInstallments: 1,
+            payments
+          }], { session });
+
+          plan = createdPlan;
+        }
+
+        checkoutResult = {
+          order,
+          plan,
+          walletCharge,
+          productTotal,
+          deliveryFee,
+          checkoutTotal
+        };
       });
+    } finally {
+      await session.endSession();
     }
 
-    // Final stock check immediately before charging the wallet.
-    for (const item of validatedItems) {
-      const currentProduct = await Product.findById(item.productId)
-        .select("name stock");
-
-      if (!currentProduct || currentProduct.stock < item.quantity) {
-        return res.status(409).json({
-          error:
-            `"${item.name}" is no longer available in the requested quantity`
-        });
-      }
+    if (!checkoutResult) {
+      return res.status(500).json({ error: "Checkout could not be completed." });
     }
-
-    // Deduct wallet amount exactly once.
-    user.walletBalance =
-      (user.walletBalance || 0) - walletCharge;
-
-    const referencePrefix =
-      paymentMode === "bnpl" ? "BNPL-" : "ESC-";
-
-    const reference =
-      referencePrefix + Date.now();
-
-    const trackingNumber =
-      "TM" +
-      Math.random()
-        .toString(36)
-        .substring(2, 8)
-        .toUpperCase();
-
-    user.walletTransactions.push({
-      type: "debit",
-      amount: walletCharge,
-      description:
-        paymentMode === "bnpl"
-          ? `BNPL first installment for order ${trackingNumber}`
-          : `Escrow hold for order ${trackingNumber}`,
-      reference
-    });
-
-    await user.save();
-
-    // Deduct stock.
-    for (const item of validatedItems) {
-      const updated = await Product.findOneAndUpdate(
-        {
-          _id: item.productId,
-          stock: { $gte: item.quantity }
-        },
-        {
-          $inc: { stock: -item.quantity }
-        },
-        { new: true }
-      );
-
-      if (!updated) {
-        return res.status(409).json({
-          error:
-            `"${item.name}" is no longer available in the requested quantity`
-        });
-      }
-    }
-
-    const order = await Order.create({
-      email: req.user.email,
-      items: validatedItems,
-      amount: totalAmount,
-      originalAmount: totalAmount,
-      deliveryFee: Number(deliveryFee) || 0,
-      deliveryZone: deliveryZone || "",
-      deliveryAddress: sanitize(deliveryAddress),
-      phone: sanitize(phone),
-      couponCode: couponCode || "",
-      reference,
-      trackingNumber,
-      status: "Paid",
-      paymentMethod:
-        paymentMode === "bnpl"
-          ? "BNPL"
-          : "TechMart Wallet",
-      escrow: paymentMode === "escrow",
-      escrowStatus:
-        paymentMode === "escrow"
-          ? "holding"
-          : "none",
-      buyerConfirmed: false
-    });
-
-    // BNPL plan is created here so checkout is one complete operation.
-    let plan = null;
 
     if (paymentMode === "bnpl") {
-      // Build an exact repayment schedule so all installments
-      // add up to totalAmount with no rounding discrepancy.
-      const baseInstallment =
-        Math.floor(totalAmount / installmentCount);
-
-      const remainder =
-        totalAmount - (baseInstallment * installmentCount);
-
-      const now = new Date();
-      const payments = [];
-
-      for (let i = 0; i < installmentCount; i++) {
-        // Distribute any remainder across the earliest installments.
-        const paymentAmount =
-          baseInstallment + (i < remainder ? 1 : 0);
-
-        const dueDate = new Date(now);
-        dueDate.setDate(
-          dueDate.getDate() + (i * 30)
-        );
-
-        payments.push({
-          amount: paymentAmount,
-          dueDate,
-          paidAt: i === 0 ? now : null,
-          status: i === 0 ? "paid" : "pending"
-        });
-      }
-
-      const installmentAmount = payments[0].amount;
-
-      plan = await BNPLPlan.create({
-        userId: req.user.id,
-        orderId: order._id,
-        totalAmount,
-        installments: installmentCount,
-        installmentAmount,
-        paidInstallments: 1,
-        payments
-      });
-
       try {
         await updateNetworkScore(req.user.id, 100, {
           bnplCompleted: 1
         });
-      } catch {}
+      } catch (error) {
+        console.error("BNPL network score update failed:", error.message);
+      }
     }
 
     res.json({
       success: true,
-      order,
-      plan,
-      message:
-        paymentMode === "bnpl"
-          ? `Order placed! First BNPL installment of ₦${walletCharge.toLocaleString()} paid.`
-          : `Order placed! ₦${totalAmount.toLocaleString()} held in escrow until delivery confirmed.`
+      order: checkoutResult.order,
+      plan: checkoutResult.plan,
+      walletCharge: checkoutResult.walletCharge,
+      productTotal: checkoutResult.productTotal,
+      deliveryFee: checkoutResult.deliveryFee,
+      total: checkoutResult.checkoutTotal,
+      message: paymentMode === "bnpl"
+        ? `Order placed! First BNPL installment of ₦${checkoutResult.walletCharge.toLocaleString()} paid.`
+        : `Order placed! ₦${checkoutResult.productTotal.toLocaleString()} held in escrow. Delivery payment of ₦${checkoutResult.deliveryFee.toLocaleString()} included.`
     });
 
   } catch (err) {
     console.error("Checkout escrow/BNPL error:", err);
 
-    res.status(500).json({
-      error: "Checkout failed"
+    res.status(err.status || 500).json({
+      error: err.status ? err.message : "Checkout failed"
     });
   }
 });
@@ -10134,6 +10544,15 @@ app.post("/api/orders/:orderId/ship", auth, async (req, res) => {
     if (!order) return res.status(404).json({ error: "Order not found" });
     if (!["admin", "seller"].includes(req.user.role)) return res.status(403).json({ error: "Not authorized" });
     if (!["Paid", "Processing"].includes(order.status)) return res.status(400).json({ error: "Order cannot be marked as shipped" });
+
+    if (String(order.paymentMethod || "").toUpperCase() === "BNPL") {
+      const bnplPlan = await BNPLPlan.findOne({ orderId: order._id });
+      if (bnplPlan && bnplPlan.status === "return_pending") {
+        return res.status(409).json({
+          error: "This order has a pending return request and cannot be shipped yet."
+        });
+      }
+    }
 
     order.status = "Shipped";
     if (trackingNumber) order.trackingNumber = trackingNumber;
