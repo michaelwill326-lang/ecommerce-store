@@ -6,24 +6,84 @@ const {
 } = require("../utils/securityHelpers");
 
 module.exports = function createDisputeReplyRouter({
-  auth, sellerAuth, adminOnly, User, Seller, Dispute
+  auth, sellerAuth, adminOnly, User, Seller, Dispute, Order
 }) {
   const router = express.Router();
+
+  async function submitReply(id, message, sender, senderType, actorRole, authorize) {
+    if (!Order) throw new Error("Order model is unavailable");
+
+    const session = await Dispute.db.startSession();
+    let result;
+
+    try {
+      await session.withTransaction(async () => {
+        const dispute = await Dispute.findById(id).session(session);
+
+        if (!dispute) {
+          const error = new Error("Dispute not found");
+          error.statusCode = 404;
+          throw error;
+        }
+
+        await authorize(dispute);
+
+        const previousStatus = dispute.status;
+
+        await appendAuthenticatedDisputeReply(
+          dispute, message, sender, senderType, session
+        );
+
+        const order = await Order.findById(dispute.orderId).session(session);
+
+        if (!order) {
+          throw new Error("Order linked to dispute was not found");
+        }
+
+        const savedMessage = dispute.messages[dispute.messages.length - 1];
+
+        order.escrowEvents = order.escrowEvents || [];
+        order.escrowEvents.push({
+          type: "dispute_reply",
+          description: `${sender} replied to the dispute.`,
+          previousStatus,
+          newStatus: dispute.status,
+          actor: sender,
+          actorRole,
+          reference: `${dispute._id}:${new Date(savedMessage.createdAt).getTime()}`,
+          createdAt: savedMessage.createdAt || new Date()
+        });
+
+        await order.save({ session });
+        result = dispute;
+      });
+
+      return result;
+    } finally {
+      await session.endSession();
+    }
+  }
 
   router.post("/api/disputes/:id/reply", auth, async (req, res) => {
     try {
       const user = await User.findById(req.user.id);
       if (!user) return res.status(401).json({ error: "User account not found" });
 
-      const dispute = await Dispute.findById(req.params.id);
-      if (!dispute) return res.status(404).json({ error: "Dispute not found" });
-      if (!isBuyerDisputeOwner(dispute, req.user.id, user.email)) {
-        return res.status(403).json({ error: "Not your dispute" });
-      }
-
-      const updated = await appendAuthenticatedDisputeReply(
-        dispute, req.body.message, user.name || user.email, "customer"
+      const updated = await submitReply(
+        req.params.id,
+        req.body.message,
+        user.name || user.email,
+        "customer",
+        "buyer",
+        async dispute => {
+          if (!isBuyerDisputeOwner(dispute, req.user.id, user.email)) {
+            const error = new Error("Not your dispute");
+            error.statusCode = 403;
+            throw error;
+          }
+        }
       );
+
       res.json({ success: true, data: updated });
     } catch (err) {
       res.status(err.statusCode || 500).json({
@@ -37,15 +97,23 @@ module.exports = function createDisputeReplyRouter({
       const seller = await Seller.findById(req.seller.id);
       if (!seller) return res.status(401).json({ error: "Seller account not found" });
 
-      const dispute = await Dispute.findById(req.params.id);
-      if (!dispute) return res.status(404).json({ error: "Dispute not found" });
-      if (!isSellerDisputeOwner(dispute, seller._id)) {
-        return res.status(403).json({ error: "This dispute does not belong to your store" });
-      }
+      const sender = seller.storeName || seller.name || "Seller";
 
-      const updated = await appendAuthenticatedDisputeReply(
-        dispute, req.body.message, seller.storeName || seller.name || "Seller", "seller"
+      const updated = await submitReply(
+        req.params.id,
+        req.body.message,
+        sender,
+        "seller",
+        "seller",
+        async dispute => {
+          if (!isSellerDisputeOwner(dispute, seller._id)) {
+            const error = new Error("This dispute does not belong to your store");
+            error.statusCode = 403;
+            throw error;
+          }
+        }
       );
+
       res.json({ success: true, data: updated });
     } catch (err) {
       res.status(err.statusCode || 500).json({
@@ -59,12 +127,17 @@ module.exports = function createDisputeReplyRouter({
       const admin = await User.findById(req.user.id);
       if (!admin) return res.status(401).json({ error: "Admin account not found" });
 
-      const dispute = await Dispute.findById(req.params.id);
-      if (!dispute) return res.status(404).json({ error: "Dispute not found" });
+      const sender = admin.name || admin.email || "TechMart Admin";
 
-      const updated = await appendAuthenticatedDisputeReply(
-        dispute, req.body.message, admin.name || admin.email || "TechMart Admin", "admin"
+      const updated = await submitReply(
+        req.params.id,
+        req.body.message,
+        sender,
+        "admin",
+        "admin",
+        async () => {}
       );
+
       res.json({ success: true, data: updated });
     } catch (err) {
       res.status(err.statusCode || 500).json({

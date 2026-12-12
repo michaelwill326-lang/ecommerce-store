@@ -4,15 +4,29 @@ const express = require("express");
 const http = require("node:http");
 const createDisputeReplyRouter = require("../routes/disputeReplies");
 
-async function setup({ disputeExists = true, buyerExists = true, sellerExists = true } = {}) {
+async function setup({ disputeExists = true, buyerExists = true, sellerExists = true, orderExists = true } = {}) {
   const dispute = {
     _id: "dispute-1",
+    orderId: "order-1",
     customerId: "buyer-1",
     customerEmail: "buyer@example.com",
     sellerId: "seller-1",
     status: "open",
     messages: [],
     async save() {}
+  };
+
+  const order = {
+    _id: "order-1",
+    escrowEvents: [],
+    async save() {}
+  };
+
+  const session = {
+    async withTransaction(callback) {
+      await callback();
+    },
+    async endSession() {}
   };
 
   const app = express();
@@ -43,8 +57,26 @@ async function setup({ disputeExists = true, buyerExists = true, sellerExists = 
       }
     },
     Dispute: {
-      async findById() {
-        return disputeExists ? dispute : null;
+      db: {
+        async startSession() {
+          return session;
+        }
+      },
+      findById() {
+        return {
+          async session() {
+            return disputeExists ? dispute : null;
+          }
+        };
+      }
+    },
+    Order: {
+      findById() {
+        return {
+          async session() {
+            return orderExists ? order : null;
+          }
+        };
       }
     }
   }));
@@ -54,6 +86,7 @@ async function setup({ disputeExists = true, buyerExists = true, sellerExists = 
   const address = server.address();
   return {
     dispute,
+    order,
     async post(path, body) {
       return fetch(`http://127.0.0.1:${address.port}${path}`, {
         method: "POST",

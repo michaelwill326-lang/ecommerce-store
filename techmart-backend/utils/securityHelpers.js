@@ -7,10 +7,15 @@ function isBuyerDisputeOwner(dispute, userId, userEmail) {
 }
 
 function isSellerDisputeOwner(dispute, sellerId) {
-  return String(dispute?.sellerId) === String(sellerId);
+  const id = String(sellerId);
+  const legacyMatch = String(dispute?.sellerId || "") === id;
+  const multipleSellerMatch = Array.isArray(dispute?.sellerIds)
+    && dispute.sellerIds.some(existingId => String(existingId) === id);
+
+  return legacyMatch || multipleSellerMatch;
 }
 
-async function appendAuthenticatedDisputeReply(dispute, message, sender, senderType) {
+async function appendAuthenticatedDisputeReply(dispute, message, sender, senderType, session = null) {
   const cleanMessage = typeof message === "string" ? message.trim() : "";
   if (!cleanMessage || cleanMessage.length > 5000) {
     const error = new Error("Message is required and must be 5,000 characters or fewer");
@@ -25,7 +30,7 @@ async function appendAuthenticatedDisputeReply(dispute, message, sender, senderT
 
   dispute.messages.push({ sender, senderType, message: cleanMessage });
   if (senderType === "seller") dispute.status = "seller_responded";
-  await dispute.save();
+  await dispute.save(session ? { session } : undefined);
   return dispute;
 }
 

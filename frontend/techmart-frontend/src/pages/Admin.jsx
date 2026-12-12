@@ -58,6 +58,7 @@ export default function Admin() {
   const [systemServices, setSystemServices] = useState([]);
   const [analytics, setAnalytics] = useState(null);
   const [orders, setOrders] = useState([]);
+  const [expandedOrderId, setExpandedOrderId] = useState(null);
   const [products, setProducts] = useState([]);
   const [users, setUsers] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -193,7 +194,14 @@ export default function Admin() {
   const updateOrderStatus = async (id, status) => {
     try {
       await axios.put(`${API}/api/admin/orders/${id}`, { status }, { headers });
-      setOrders(orders.map(o => o._id === id ? { ...o, status } : o));
+      setOrders(current => current.map(o => o._id === id ? { ...o, status } : o));
+
+      try {
+        const ordersRes = await axios.get(`${API}/api/admin/orders`, { headers });
+        setOrders(ordersRes.data);
+      } catch (refreshError) {
+        console.warn("Order updated, but history refresh failed:", refreshError.message);
+      }
     } catch (err) {
       showToast("Failed to update order", "error");
     }
@@ -412,6 +420,7 @@ export default function Admin() {
             </thead>
             <tbody>
               {orders.map(o => (
+                <>
                 <tr key={o._id} style={styles.tr}>
                   <td style={styles.td}>{o.email}</td>
                   <td style={styles.td}>{o.deliveryAddress || "—"}</td>
@@ -454,8 +463,67 @@ ${url}`, "success");
                         Send Payment Link
                       </button>
                     )}
+                    <button
+                      onClick={() => setExpandedOrderId(
+                        expandedOrderId === o._id ? null : o._id
+                      )}
+                      style={{ ...styles.editBtn, marginTop: "8px", width: "100%" }}
+                    >
+                      {expandedOrderId === o._id ? "Hide History" : "View History"}
+                    </button>
                   </td>
                 </tr>
+                {expandedOrderId === o._id && (
+                  <tr style={styles.tr}>
+                    <td colSpan={8} style={{ ...styles.td, background: "var(--bg-secondary)" }}>
+                      <h3 style={{ marginTop: 0, color: "var(--text-primary)" }}>
+                        Order and Escrow History
+                      </h3>
+                      <p style={{ color: "var(--text-secondary)", fontSize: "13px" }}>
+                        Escrow status: <strong>{o.escrowStatus || "none"}</strong>
+                        {" · "}Payment method: {o.paymentMethod || "Not recorded"}
+                      </p>
+                      {(!o.escrowEvents || o.escrowEvents.length === 0) ? (
+                        <p style={{ color: "var(--text-muted)", fontSize: "13px" }}>
+                          No history events have been recorded for this order.
+                        </p>
+                      ) : (
+                        <div style={{ display: "grid", gap: "12px" }}>
+                          {o.escrowEvents.map((event, index) => (
+                            <div key={`${event.type}-${index}`} style={{
+                              borderLeft: "3px solid #f97316",
+                              padding: "8px 12px",
+                              background: "var(--bg-card)",
+                              borderRadius: "6px"
+                            }}>
+                              <strong style={{ color: "var(--text-primary)", textTransform: "capitalize" }}>
+                                {(event.type || "order_event").replace(/_/g, " ")}
+                              </strong>
+                              <p style={{ color: "var(--text-secondary)", fontSize: "13px", margin: "5px 0" }}>
+                                {event.description || "No description recorded."}
+                              </p>
+                              <div style={{ color: "var(--text-muted)", fontSize: "12px" }}>
+                                {event.previousStatus && `Previous: ${event.previousStatus}`}
+                                {event.previousStatus && event.newStatus && " → "}
+                                {event.newStatus && `New: ${event.newStatus}`}
+                                {event.actorRole && ` · By: ${event.actorRole}`}
+                                {event.actor && ` (${event.actor})`}
+                                {event.amount != null && ` · Amount: ₦${Number(event.amount).toLocaleString()}`}
+                                {event.createdAt && ` · ${new Date(event.createdAt).toLocaleString()}`}
+                              </div>
+                              {event.reference && (
+                                <div style={{ color: "var(--text-muted)", fontSize: "11px", marginTop: "4px" }}>
+                                  Reference: {event.reference}
+                                </div>
+                              )}
+                            </div>
+                          ))}
+                        </div>
+                      )}
+                    </td>
+                  </tr>
+                )}
+                </>
               ))}
             </tbody>
           </table>

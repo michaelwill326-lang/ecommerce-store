@@ -31,9 +31,17 @@ test("different customer ID denies access even if email matches", () => {
   ), false);
 });
 
-test("seller ownership requires matching seller ID", () => {
+test("seller ownership supports legacy and multi-seller disputes", () => {
   assert.equal(isSellerDisputeOwner({ sellerId: "seller-1" }, "seller-1"), true);
   assert.equal(isSellerDisputeOwner({ sellerId: "seller-2" }, "seller-1"), false);
+  assert.equal(
+    isSellerDisputeOwner({ sellerId: "seller-1", sellerIds: ["seller-1", "seller-2"] }, "seller-2"),
+    true
+  );
+  assert.equal(
+    isSellerDisputeOwner({ sellerId: "seller-1", sellerIds: ["seller-1", "seller-2"] }, "seller-3"),
+    false
+  );
 });
 
 test("reply trims message, appends sender and saves dispute", async () => {

@@ -1278,6 +1278,21 @@ confirmationEmailError: { type: String, default: "" },
     couponCode: String,
     escrow: { type: Boolean, default: false },
     escrowStatus: { type: String, enum: ["holding", "released", "refunded", "none"], default: "none" },
+    escrowEvents: {
+      type: [{
+        type: { type: String, required: true },
+        description: { type: String, default: "" },
+        previousStatus: { type: String, default: "" },
+        newStatus: { type: String, default: "" },
+        amount: { type: Number, default: null },
+        actor: { type: String, default: "" },
+        actorRole: { type: String, default: "system" },
+        reference: { type: String, default: "" },
+        createdAt: { type: Date, default: Date.now }
+      }],
+      default: []
+    },
+    activeDisputeId: { type: mongoose.Schema.Types.ObjectId, ref: "Dispute", default: null },
     escrowReleasedAt: { type: Date, default: null },
     cancelledAt: { type: Date, default: null },
     cancelReason: { type: String, default: "" },
@@ -1998,41 +2013,11 @@ app.get("/api/network/tiers", auth, async (req, res) => {
 /* ===========================
    📦 ORDERS
 =========================== */
-app.post("/api/orders", auth, async (req, res) => {
-  try {
-    const { items, amount, deliveryAddress, phone, paymentMethod, escrow } = req.body;
-    // Validate items
-    if (!items || !Array.isArray(items) || items.length === 0) return res.status(400).json({ error: "Order must contain at least one item" });
-    if (!deliveryAddress?.trim()) return res.status(400).json({ error: "Delivery address is required" });
-    if (!phone?.trim()) return res.status(400).json({ error: "Phone number is required" });
-    // Validate stock for each item
-    const validatedItems = [];
-    for (const item of items) {
-      if (!item.productId) return res.status(400).json({ error: "Invalid item — missing productId" });
-      const qty = Number(item.quantity) || 1;
-      if (qty < 1) return res.status(400).json({ error: "Quantity must be at least 1" });
-      if (qty > 100) return res.status(400).json({ error: `Quantity cannot exceed 100 per item` });
-      const product = await Product.findById(item.productId).select("name price stock vendorId");
-      if (!product) return res.status(404).json({ error: `Product not found: ${item.productId}` });
-      if (product.stock < qty) return res.status(400).json({ error: `Sorry, only ${product.stock} unit(s) of "${product.name}" available` });
-      validatedItems.push({ ...item, name: product.name, price: product.price, quantity: qty, vendorId: product.vendorId });
-    }
-    const order = await Order.create({
-      email: req.user.email,
-      items: validatedItems,
-      amount,
-      reference: "TX-" + Date.now(),
-      deliveryAddress: sanitize(deliveryAddress),
-      phone: sanitize(phone),
-      paymentMethod: paymentMethod || "Paystack",
-      escrow: escrow || false,
-      escrowStatus: escrow ? "holding" : "none"
-    });
-    res.json(order);
-  } catch (err) {
-    console.error(err);
-    res.status(500).json({ error: "Order failed" });
-  }
+app.post("/api/orders", auth, (req, res) => {
+  return res.status(410).json({
+    success: false,
+    error: "This order endpoint is retired. Please use the secure checkout."
+  });
 });
 
 // AI quick-buy is disabled. Orders must go through normal checkout.
@@ -2042,6 +2027,22 @@ app.post("/api/orders/buy-now", auth, async (req, res) => {
     error: "AI cannot place orders. Please use checkout to enter your delivery address and complete payment."
   });
 });
+app.get("/api/orders/me/:reference", auth, async (req, res) => {
+  try {
+    const order = await Order.findOne({
+      reference: req.params.reference,
+      email: req.user.email
+    }).lean();
+
+    if (!order) return res.status(404).json({ error: "Order not found" });
+
+    res.json({ ...order, isOwner: true });
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ error: "Failed to fetch order details" });
+  }
+});
+
 app.get("/api/orders/me", auth, async (req, res) => {
   try {
     const orders = await Order.find({ email: req.user.email });
@@ -2234,6 +2235,7 @@ const DisputeSchema = new mongoose.Schema({
   customerId: String,
   customerEmail: String,
   sellerId: { type: mongoose.Schema.Types.ObjectId, ref: "Seller" },
+  sellerIds: [{ type: mongoose.Schema.Types.ObjectId, ref: "Seller" }],
   sellerName: String,
   subject: String,
   description: String,
@@ -4959,7 +4961,15 @@ app.get("/api/seller/analytics/enhanced", sellerAuth, async (req, res) => {
 
     // Pending escrow
     const escrowOrders = allOrders.filter(o => o.escrowStatus === "holding" && o.items.some(i => i.vendorId === req.seller.id));
-    const pendingEscrow = escrowOrders.reduce((sum, o) => sum + (o.amount || 0), 0);
+    const pendingEscrow = escrowOrders.reduce((sum, o) => {
+      const sellerAmount = o.items
+        .filter(item => String(item.vendorId || "") === String(req.seller.id))
+        .reduce((itemSum, item) => {
+          return itemSum + (Number(item.price) || 0) * (Number(item.quantity) || 1);
+        }, 0);
+
+      return sum + sellerAmount;
+    }, 0);
 
     // Conversion funnel from behavior data
     const productViews = await BehaviorEvent.countDocuments({ productId: { $in: productIds }, type: "view" });
@@ -5022,8 +5032,17 @@ app.get("/api/seller/analytics", sellerAuth, async (req, res) => {
     // Performance metrics
     const totalReviews = products.reduce((sum, p) => sum + (p.reviews?.filter(r => r.approved)?.length || 0), 0);
     const avgRating = products.reduce((sum, p) => sum + (p.rating || 0), 0) / (products.length || 1);
-    const disputes = await Dispute.countDocuments({ sellerId: req.seller.id });
-    const resolvedDisputes = await Dispute.countDocuments({ sellerId: req.seller.id, status: "resolved" });
+    const sellerDisputeFilter = {
+      $or: [
+        { sellerId: req.seller.id },
+        { sellerIds: req.seller.id }
+      ]
+    };
+    const disputes = await Dispute.countDocuments(sellerDisputeFilter);
+    const resolvedDisputes = await Dispute.countDocuments({
+      ...sellerDisputeFilter,
+      status: "resolved"
+    });
 
     res.json({
       revenue, commissionAmount, netRevenue, commission,
@@ -5646,31 +5665,137 @@ app.put("/api/admin/payouts/:id", adminOnly, async (req, res) => {
 
 // --- DISPUTES ---
 app.post("/api/disputes", auth, async (req, res) => {
+  let session;
+
   try {
     const { orderId, subject, description, reason } = req.body;
-    if (!orderId || !description) return res.status(400).json({ error: "Order ID and description are required" });
-    const user = await User.findById(req.user.id);
-    if (!user) return res.status(401).json({ error: "User account not found" });
-    const order = await Order.findById(orderId);
-    if (!order) return res.status(404).json({ error: "Order not found" });
-    if (order.email !== user.email) return res.status(403).json({ error: "Not your order" });
-    // Derive sellerId/sellerName from the order itself, never trust client input
-    const sellerId = order.items[0]?.vendorId || null;
-    let sellerName = "Unknown Seller";
-    if (sellerId) {
-      const seller = await Seller.findById(sellerId).catch(() => null);
-      if (seller) sellerName = seller.storeName || seller.name;
+
+    if (!orderId || !description || !String(description).trim()) {
+      return res.status(400).json({
+        error: "Order ID and description are required"
+      });
     }
-    const dispute = await Dispute.create({
-      orderId, sellerId, sellerName, subject: subject || reason || "Order dispute", description,
-      customerEmail: user.email,
-      customerId: req.user.id,
-      messages: [{ sender: user.name, senderType: "customer", message: description }]
+
+    session = await mongoose.startSession();
+
+    let result;
+
+    await session.withTransaction(async () => {
+      const user = await User.findById(req.user.id).session(session);
+
+      if (!user) {
+        const error = new Error("User account not found");
+        error.statusCode = 401;
+        throw error;
+      }
+
+      const order = await Order.findById(orderId).session(session);
+
+      if (!order) {
+        const error = new Error("Order not found");
+        error.statusCode = 404;
+        throw error;
+      }
+
+      if (
+        String(order.email || "").trim().toLowerCase() !==
+        String(user.email || "").trim().toLowerCase()
+      ) {
+        const error = new Error("Not your order");
+        error.statusCode = 403;
+        throw error;
+      }
+
+      const activeDispute = await Dispute.findOne({
+        orderId: order._id,
+        status: { $in: ["open", "seller_responded"] }
+      }).session(session);
+
+      if (activeDispute) {
+        if (String(order.activeDisputeId || "") !== String(activeDispute._id)) {
+          order.activeDisputeId = activeDispute._id;
+          await order.save({ session });
+        }
+
+        result = { conflict: true };
+        return;
+      }
+
+      order.activeDisputeId = null;
+
+      const sellerIds = [...new Set(
+        (order.items || [])
+          .map(item => item.vendorId)
+          .filter(Boolean)
+          .map(id => String(id))
+      )]
+        .filter(id => mongoose.Types.ObjectId.isValid(id))
+        .map(id => new mongoose.Types.ObjectId(id));
+
+      const sellerId = sellerIds[0] || null;
+      let sellerName = "Unknown Seller";
+
+      if (sellerIds.length === 1) {
+        const seller = await Seller.findById(sellerId).session(session);
+        if (seller) sellerName = seller.storeName || seller.name || sellerName;
+      } else if (sellerIds.length > 1) {
+        sellerName = "Multiple Sellers";
+      }
+
+      const [dispute] = await Dispute.create([{
+        orderId: order._id,
+        sellerId,
+        sellerIds,
+        sellerName,
+        subject: subject || reason || "Order dispute",
+        description: String(description).trim(),
+        customerEmail: user.email,
+        customerId: req.user.id,
+        messages: [{
+          sender: user.name,
+          senderType: "customer",
+          message: String(description).trim()
+        }]
+      }], { session });
+
+      order.activeDisputeId = dispute._id;
+
+      order.escrowEvents = order.escrowEvents || [];
+      order.escrowEvents.push({
+        type: "dispute_opened",
+        description: `Buyer opened a dispute: ${dispute.subject || "Order dispute"}.`,
+        previousStatus: order.escrowStatus || "none",
+        newStatus: "open",
+        amount: null,
+        actor: user.email,
+        actorRole: "buyer",
+        reference: String(dispute._id),
+        createdAt: new Date()
+      });
+
+      await order.save({ session });
+
+      result = { conflict: false, dispute };
     });
-    res.status(201).json({ success: true, data: dispute });
+
+    if (result?.conflict) {
+      return res.status(409).json({
+        error: "An unresolved dispute already exists for this order."
+      });
+    }
+
+    return res.status(201).json({
+      success: true,
+      data: result.dispute
+    });
   } catch (err) {
     console.error("Dispute creation error:", err.message);
-    res.status(500).json({ error: "Failed to create dispute" });
+
+    return res.status(err.statusCode || 500).json({
+      error: err.statusCode ? err.message : "Failed to create dispute"
+    });
+  } finally {
+    if (session) await session.endSession().catch(() => {});
   }
 });
 
@@ -5686,7 +5811,12 @@ app.get("/api/disputes/my", auth, async (req, res) => {
 
 app.get("/api/seller/disputes", sellerAuth, async (req, res) => {
   try {
-    const disputes = await Dispute.find({ sellerId: req.seller.id }).sort({ createdAt: -1 });
+    const disputes = await Dispute.find({
+      $or: [
+        { sellerId: req.seller.id },
+        { sellerIds: req.seller.id }
+      ]
+    }).sort({ createdAt: -1 });
     res.json(disputes);
   } catch (err) {
     res.status(500).json({ error: "Failed to fetch disputes" });
@@ -5695,7 +5825,7 @@ app.get("/api/seller/disputes", sellerAuth, async (req, res) => {
 
 // Isolated dispute reply routes; dependencies use the existing production middleware and models.
 app.use(require("./routes/disputeReplies")({
-  auth, sellerAuth, adminOnly, User, Seller, Dispute
+  auth, sellerAuth, adminOnly, User, Seller, Dispute, Order
 }));
 
 app.get("/api/admin/disputes", adminOnly, async (req, res) => {
@@ -5708,12 +5838,78 @@ app.get("/api/admin/disputes", adminOnly, async (req, res) => {
 });
 
 app.put("/api/admin/disputes/:id", adminOnly, async (req, res) => {
+  let session;
+
   try {
+    const allowedStatuses = ["open", "seller_responded", "resolved", "closed"];
     const { status } = req.body;
-    const dispute = await Dispute.findByIdAndUpdate(req.params.id, { status }, { new: true });
-    res.json({ success: true, data: dispute });
+
+    if (!allowedStatuses.includes(status)) {
+      return res.status(400).json({ error: "Invalid dispute status" });
+    }
+
+    const admin = await User.findById(req.user.id);
+    if (!admin) return res.status(401).json({ error: "Admin account not found" });
+
+    session = await mongoose.startSession();
+    let updatedDispute;
+
+    await session.withTransaction(async () => {
+      const dispute = await Dispute.findById(req.params.id).session(session);
+
+      if (!dispute) {
+        const error = new Error("Dispute not found");
+        error.statusCode = 404;
+        throw error;
+      }
+
+      const previousStatus = dispute.status;
+
+      if (previousStatus === status) {
+        updatedDispute = dispute;
+        return;
+      }
+
+      dispute.status = status;
+      await dispute.save({ session });
+
+      const order = await Order.findById(dispute.orderId).session(session);
+
+      if (!order) {
+        throw new Error("Order linked to dispute was not found");
+      }
+
+      order.escrowEvents = order.escrowEvents || [];
+      order.escrowEvents.push({
+        type: "dispute_status_changed",
+        description: `Administrator changed dispute status from ${previousStatus} to ${status}.`,
+        previousStatus,
+        newStatus: status,
+        actor: admin.name || admin.email || "TechMart Admin",
+        actorRole: "admin",
+        reference: String(dispute._id),
+        createdAt: new Date()
+      });
+
+      if (
+        ["resolved", "closed"].includes(status) &&
+        String(order.activeDisputeId || "") === String(dispute._id)
+      ) {
+        order.activeDisputeId = null;
+      }
+
+      await order.save({ session });
+      updatedDispute = dispute;
+    });
+
+    res.json({ success: true, data: updatedDispute });
   } catch (err) {
-    res.status(500).json({ error: "Failed to update dispute" });
+    console.error("Admin dispute update error:", err.message);
+    res.status(err.statusCode || 500).json({
+      error: err.statusCode ? err.message : "Failed to update dispute"
+    });
+  } finally {
+    if (session) await session.endSession().catch(() => {});
   }
 });
 
@@ -6949,6 +7145,69 @@ app.get("/api/seller/dashboard", sellerAuth, async (req, res) => {
   }
 });
 
+// Seller order history and escrow visibility
+app.get("/api/seller/orders", sellerAuth, async (req, res) => {
+  try {
+    const seller = await Seller.findById(req.seller.id).select("_id");
+    if (!seller) {
+      return res.status(403).json({ error: "Seller account not found" });
+    }
+
+    const sellerId = String(seller._id);
+
+    const orders = await Order.find({
+      "items.vendorId": { $in: [sellerId, seller._id] }
+    }).sort({ createdAt: -1 }).lean();
+
+    const sellerOrders = orders.map(order => {
+      const sellerItems = (order.items || []).filter(
+        item => String(item.vendorId || "") === sellerId
+      );
+
+      const sellerAmount = sellerItems.reduce((sum, item) => {
+        return sum +
+          (Number(item.price) || 0) * (Number(item.quantity) || 1);
+      }, 0);
+
+      const fulfillmentReady = [
+        "Paid",
+        "Processing",
+        "Shipped",
+        "Delivered"
+      ].includes(order.status);
+
+      return {
+        _id: order._id,
+        reference: order.reference,
+        status: order.status,
+        paymentMethod: order.paymentMethod,
+        escrowStatus: order.escrowStatus || "none",
+        escrowReleasedAt: order.escrowReleasedAt || null,
+        sellerAmount,
+        items: sellerItems,
+        trackingNumber: order.trackingNumber || "",
+        courierName: order.courierName || "",
+        deliveryAddress: fulfillmentReady ? (order.deliveryAddress || "") : "",
+        phone: fulfillmentReady ? (order.phone || "") : "",
+        createdAt: order.createdAt,
+        escrowEvents: (order.escrowEvents || []).map(event => ({
+          type: event.type,
+          description: event.description,
+          previousStatus: event.previousStatus,
+          newStatus: event.newStatus,
+          actorRole: event.actorRole,
+          createdAt: event.createdAt
+        }))
+      };
+    });
+
+    res.json({ success: true, orders: sellerOrders });
+  } catch (err) {
+    console.error("Seller orders error:", err.message);
+    res.status(500).json({ error: "Failed to load seller orders" });
+  }
+});
+
 // Seller add product
 app.post("/api/seller/products", sellerAuth, adminUploader.array("images", 5), async (req, res) => {
   try {
@@ -7472,10 +7731,38 @@ app.post("/api/paystack/init", auth, async (req, res) => {
 
     // A wallet-only checkout needs no Paystack transaction.
     if (finalAmount === 0) {
-      await Order.findOneAndUpdate(
+      const walletPaidOrder = await Order.findOneAndUpdate(
         { reference, status: "Pending" },
-        { $set: { status: "Paid", paymentMethod: "TechMart Wallet" } }
+        [
+          {
+            $set: {
+              status: "Paid",
+              paymentMethod: "TechMart Wallet",
+              escrowEvents: {
+                $concatArrays: [
+                  { $ifNull: ["$escrowEvents", []] },
+                  [{
+                    type: "payment_confirmed",
+                    description: "TechMart Wallet payment confirmed; order marked as paid.",
+                    previousStatus: "Pending",
+                    newStatus: "Paid",
+                    amount: appliedWalletDebit,
+                    actor: buyer.email,
+                    actorRole: "buyer",
+                    reference,
+                    createdAt: new Date()
+                  }]
+                ]
+              }
+            }
+          }
+        ],
+        { new: true }
       );
+
+      if (!walletPaidOrder) {
+        throw new Error("Wallet-paid order could not be confirmed.");
+      }
 
       const frontendUrl = (
         process.env.FRONTEND_URL || "https://techmart-frontend.onrender.com"
@@ -7983,10 +8270,32 @@ if (paymentData.status !== "success") {
 
     console.log(`✅ Payment verified for ${reference}`);
 
-    // 3. UPDATE ORDER ONLY IF PENDING
+    // 3. UPDATE ORDER AND RECORD PAYMENT EVENT ATOMICALLY
     const order = await Order.findOneAndUpdate(
       { reference, status: "Pending" },
-      { status: "Paid" },
+      [
+        {
+          $set: {
+            status: "Paid",
+            escrowEvents: {
+              $concatArrays: [
+                { $ifNull: ["$escrowEvents", []] },
+                [{
+                  type: "payment_confirmed",
+                  description: "Paystack payment verified; order marked as paid.",
+                  previousStatus: "Pending",
+                  newStatus: "Paid",
+                  amount: "$amount",
+                  actor: "Paystack",
+                  actorRole: "system",
+                  reference,
+                  createdAt: new Date()
+                }]
+              ]
+            }
+          }
+        }
+      ],
       { new: true }
     );
 
@@ -8082,39 +8391,73 @@ app.get("/api/admin/orders", adminOnly, async (req, res) => {
 /* UPDATE ORDER STATUS */
 app.put("/api/admin/orders/:id", adminOnly, async (req, res) => {
   try {
-    const order = await Order.findByIdAndUpdate(
-      req.params.id,
-      { status: req.body.status },
-      { new: true }
-    );
+    const allowedStatuses = [
+      "Pending",
+      "Pay on Delivery",
+      "Paid",
+      "Processing",
+      "Shipped",
+      "Delivered",
+      "Cancelled"
+    ];
 
-    // 📱 SEND ORDER STATUS SMS
-    if (order && order.email) {
-      try {
-        const buyer = await User.findOne({ email: order.email });
-
-        if (buyer && buyer.phone) {
-          const { sendOrderUpdate } = require("./services/notificationService");
-
-          await sendOrderUpdate(
-            buyer.phone,
-            buyer.name || "Customer",
-            order._id.toString(),
-            req.body.status
-          );
-        } else {
-          console.log("⚠️ SMS skipped: Buyer phone not found for " + order.email);
-        }
-      } catch (smsError) {
-        console.error("❌ SMS notification error:", smsError.message);
-      }
+    if (!allowedStatuses.includes(req.body.status)) {
+      return res.status(400).json({ error: "Invalid order status" });
     }
 
-    // 📧 SEND ORDER STATUS EMAIL
-    try {
-      await sendShippingUpdate(order);
-    } catch (e) {
-      console.log("Order status email failed:", e.message);
+    const order = await Order.findById(req.params.id);
+    if (!order) return res.status(404).json({ error: "Order not found" });
+
+    const previousStatus = order.status;
+    const newStatus = req.body.status;
+
+    if (previousStatus !== newStatus) {
+      const admin = await User.findById(req.user.id).select("name email");
+      if (!admin) return res.status(403).json({ error: "Admin account not found" });
+
+      order.status = newStatus;
+      order.escrowEvents = order.escrowEvents || [];
+      order.escrowEvents.push({
+        type: "order_status_changed",
+        description: `Administrator changed order status from ${previousStatus} to ${newStatus}.`,
+        previousStatus,
+        newStatus,
+        amount: null,
+        actor: admin.email || admin.name || "admin",
+        actorRole: "admin",
+        reference: order.reference || String(order._id),
+        createdAt: new Date()
+      });
+
+      await order.save();
+    }
+
+    if (previousStatus !== newStatus) {
+      // Send order status SMS
+      if (order.email) {
+        try {
+          const buyer = await User.findOne({ email: order.email });
+
+          if (buyer && buyer.phone) {
+            const { sendOrderUpdate } = require("./services/notificationService");
+            await sendOrderUpdate(
+              buyer.phone,
+              buyer.name || "Customer",
+              order._id.toString(),
+              newStatus
+            );
+          }
+        } catch (smsError) {
+          console.error("Order status SMS error:", smsError.message);
+        }
+      }
+
+      // Send order status email
+      try {
+        await sendShippingUpdate(order);
+      } catch (e) {
+        console.log("Order status email failed:", e.message);
+      }
     }
 
     res.json(order);
@@ -8369,9 +8712,23 @@ app.get("/api/admin/reviews/sentiment", adminOnly, async (req, res) => {
 =========================== */
 app.get("/api/orders/track/:reference", async (req, res) => {
   try {
-    const order = await Order.findOne({ reference: req.params.reference });
+    const order = await Order.findOne({ reference: req.params.reference })
+      .select("reference status trackingNumber courierName createdAt items.name items.quantity items.images");
+
     if (!order) return res.status(404).json({ error: "Order not found" });
-    res.json(order);
+
+    res.json({
+      reference: order.reference,
+      status: order.status,
+      trackingNumber: order.trackingNumber || "",
+      courierName: order.courierName || "",
+      createdAt: order.createdAt,
+      items: (order.items || []).map(item => ({
+        name: item.name,
+        quantity: item.quantity,
+        images: item.images || []
+      }))
+    });
   } catch (err) {
     console.error(err);
     res.status(500).json({ error: "Failed to track order" });
@@ -8559,7 +8916,7 @@ app.post("/api/admin/fraud/suspend/:userId", adminOnly, async (req, res) => {
 =========================== */
 
 // Atomically release escrow so concurrent requests cannot pay sellers twice.
-async function releaseEscrowAtomically(orderId, buyerEmail = null) {
+async function releaseEscrowAtomically(orderId, buyerEmail = null, adminActor = "admin") {
   const session = await mongoose.startSession();
 
   try {
@@ -8577,9 +8934,28 @@ async function releaseEscrowAtomically(orderId, buyerEmail = null) {
         throw err;
       }
 
+      const activeDispute = await Dispute.findOne({
+        orderId: order._id,
+        status: { $in: ["open", "seller_responded"] }
+      }).session(session);
+
+      if (activeDispute) {
+        const err = new Error(
+          "Escrow is on hold while this dispute is unresolved"
+        );
+        err.statusCode = 409;
+        throw err;
+      }
+
       if (buyerEmail && order.email !== buyerEmail) {
         const err = new Error("Not your order");
         err.statusCode = 403;
+        throw err;
+      }
+
+      if (buyerEmail && order.status !== "Shipped") {
+        const err = new Error("Delivery can only be confirmed after the order has shipped");
+        err.statusCode = 409;
         throw err;
       }
 
@@ -8650,9 +9026,25 @@ async function releaseEscrowAtomically(orderId, buyerEmail = null) {
       }
 
       order.escrowStatus = "released";
+      order.activeDisputeId = null;
       order.escrowReleasedAt = new Date();
       if (buyerEmail) order.buyerConfirmed = true;
       order.status = "Delivered";
+
+      order.escrowEvents = order.escrowEvents || [];
+      order.escrowEvents.push({
+        type: "escrow_released",
+        description: buyerEmail
+          ? "Buyer confirmed delivery; escrow released to seller wallet."
+          : "Administrator released escrow to seller wallet.",
+        previousStatus: "holding",
+        newStatus: "released",
+        amount: order.amount,
+        actor: buyerEmail || adminActor,
+        actorRole: buyerEmail ? "buyer" : "admin",
+        reference: order.reference || String(order._id),
+        createdAt: new Date()
+      });
 
       await order.save({ session });
       releasedOrder = order;
@@ -8772,6 +9164,19 @@ app.post("/api/orders/:orderId/cancel", auth, async (req, res) => {
         throw error;
       }
 
+      const activeDispute = await Dispute.findOne({
+        orderId: order._id,
+        status: { $in: ["open", "seller_responded"] }
+      }).session(session);
+
+      if (activeDispute) {
+        const error = new Error(
+          "This order has an unresolved dispute and cannot be cancelled."
+        );
+        error.statusCode = 409;
+        throw error;
+      }
+
       isBnpl = String(order.paymentMethod || "").toUpperCase() === "BNPL";
 
       const cancellableStatuses = isBnpl
@@ -8844,12 +9249,48 @@ app.post("/api/orders/:orderId/cancel", auth, async (req, res) => {
         await buyer.save({ session });
       }
 
+      const previousOrderStatus = order.status;
+      const previousEscrowStatus = order.escrowStatus;
+
       order.status = "Cancelled";
       order.cancelledAt = new Date();
       order.cancelReason = reason || "Cancelled by buyer";
 
       if (order.escrowStatus === "holding") {
         order.escrowStatus = "refunded";
+      }
+
+      order.escrowEvents = order.escrowEvents || [];
+      order.escrowEvents.push({
+        type: "order_cancelled",
+        description: refundAmount > 0
+          ? `Order cancelled; ₦${refundAmount.toLocaleString()} credited to buyer wallet.`
+          : "Order cancelled; no refund amount was due.",
+        previousStatus: previousOrderStatus,
+        newStatus: order.status,
+        amount: refundAmount,
+        actor: req.user.email,
+        actorRole: "buyer",
+        reference: isBnpl
+          ? `BNPL-CANCEL-${order._id}`
+          : `REF-${order._id}`,
+        createdAt: new Date()
+      });
+
+      if (previousEscrowStatus === "holding") {
+        order.escrowEvents.push({
+          type: "escrow_refunded",
+          description: "Escrow status changed to refunded following order cancellation.",
+          previousStatus: "holding",
+          newStatus: "refunded",
+          amount: refundAmount,
+          actor: req.user.email,
+          actorRole: "buyer",
+          reference: isBnpl
+            ? `BNPL-CANCEL-${order._id}`
+            : `REF-${order._id}`,
+          createdAt: new Date()
+        });
       }
 
       await order.save({ session });
@@ -10453,6 +10894,16 @@ app.post("/api/orders/checkout-escrow", auth, async (req, res) => {
           escrowStatus: paymentMode === "escrow"
             ? "holding"
             : "none",
+          escrowEvents: paymentMode === "escrow" ? [{
+            type: "payment_confirmed",
+            description: "TechMart Wallet payment confirmed; escrow entered holding status.",
+            previousStatus: "none",
+            newStatus: "holding",
+            amount: orderAmount,
+            actor: buyer.email,
+            actorRole: "buyer",
+            reference
+          }] : [],
           buyerConfirmed: false
         }], { session });
 
@@ -10543,6 +10994,24 @@ app.post("/api/orders/:orderId/ship", auth, async (req, res) => {
     const order = await Order.findById(req.params.orderId);
     if (!order) return res.status(404).json({ error: "Order not found" });
     if (!["admin", "seller"].includes(req.user.role)) return res.status(403).json({ error: "Not authorized" });
+
+    if (req.user.role === "seller") {
+      const seller = await Seller.findById(req.user.id).select("_id");
+      if (!seller) {
+        return res.status(403).json({ error: "Seller account not found" });
+      }
+
+      const ownsOrderItems = Array.isArray(order.items) &&
+        order.items.length > 0 &&
+        order.items.every(
+          item => String(item.vendorId || "") === String(seller._id)
+        );
+
+      if (!ownsOrderItems) {
+        return res.status(403).json({ error: "You are not authorized to ship this order" });
+      }
+    }
+
     if (!["Paid", "Processing"].includes(order.status)) return res.status(400).json({ error: "Order cannot be marked as shipped" });
 
     if (String(order.paymentMethod || "").toUpperCase() === "BNPL") {
@@ -10554,9 +11023,26 @@ app.post("/api/orders/:orderId/ship", auth, async (req, res) => {
       }
     }
 
+    const previousStatus = order.status;
+
     order.status = "Shipped";
     if (trackingNumber) order.trackingNumber = trackingNumber;
     if (courierName) order.courierName = courierName;
+
+    order.escrowEvents = order.escrowEvents || [];
+    order.escrowEvents.push({
+      type: "order_shipped",
+      description: "Order marked as shipped." +
+        (trackingNumber ? ` Tracking number: ${trackingNumber}.` : ""),
+      previousStatus,
+      newStatus: "Shipped",
+      amount: null,
+      actor: req.user.email || req.user.name || req.user.id,
+      actorRole: req.user.role,
+      reference: order.reference || String(order._id),
+      createdAt: new Date()
+    });
+
     await order.save();
 
     io.to(order.email).emit("orderUpdated", { orderId: order._id, reference: order.reference, status: "Shipped", trackingNumber: order.trackingNumber });
@@ -10569,7 +11055,13 @@ app.post("/api/orders/:orderId/ship", auth, async (req, res) => {
 // 4. Admin force release escrow (manual override)
 app.post("/api/orders/:orderId/release-escrow", adminOnly, async (req, res) => {
   try {
-    await releaseEscrowAtomically(req.params.orderId);
+    const admin = await User.findById(req.user.id).select("name email");
+    if (!admin) {
+      return res.status(401).json({ error: "Admin account not found" });
+    }
+
+    const adminActor = admin.name || admin.email || req.user.id;
+    await releaseEscrowAtomically(req.params.orderId, null, adminActor);
 
     res.json({
       success: true,

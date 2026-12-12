@@ -19,6 +19,7 @@ export default function SellerDashboard() {
   const [enhanced, setEnhanced] = useState(null);
   const [enhancedLoading, setEnhancedLoading] = useState(false);
   const [payouts, setPayouts] = useState([]);
+  const [orders, setOrders] = useState([]);
   const [disputes, setDisputes] = useState([]);
   const [messages, setMessages] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -42,16 +43,22 @@ export default function SellerDashboard() {
   const fetchAll = async () => {
     try {
       setLoading(true);
-      const [dashRes, analyticsRes, payoutsRes, disputesRes, messagesRes] = await Promise.all([
+      const [dashRes, analyticsRes, payoutsRes, disputesRes, messagesRes, ordersRes] = await Promise.all([
         axios.get(`${API}/api/seller/dashboard`, { headers }),
         axios.get(`${API}/api/seller/analytics`, { headers }),
         axios.get(`${API}/api/seller/payouts`, { headers }),
         axios.get(`${API}/api/seller/disputes`, { headers }),
         axios.get(`${API}/api/seller/messages`, { headers }),
+        axios.get(`${API}/api/seller/orders`, { headers })
+          .catch(err => {
+            console.warn("Seller order history unavailable:", err.message);
+            return { data: { orders: [] } };
+          }),
       ]);
       setData(dashRes.data);
       setAnalytics(analyticsRes.data);
       setPayouts(payoutsRes.data || []);
+      setOrders(ordersRes.data?.orders || []);
       // Load saved bank details
       try {
         const bankRes = await axios.get(`${API}/api/seller/bank-details`, { headers });
@@ -196,7 +203,7 @@ export default function SellerDashboard() {
   if (loading) return <div style={{ minHeight: "100vh", background: "var(--bg-primary)", display: "flex", alignItems: "center", justifyContent: "center", color: "var(--text-primary)" }}>Loading...</div>;
 
   const inp = { width: "100%", padding: "12px 16px", background: "var(--bg-secondary)", border: "1px solid var(--border-color)", borderRadius: "10px", color: "var(--text-primary)", fontSize: "14px", outline: "none", boxSizing: "border-box", marginBottom: "12px" };
-  const TABS = ["Overview", "Analytics", "Products", "Storefront", "Wallet", "Payouts", "Disputes", "Messages", "Promote"];
+  const TABS = ["Overview", "Analytics", "Orders", "Products", "Storefront", "Wallet", "Payouts", "Disputes", "Messages", "Promote"];
 
   const statCards = [
     { label: "Revenue", value: `N${(analytics?.revenue || 0).toLocaleString()}`, color: "#f97316" },
@@ -419,6 +426,115 @@ export default function SellerDashboard() {
               })
             )}
           </div>
+        </div>
+      )}
+
+      {/* SELLER ORDERS AND ESCROW HISTORY */}
+      {tab === "Orders" && (
+        <div>
+          <h2 style={{ color: "var(--text-primary)", marginTop: 0 }}>My Orders</h2>
+          <p style={{ color: "var(--text-muted)", fontSize: "13px" }}>
+            Order payments, your product allocations, delivery progress and escrow history.
+          </p>
+
+          {orders.length === 0 ? (
+            <EmptyState title="No orders yet" description="Orders containing your products will appear here." />
+          ) : (
+            <div style={{ display: "grid", gap: "14px" }}>
+              {orders.map(order => (
+                <div key={order._id} style={{
+                  background: "var(--bg-card)",
+                  border: "1px solid var(--border-color)",
+                  borderRadius: "12px",
+                  padding: "16px"
+                }}>
+                  <div style={{ display: "flex", justifyContent: "space-between", gap: "12px", flexWrap: "wrap" }}>
+                    <div>
+                      <strong style={{ color: "var(--text-primary)" }}>
+                        Order {order.reference || order._id}
+                      </strong>
+                      <p style={{ color: "var(--text-muted)", fontSize: "12px", margin: "5px 0" }}>
+                        {order.createdAt ? new Date(order.createdAt).toLocaleString() : "Date unavailable"}
+                      </p>
+                    </div>
+                    <div style={{ textAlign: "right" }}>
+                      <strong style={{ color: "#f97316" }}>
+                        ₦{Number(order.sellerAmount || 0).toLocaleString()}
+                      </strong>
+                      <p style={{ color: "var(--text-muted)", fontSize: "12px", margin: "5px 0" }}>
+                        Your product allocation
+                      </p>
+                    </div>
+                  </div>
+
+                  <div style={{ display: "flex", gap: "8px", flexWrap: "wrap", margin: "12px 0" }}>
+                    <span style={{ background: "var(--bg-secondary)", color: "var(--text-primary)", padding: "5px 9px", borderRadius: "6px", fontSize: "12px" }}>
+                      Order: {order.status}
+                    </span>
+                    <span style={{ background: "var(--bg-secondary)", color: "var(--text-primary)", padding: "5px 9px", borderRadius: "6px", fontSize: "12px" }}>
+                      Payment: {order.paymentMethod || "Awaiting confirmation"}
+                    </span>
+                    <span style={{ background: "var(--bg-secondary)", color: "var(--text-primary)", padding: "5px 9px", borderRadius: "6px", fontSize: "12px" }}>
+                      Escrow: {order.escrowStatus || "none"}
+                    </span>
+                  </div>
+
+                  <h4 style={{ color: "var(--text-primary)", marginBottom: "8px" }}>Your items</h4>
+                  {(order.items || []).map((item, index) => (
+                    <div key={item._id || index} style={{
+                      display: "flex",
+                      justifyContent: "space-between",
+                      gap: "10px",
+                      padding: "7px 0",
+                      borderBottom: "1px solid var(--border-light)",
+                      color: "var(--text-secondary)",
+                      fontSize: "13px"
+                    }}>
+                      <span>{item.name} × {item.quantity || 1}</span>
+                      <span>₦{(Number(item.price || 0) * Number(item.quantity || 1)).toLocaleString()}</span>
+                    </div>
+                  ))}
+
+                  {(order.trackingNumber || order.courierName) && (
+                    <p style={{ color: "var(--text-secondary)", fontSize: "13px", marginTop: "10px" }}>
+                      {order.courierName && `Courier: ${order.courierName}`}
+                      {order.courierName && order.trackingNumber && " · "}
+                      {order.trackingNumber && `Tracking: ${order.trackingNumber}`}
+                    </p>
+                  )}
+
+                  {order.escrowReleasedAt && (
+                    <p style={{ color: "#22c55e", fontSize: "13px" }}>
+                      Escrow released: {new Date(order.escrowReleasedAt).toLocaleString()}
+                    </p>
+                  )}
+
+                  <div style={{ marginTop: "14px" }}>
+                    <h4 style={{ color: "var(--text-primary)", marginBottom: "8px" }}>Order and escrow history</h4>
+                    {(order.escrowEvents || []).length === 0 ? (
+                      <p style={{ color: "var(--text-muted)", fontSize: "12px" }}>No history events recorded yet.</p>
+                    ) : (
+                      <div style={{ borderLeft: "2px solid var(--border-color)", paddingLeft: "12px", display: "grid", gap: "12px" }}>
+                        {order.escrowEvents.map((event, index) => (
+                          <div key={`${event.type}-${index}`}>
+                            <strong style={{ color: "var(--text-primary)", fontSize: "13px" }}>
+                              {(event.type || "order_event").replace(/_/g, " ")}
+                            </strong>
+                            <p style={{ color: "var(--text-secondary)", fontSize: "12px", margin: "4px 0" }}>
+                              {event.description}
+                            </p>
+                            <span style={{ color: "var(--text-muted)", fontSize: "11px" }}>
+                              {event.actorRole || "system"} · {event.createdAt ? new Date(event.createdAt).toLocaleString() : "Date unavailable"}
+                            </span>
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
         </div>
       )}
 

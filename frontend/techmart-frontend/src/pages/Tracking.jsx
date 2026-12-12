@@ -155,8 +155,9 @@ export default function Tracking() {
     }
   };
 
-  const trackOrder = async () => {
-    if (!reference.trim()) {
+  const trackOrder = async (orderReference = reference) => {
+    const lookupReference = String(orderReference || "").trim();
+    if (!lookupReference) {
       setError("Please enter a reference number");
       return;
     }
@@ -164,8 +165,25 @@ export default function Tracking() {
       setLoading(true);
       setError("");
       setOrder(null);
-      const res = await axios.get(`${API}/api/orders/track/${reference.trim()}`);
-      setOrder(res.data);
+
+      const publicRes = await axios.get(
+        `${API}/api/orders/track/${encodeURIComponent(lookupReference)}`
+      );
+      let orderData = publicRes.data;
+
+      if (token) {
+        try {
+          const ownerRes = await axios.get(
+            `${API}/api/orders/me/${encodeURIComponent(lookupReference)}`,
+            { headers: { Authorization: `Bearer ${token}` } }
+          );
+          if (ownerRes.data?.isOwner) orderData = ownerRes.data;
+        } catch (ownerError) {
+          // Keep public tracking available for non-owners.
+        }
+      }
+
+      setOrder(orderData);
     } catch (err) {
       setError("Order not found. Please check your reference number.");
     } finally {
@@ -268,16 +286,20 @@ export default function Tracking() {
                   <span style={styles.infoLabel}>Reference</span>
                   <span style={styles.infoValue}>{order.reference}</span>
                 </div>
-                <div style={styles.orderInfoRow}>
-                  <span style={styles.infoLabel}>Email</span>
-                  <span style={styles.infoValue}>{order.email}</span>
-                </div>
-                <div style={styles.orderInfoRow}>
-                  <span style={styles.infoLabel}>Amount</span>
-                  <span style={{ ...styles.infoValue, color: "var(--cta-color)", fontWeight: "800" }}>
-                    ₦{order.amount?.toLocaleString()}
-                  </span>
-                </div>
+                {order.isOwner && (
+                  <div style={styles.orderInfoRow}>
+                    <span style={styles.infoLabel}>Email</span>
+                    <span style={styles.infoValue}>{order.email}</span>
+                  </div>
+                )}
+                {order.isOwner && (
+                  <div style={styles.orderInfoRow}>
+                    <span style={styles.infoLabel}>Amount</span>
+                    <span style={{ ...styles.infoValue, color: "var(--cta-color)", fontWeight: "800" }}>
+                      ₦{order.amount?.toLocaleString()}
+                    </span>
+                  </div>
+                )}
                 <div style={styles.orderInfoRow}>
                   <span style={styles.infoLabel}>Date</span>
                   <span style={styles.infoValue}>
@@ -305,8 +327,45 @@ export default function Tracking() {
                 )}
               </div>
 
-              {/* ESCROW PROTECTION */}
-              <EscrowProtectedCard order={order} />
+              {/* PRIVATE ESCROW DETAILS - VERIFIED BUYER ONLY */}
+              {order.isOwner && <EscrowProtectedCard order={order} />}
+
+              {/* PRIVATE ORDER & ESCROW HISTORY */}
+              {order.isOwner && order.escrowEvents?.length > 0 && (
+                <div style={styles.timeline}>
+                  <h3 style={styles.timelineTitle}>Order & Escrow History</h3>
+                  <div style={{ display: "flex", flexDirection: "column", gap: "14px" }}>
+                    {[...order.escrowEvents]
+                      .sort((a, b) => new Date(a.createdAt || 0) - new Date(b.createdAt || 0))
+                      .map((event, index) => (
+                        <div
+                          key={`${event._id || event.reference || event.type}-${index}`}
+                          style={{ borderLeft: "2px solid var(--cta-color)", paddingLeft: "12px" }}
+                        >
+                          <p style={{ color: "var(--text-primary)", fontWeight: "700", margin: "0 0 4px" }}>
+                            {(event.type || "order_event").replace(/_/g, " ").toUpperCase()}
+                          </p>
+                          <p style={{ color: "var(--text-secondary)", margin: "0 0 4px", fontSize: "13px" }}>
+                            {event.description || "Order activity recorded."}
+                          </p>
+                          {(event.previousStatus || event.newStatus) && (
+                            <p style={{ color: "var(--text-muted)", margin: "0 0 4px", fontSize: "12px" }}>
+                              {event.previousStatus || "—"} → {event.newStatus || "—"}
+                            </p>
+                          )}
+                          {event.amount != null && (
+                            <p style={{ color: "var(--cta-color)", margin: "0 0 4px", fontSize: "12px", fontWeight: "700" }}>
+                              Amount: ₦{Number(event.amount).toLocaleString("en-NG")}
+                            </p>
+                          )}
+                          <p style={{ color: "var(--text-muted)", margin: 0, fontSize: "11px" }}>
+                            {event.actorRole || "system"} · {event.createdAt ? new Date(event.createdAt).toLocaleString("en-NG") : "Date unavailable"}
+                          </p>
+                        </div>
+                      ))}
+                  </div>
+                </div>
+              )}
 
               {/* ORDER PROGRESS */}
               {order.status !== "Cancelled" && (
@@ -392,7 +451,7 @@ export default function Tracking() {
               )}
 
               {/* CANCEL ORDER BUTTON */}
-              {(order.status === "Pending" || order.status === "Processing") && (
+              {order.isOwner && (order.status === "Pending" || order.status === "Processing") && (
                 <div style={{ marginTop: "16px" }}>
                   <button onClick={async () => {
                     const reason = window.prompt("Reason for cancellation (optional):");
@@ -419,7 +478,7 @@ export default function Tracking() {
               )}
 
               {/* REQUEST RETURN BUTTON */}
-              {(order.status === "Delivered" || order.buyerConfirmed) && (
+              {order.isOwner && (order.status === "Delivered" || order.buyerConfirmed) && (
                 <div style={{ marginTop: "16px" }}>
                   <button onClick={async () => {
                     const reason = prompt("Reason for return (e.g. wrong item, damaged, not as described):");
@@ -446,7 +505,7 @@ export default function Tracking() {
               )}
 
               {/* CONFIRM DELIVERY BUTTON */}
-              {order.status === "Shipped" && !order.buyerConfirmed && (
+              {order.isOwner && order.status === "Shipped" && !order.buyerConfirmed && (
                 <div style={{ marginTop: "16px" }}>
                   <button onClick={async () => {
                     if (!window.confirm("Confirm you have received this order? This will release payment to the seller.")) return;
@@ -496,13 +555,15 @@ export default function Tracking() {
                         <p style={styles.itemName}>{item.name}</p>
                         <p style={styles.itemQty}>Qty: {item.quantity || 1}</p>
                       </div>
-                      <p style={styles.itemPrice}>
-                        ₦{(item.price * (item.quantity || 1)).toLocaleString()}
-                      </p>
+                      {order.isOwner && (
+                        <p style={styles.itemPrice}>
+                          ₦{(item.price * (item.quantity || 1)).toLocaleString()}
+                        </p>
+                      )}
                     </div>
                   ))}
                   {/* Reorder Button */}
-                  {order.status === "Delivered" && (
+                  {order.isOwner && order.status === "Delivered" && (
                     <button onClick={() => {
                       if (!(localStorage.getItem("token") || sessionStorage.getItem("token"))) {
                         showToast("Please log in to buy these items again.", "error");
@@ -630,7 +691,7 @@ export default function Tracking() {
                   onClick={() => {
                     setReference(o.reference);
                     setTab("track");
-                    trackOrder();
+                    trackOrder(o.reference);
                   }}
                   style={styles.viewBtn}
                 >
