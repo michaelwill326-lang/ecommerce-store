@@ -108,11 +108,15 @@ const styles = {
 export default function EscrowProtectedCard({ order }) {
   if (!order) return null;
 
+  const escrowStatus = order.escrowStatus || "none";
   const released =
-    order.escrowStatus === "released" ||
+    escrowStatus === "released" ||
     Boolean(order.escrowReleasedAt);
 
+  const refunded = escrowStatus === "refunded";
+  const hasActiveDispute = Boolean(order.activeDisputeId);
   const cancelled = order.status === "Cancelled";
+  const notInEscrow = escrowStatus === "none" && !order.escrow;
 
   const delivered =
     order.status === "Delivered" ||
@@ -136,7 +140,9 @@ export default function EscrowProtectedCard({ order }) {
     },
     {
       label: "Seller fulfillment",
-      desc: shipped
+      desc: hasActiveDispute && escrowStatus === "holding"
+        ? "Order fulfillment is subject to the active dispute review. Escrow funds remain on hold."
+        : shipped
         ? "The seller has moved the order into delivery."
         : "Funds remain protected while the seller prepares your order.",
       done: shipped,
@@ -154,45 +160,68 @@ export default function EscrowProtectedCard({ order }) {
       label: "Escrow released",
       desc: released
         ? "Escrow has been released according to the order's protection flow."
+        : hasActiveDispute && escrowStatus === "holding"
+        ? "Release is paused while the active dispute is being reviewed."
         : "Seller funds remain protected until the required confirmation.",
       done: released,
       icon: "🔓",
     },
   ];
 
-  if (cancelled) {
+  if (cancelled || refunded || notInEscrow) {
+    const terminalStatus = refunded
+      ? "REFUNDED"
+      : cancelled
+      ? "CANCELLED"
+      : "NOT IN ESCROW";
+
+    const terminalDescription = refunded
+      ? "This order was cancelled and the escrow funds have been refunded. They are no longer being held."
+      : cancelled
+      ? "This order has been cancelled and is no longer progressing through delivery."
+      : "This order was not processed through TechMart escrow protection.";
+
     return (
       <div style={styles.card}>
         <div style={styles.header}>
           <div style={styles.icon}>🛡️</div>
           <div>
             <h3 style={styles.title}>TechMart Escrow Protection</h3>
-            <p style={styles.subtitle}>
-              This order is cancelled and is no longer progressing through
-              the normal delivery flow.
-            </p>
+            <p style={styles.subtitle}>{terminalDescription}</p>
           </div>
           <span
             style={{
               ...styles.status,
-              background: "rgba(220,38,38,0.12)",
-              color: "#f87171",
+              background: notInEscrow
+                ? "rgba(148,163,184,0.12)"
+                : "rgba(220,38,38,0.12)",
+              color: notInEscrow ? "#94a3b8" : "#f87171",
             }}
           >
-            CANCELLED
+            {terminalStatus}
           </span>
         </div>
       </div>
     );
   }
 
-  const statusText = released
+  const disputeUnderReview =
+    hasActiveDispute && escrowStatus === "holding";
+
+  const statusText = disputeUnderReview
+    ? "DISPUTE UNDER REVIEW"
+    : released
     ? "RELEASED"
     : delivered
     ? "DELIVERY CONFIRMED"
     : "PROTECTED";
 
-  const statusStyle = released
+  const statusStyle = disputeUnderReview
+    ? {
+        background: "rgba(245,158,11,0.14)",
+        color: "#f59e0b",
+      }
+    : released
     ? {
         background: "rgba(34,197,94,0.12)",
         color: "#22c55e",
@@ -210,7 +239,9 @@ export default function EscrowProtectedCard({ order }) {
         <div>
           <h3 style={styles.title}>TechMart Escrow Protection</h3>
           <p style={styles.subtitle}>
-            Your payment is protected while this order moves through delivery.
+            {disputeUnderReview
+              ? "A dispute is active. Your escrow funds remain on hold while TechMart reviews the case."
+              : "Your payment is protected while this order moves through delivery."}
           </p>
         </div>
 
@@ -258,10 +289,30 @@ export default function EscrowProtectedCard({ order }) {
         ))}
       </div>
 
-      <div style={styles.footer}>
-        🛡️ <strong>Buyer protection:</strong>{" "}
-        Only confirm delivery after you have actually received the order.
-        The order's escrow state is controlled by the TechMart backend.
+      <div
+        style={{
+          ...styles.footer,
+          ...(disputeUnderReview
+            ? {
+                background: "rgba(245,158,11,0.08)",
+                border: "1px solid rgba(245,158,11,0.25)",
+              }
+            : {}),
+        }}
+      >
+        {disputeUnderReview ? (
+          <>
+            ⚖️ <strong>Dispute protection:</strong>{" "}
+            Escrow release is paused while TechMart reviews this dispute.
+            Funds remain on hold until the case is resolved.
+          </>
+        ) : (
+          <>
+            🛡️ <strong>Buyer protection:</strong>{" "}
+            Only confirm delivery after you have actually received the order.
+            The order's escrow state is controlled by the TechMart backend.
+          </>
+        )}
       </div>
     </div>
   );

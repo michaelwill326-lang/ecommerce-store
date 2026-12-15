@@ -7196,6 +7196,16 @@ app.get("/api/seller/orders", sellerAuth, async (req, res) => {
           previousStatus: event.previousStatus,
           newStatus: event.newStatus,
           actorRole: event.actorRole,
+          actor:
+            event.actorRole === "buyer"
+              ? "Buyer"
+              : event.actorRole === "seller"
+              ? "Seller"
+              : event.actorRole === "admin"
+              ? "TechMart Admin"
+              : "System",
+          amount: event.amount,
+          reference: event.reference,
           createdAt: event.createdAt
         }))
       };

@@ -524,8 +524,20 @@ export default function SellerDashboard() {
                               {event.description}
                             </p>
                             <span style={{ color: "var(--text-muted)", fontSize: "11px" }}>
-                              {event.actorRole || "system"} · {event.createdAt ? new Date(event.createdAt).toLocaleString() : "Date unavailable"}
+                              {event.actor || "System"}
+                              {" · "}
+                              {event.createdAt ? new Date(event.createdAt).toLocaleString() : "Date unavailable"}
                             </span>
+                            {event.amount != null && (
+                              <p style={{ color: "var(--text-secondary)", fontSize: "12px", margin: "4px 0" }}>
+                                Amount: ₦{Number(event.amount).toLocaleString()}
+                              </p>
+                            )}
+                            {event.reference && (
+                              <p style={{ color: "var(--text-muted)", fontSize: "11px", margin: "4px 0", overflowWrap: "anywhere" }}>
+                                Reference: {event.reference}
+                              </p>
+                            )}
                           </div>
                         ))}
                       </div>
