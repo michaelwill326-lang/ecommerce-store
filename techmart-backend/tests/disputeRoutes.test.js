@@ -165,3 +165,70 @@ test("reply routes reject empty messages", async () => {
     assert.equal(ctx.dispute.messages.length, 0);
   } finally { await ctx.close(); }
 });
+
+test("buyer reply records a buyer escrow event", async () => {
+  const ctx = await setup();
+  try {
+    const response = await ctx.post("/api/disputes/dispute-1/reply", {
+      message: "Please investigate"
+    });
+
+    assert.equal(response.status, 200);
+    assert.equal(ctx.order.escrowEvents.length, 1);
+
+    const event = ctx.order.escrowEvents[0];
+    assert.equal(event.type, "dispute_reply");
+    assert.equal(event.actor, "Buyer");
+    assert.equal(event.actorRole, "buyer");
+    assert.equal(event.previousStatus, "open");
+    assert.equal(event.newStatus, "open");
+    assert.ok(event.createdAt instanceof Date);
+    assert.match(event.reference, /^dispute-1:\d+$/);
+  } finally {
+    await ctx.close();
+  }
+});
+
+test("seller reply records a seller escrow event", async () => {
+  const ctx = await setup();
+  try {
+    const response = await ctx.post("/api/seller/disputes/dispute-1/reply", {
+      message: "We will investigate"
+    });
+
+    assert.equal(response.status, 200);
+    assert.equal(ctx.order.escrowEvents.length, 1);
+
+    const event = ctx.order.escrowEvents[0];
+    assert.equal(event.type, "dispute_reply");
+    assert.equal(event.actor, "Test Store");
+    assert.equal(event.actorRole, "seller");
+    assert.equal(event.previousStatus, "open");
+    assert.equal(event.newStatus, "seller_responded");
+    assert.ok(event.createdAt instanceof Date);
+  } finally {
+    await ctx.close();
+  }
+});
+
+test("admin reply records an admin escrow event", async () => {
+  const ctx = await setup();
+  try {
+    const response = await ctx.post("/api/admin/disputes/dispute-1/reply", {
+      message: "Reviewed by administration"
+    });
+
+    assert.equal(response.status, 200);
+    assert.equal(ctx.order.escrowEvents.length, 1);
+
+    const event = ctx.order.escrowEvents[0];
+    assert.equal(event.type, "dispute_reply");
+    assert.equal(event.actor, "Admin");
+    assert.equal(event.actorRole, "admin");
+    assert.equal(event.previousStatus, "open");
+    assert.equal(event.newStatus, "open");
+    assert.ok(event.createdAt instanceof Date);
+  } finally {
+    await ctx.close();
+  }
+});

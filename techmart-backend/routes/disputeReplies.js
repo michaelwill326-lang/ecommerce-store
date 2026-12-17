@@ -41,6 +41,9 @@ module.exports = function createDisputeReplyRouter({
         }
 
         const savedMessage = dispute.messages[dispute.messages.length - 1];
+        const eventCreatedAt = savedMessage.createdAt
+          ? new Date(savedMessage.createdAt)
+          : new Date();
 
         order.escrowEvents = order.escrowEvents || [];
         order.escrowEvents.push({
@@ -50,8 +53,8 @@ module.exports = function createDisputeReplyRouter({
           newStatus: dispute.status,
           actor: sender,
           actorRole,
-          reference: `${dispute._id}:${new Date(savedMessage.createdAt).getTime()}`,
-          createdAt: savedMessage.createdAt || new Date()
+          reference: `${dispute._id}:${eventCreatedAt.getTime()}`,
+          createdAt: eventCreatedAt
         });
 
         await order.save({ session });
