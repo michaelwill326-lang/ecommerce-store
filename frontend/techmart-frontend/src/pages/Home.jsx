@@ -33,7 +33,7 @@ export default function Home() {
   const isLoggedIn = !!sessionStorage.getItem("token");
   const ITEMS_PER_PAGE = 20;
   const observerRef = useRef(null);
-  
+
   const loaderRef = useRef(null);
 
   useEffect(() => {
@@ -106,29 +106,29 @@ export default function Home() {
 
   // Reset page when filters change
   useEffect(() => { setPage(1); }, [search, category, sortBy, minPrice, maxPrice]);
-  const FALLBACK = "https://placehold.co/300x200?text=No+Image";
 
 
   if (loading) return <div className="tm-container"><ProductGridSkeleton count={8} /></div>;
-  if (error) return <div style={{display:"flex",flexDirection:"column",alignItems:"center",justifyContent:"center",minHeight:"60vh"}}><p style={{color:"var(--cta-color)"}}>⚠️ {error}</p><button onClick={()=>window.location.reload()} style={{marginTop:"16px",padding:"10px 24px",background:"var(--cta-color)",color:"var(--text-primary)",border:"none",borderRadius:"8px",cursor:"pointer"}}>Retry</button></div>;
+  if (error) return <div style={{display:"flex",flexDirection:"column",alignItems:"center",justifyContent:"center",minHeight:"60vh"}}><p style={{color:"var(--cta-color)"}}>⚠️ {error}</p><button onClick={()=>window.location.reload()} style={{marginTop:"16px",padding:"10px 24px",background:"var(--cta-color)",color:"#fff",border:"none",borderRadius:"8px",cursor:"pointer"}}>Retry</button></div>;
 
   return (
     <>
       <style>{`
-        .tm-container{max-width:1200px;margin:0 auto;padding:16px 12px;box-sizing:border-box;width:100%}
-        .tm-search{width:100%;padding:12px 20px;border-radius:999px;border:1px solid #333;background:#1a1a1a;color:#fff;font-size:15px;outline:none;box-sizing:border-box}
-        .tm-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin-bottom:28px}
-        .tm-card{background:#1a1a1a;border-radius:10px;overflow:hidden;text-decoration:none;color:#fff;border:1px solid #2a2a2a;display:block;transition:border 0.2s}
-        .tm-card:hover{border-color:#f97316}
-        .tm-card-img{width:100%;height:130px;object-fit:cover;background:#222;display:block}
-        .tm-title{font-size:15px;font-weight:700;margin:0 0 10px;color:#fff}
-        .tm-cat-btn{padding:6px 14px;border-radius:999px;border:1px solid #333;background:#1a1a1a;color:#888;font-size:12px;cursor:pointer;white-space:nowrap;font-weight:600;transition:all 0.2s}
-        .tm-cat-btn.active{background:var(--cta-color);color:#fff;border-color:transparent}
-        .tm-select{padding:8px 12px;border-radius:8px;border:1px solid #333;background:#1a1a1a;color:#fff;font-size:13px;outline:none;cursor:pointer}
-        .tm-price-input{width:100%;padding:8px 12px;border-radius:8px;border:1px solid #333;background:#1a1a1a;color:#fff;font-size:13px;outline:none;box-sizing:border-box}
-        @media(min-width:600px){.tm-grid{grid-template-columns:repeat(3,1fr);gap:14px}.tm-card-img{height:160px}.tm-title{font-size:18px}}
-        @media(min-width:900px){.tm-grid{grid-template-columns:repeat(4,1fr);gap:18px}.tm-card-img{height:180px}.tm-title{font-size:20px}}
-        @media(min-width:1200px){.tm-grid{grid-template-columns:repeat(5,1fr);gap:20px}.tm-card-img{height:200px}}
+        .tm-container{max-width:1200px;margin:0 auto;padding:22px 14px 40px;box-sizing:border-box;width:100%;min-height:70vh}
+        .tm-search{width:100%;padding:12px 20px;border-radius:999px;border:1px solid var(--border-color);background:var(--bg-card);color:var(--text-primary);font-size:15px;outline:none;box-sizing:border-box}
+        .tm-search::placeholder{color:var(--text-muted)}
+        .tm-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-bottom:30px}
+
+
+
+        .tm-title{font-size:17px;font-weight:800;margin:0 0 14px;color:var(--text-primary);letter-spacing:-.3px}
+        .tm-cat-btn{padding:6px 14px;border-radius:999px;border:1px solid var(--border-color);background:var(--bg-card);color:var(--text-secondary);font-size:12px;cursor:pointer;white-space:nowrap;font-weight:600;transition:all 0.2s}
+        .tm-cat-btn.active{background:var(--cta-color);color:var(--cta-text);border-color:transparent}
+        .tm-select{padding:8px 12px;border-radius:8px;border:1px solid var(--border-color);background:var(--bg-card);color:var(--text-primary);font-size:13px;outline:none;cursor:pointer}
+        .tm-price-input{width:100%;padding:8px 12px;border-radius:8px;border:1px solid var(--border-color);background:var(--bg-card);color:var(--text-primary);font-size:13px;outline:none;box-sizing:border-box}
+        @media(min-width:600px){.tm-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}.tm-title{font-size:19px}}
+        @media(min-width:900px){.tm-grid{grid-template-columns:repeat(4,minmax(0,1fr));gap:20px}.tm-title{font-size:21px}}
+        @media(min-width:1200px){.tm-grid{grid-template-columns:repeat(5,minmax(0,1fr));gap:20px}}
       `}</style>
       <div className="tm-container">
         <FlashSaleBanner />
@@ -167,7 +167,7 @@ export default function Home() {
         {/* SEARCH BAR */}
         <div style={{ marginBottom: "16px", display: "flex", gap: "8px" }}>
           <input type="text" placeholder="🔍 Search products..." value={inputValue} onChange={e => setInputValue(e.target.value)} onKeyDown={e => { if (e.key === "Enter") setSearch(inputValue.trim()); }} className="tm-search" style={{ flex: 1 }} />
-          <Link to="/ai-search" style={{ display: "flex", alignItems: "center", gap: "6px", padding: "12px 16px", background: "var(--cta-color)", color: "var(--text-primary)", borderRadius: "999px", textDecoration: "none", fontWeight: "700", fontSize: "13px", whiteSpace: "nowrap", flexShrink: 0 }}>
+          <Link to="/ai-search" style={{ display: "flex", alignItems: "center", gap: "6px", padding: "12px 16px", background: "var(--cta-color)", color: "var(--cta-text)", borderRadius: "999px", textDecoration: "none", fontWeight: "700", fontSize: "13px", whiteSpace: "nowrap", flexShrink: 0 }}>
             🤖 AI Search
           </Link>
         </div>
@@ -184,7 +184,7 @@ export default function Home() {
           <select value={sortBy} onChange={e => setSortBy(e.target.value)} className="tm-select">
             {SORT_OPTIONS.map(o => <option key={o.value} value={o.value}>{o.label}</option>)}
           </select>
-          <button onClick={() => setShowFilters(!showFilters)} style={{ padding: "8px 14px", borderRadius: "8px", border: "1px solid var(--border-color)", background: showFilters ? "var(--cta-color)" : "#1a1a1a", color: "var(--text-primary)", fontSize: "13px", cursor: "pointer", fontWeight: "600" }}>
+          <button onClick={() => setShowFilters(!showFilters)} style={{ padding: "8px 14px", borderRadius: "8px", border: "1px solid var(--border-color)", background: showFilters ? "var(--cta-color)" : "var(--bg-card)", color: showFilters ? "#fff" : "var(--text-primary)", fontSize: "13px", cursor: "pointer", fontWeight: "600" }}>
             {showFilters ? "Hide Filters" : "Price Filter"}
           </button>
           {isFiltering && (
@@ -197,7 +197,7 @@ export default function Home() {
 
         {/* PRICE FILTER */}
         {showFilters && (
-          <div style={{ background: "var(--bg-card)", border: "1px solid #2a2a2a", borderRadius: "12px", padding: "16px", marginBottom: "16px" }}>
+          <div style={{ background: "var(--bg-card)", border: "1px solid var(--border-color)", borderRadius: "12px", padding: "16px", marginBottom: "16px" }}>
             <p style={{ color: "var(--text-primary)", fontWeight: "700", fontSize: "14px", margin: "0 0 12px" }}>Price Range (₦)</p>
             <div style={{ display: "flex", gap: "12px", alignItems: "center" }}>
               <input type="number" placeholder="Min price" value={minPrice} onChange={e => setMinPrice(e.target.value)} className="tm-price-input" />
@@ -217,7 +217,7 @@ export default function Home() {
               <div style={{ textAlign: "center", padding: "40px 0" }}>
                 <p style={{ fontSize: "40px", margin: "0 0 12px" }}>😕</p>
                 <p style={{ color: "var(--text-muted)" }}>No products found. Try different filters.</p>
-                <button onClick={() => { setSearch(""); setInputValue(""); setCategory("All"); setSortBy("newest"); setMinPrice(""); setMaxPrice(""); }} style={{ marginTop: "12px", padding: "10px 24px", background: "var(--cta-color)", color: "var(--text-primary)", border: "none", borderRadius: "10px", cursor: "pointer", fontWeight: "700" }}>Clear Filters</button>
+                <button onClick={() => { setSearch(""); setInputValue(""); setCategory("All"); setSortBy("newest"); setMinPrice(""); setMaxPrice(""); }} style={{ marginTop: "12px", padding: "10px 24px", background: "var(--cta-color)", color: "var(--cta-text)", border: "none", borderRadius: "10px", cursor: "pointer", fontWeight: "700" }}>Clear Filters</button>
               </div>
             ) : (
               <div className="tm-grid">{filtered.map(p=><ProductCard key={p._id} p={p}/>)}</div>
@@ -232,10 +232,10 @@ export default function Home() {
               </section>
             )}
             <section>
-              <h2 className="tm-title">�� All Products</h2>
+              <h2 className="tm-title">🛍 All Products</h2>
               <div className="tm-grid">{paginatedProducts.map(p=><ProductCard key={p._id} p={p}/>)}</div>
               <div ref={loaderRef} style={{ padding: "20px", textAlign: "center" }}>
-                {hasMore && <div style={{ width: "30px", height: "30px", border: "3px solid #333", borderTop: "3px solid var(--cta-color)", borderRadius: "50%", animation: "spin 0.8s linear infinite", margin: "0 auto" }} />}
+                {hasMore && <div style={{ width: "30px", height: "30px", border: "3px solid var(--border-color)", borderTop: "3px solid var(--cta-color)", borderRadius: "50%", animation: "spin 0.8s linear infinite", margin: "0 auto" }} />}
                 {!hasMore && filtered.length > ITEMS_PER_PAGE && <p style={{ color: "var(--text-muted)", fontSize: "13px" }}>All {filtered.length} products loaded</p>}
               </div>
             </section>
