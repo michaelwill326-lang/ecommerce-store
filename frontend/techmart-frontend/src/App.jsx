@@ -374,7 +374,7 @@ const styles = {
     minHeight: "100vh",
     backgroundColor: "var(--bg-primary)",
     overflowX: "hidden", 
-    color: "#fff",
+    color: "var(--text-primary)",
     fontFamily: "inherit",
   },
   mainContent: {
