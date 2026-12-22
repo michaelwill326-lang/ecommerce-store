@@ -67,7 +67,7 @@
 
 .desc {
   margin: 16px 0;
-  color: #555;
+  color: var(--text-secondary);
   line-height: 1.6;
 }
 
@@ -112,7 +112,7 @@
 
 .extra {
   margin-top: 24px;
-  color: #444;
+  color: var(--text-secondary);
 }
 
 /* REVIEWS */
@@ -125,14 +125,16 @@
   width: 100%;
   padding: 12px;
   margin: 12px 0;
-  border: 1px solid #ddd;
+  border: 1px solid var(--border-color);
   border-radius: 8px;
+  background: var(--bg-input);
+  color: var(--text-primary);
   box-sizing: border-box;
 }
 
 .review-box button {
-  background: black;
-  color: white;
+  background: var(--cta-primary);
+  color: var(--cta-text);
   padding: 10px 20px;
   border-radius: 6px;
   font-weight: 600;
@@ -148,11 +150,13 @@
 }
 
 .review {
-  background: white;
+  background: var(--bg-card);
+  color: var(--text-primary);
+  border: 1px solid var(--border-color);
   padding: 16px;
   margin: 12px 0;
   border-radius: 10px;
-  box-shadow: 0 2px 5px rgba(0,0,0,0.02);
+  box-shadow: 0 2px 5px var(--shadow);
 }
 
 /* RECOMMENDATIONS */
@@ -191,11 +195,13 @@
 }
 
 .card {
-  background: white;
+  background: var(--bg-card);
+  color: var(--text-primary);
+  border: 1px solid var(--border-color);
   padding: 20px;
   border-radius: 12px;
   flex: 1;
-  box-shadow: 0 4px 10px rgba(0,0,0,0.05);
+  box-shadow: 0 4px 10px var(--shadow);
   box-sizing: border-box;
 }
 
@@ -262,14 +268,14 @@
   height: 6px;
 }
 ::-webkit-scrollbar-track {
-  background: #111;
+  background: var(--bg-secondary);
 }
 ::-webkit-scrollbar-thumb {
-  background: #333;
+  background: var(--border-color);
   border-radius: 3px;
 }
 ::-webkit-scrollbar-thumb:hover {
-  background: #555;
+  background: var(--text-muted);
 }
 
 /* Fix font rendering on Windows Chrome */

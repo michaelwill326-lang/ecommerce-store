@@ -63,11 +63,11 @@ export default function SellerApply() {
           <h1 style={{ color: "#f97316", fontSize: "28px", fontWeight: "900", margin: 0 }}>TechMart</h1>
           <p style={{ color: "var(--text-muted)", fontSize: "14px", marginTop: "4px" }}>Seller Portal</p>
         </div>
-        <div style={{ background: "var(--bg-card)", border: "1px solid #2a2a2a", borderRadius: "16px", padding: "32px" }}>
+        <div style={{ background: "var(--bg-card)", border: "1px solid var(--border-color)", borderRadius: "16px", padding: "32px" }}>
           <h2 style={{ color: "var(--text-primary)", fontSize: "22px", fontWeight: "800", marginBottom: "8px" }}>Apply to Sell</h2>
           <p style={{ color: "var(--text-muted)", fontSize: "14px", marginBottom: "24px" }}>Fill the form below. We review all applications within 24 hours.</p>
-          {error && <div style={{ background: "#2a1010", border: "1px solid #dc2626", color: "#f87171", padding: "12px 16px", borderRadius: "10px", fontSize: "14px", marginBottom: "16px" }}>{error}</div>}
-          {success && <div style={{ background: "#0d0f1e", border: "1px solid #4f46e5", color: "#a5b4fc", padding: "12px 16px", borderRadius: "10px", fontSize: "14px", marginBottom: "16px" }}>{success}</div>}
+          {error && <div style={{ background: "rgba(220,38,38,0.08)", border: "1px solid #dc2626", color: "#b91c1c", padding: "12px 16px", borderRadius: "10px", fontSize: "14px", marginBottom: "16px" }}>{error}</div>}
+          {success && <div style={{ background: "rgba(99,102,241,0.08)", border: "1px solid #4f46e5", color: "#4338ca", padding: "12px 16px", borderRadius: "10px", fontSize: "14px", marginBottom: "16px" }}>{success}</div>}
           <input placeholder="Full Name *" value={form.name} onChange={e => setForm({...form, name: e.target.value})} style={inp} />
           <input placeholder="Email Address *" type="email" value={form.email} onChange={e => setForm({...form, email: e.target.value})} style={inp} />
           <input placeholder="Password *" type="password" value={form.password} onChange={e => setForm({...form, password: e.target.value})} style={inp} />
@@ -76,7 +76,7 @@ export default function SellerApply() {
             <div style={{ marginTop: "-6px", marginBottom: "12px" }}>
               <div style={{
                 height: "6px",
-                background: "#333",
+                background: "var(--bg-secondary)",
                 borderRadius: "10px",
                 overflow: "hidden"
               }}>
@@ -129,7 +129,7 @@ export default function SellerApply() {
 
           <input placeholder="Store Name *" value={form.storeName} onChange={e => setForm({...form, storeName: e.target.value})} style={inp} />
           <textarea placeholder="Tell us about your store and what you sell..." value={form.storeDescription} onChange={e => setForm({...form, storeDescription: e.target.value})} style={{ ...inp, height: "100px", resize: "vertical" }} />
-          <button onClick={handleSubmit} disabled={loading} style={{ width: "100%", padding: "14px", background: "linear-gradient(135deg, #f97316, #dc2626)", color: "var(--text-primary)", border: "none", borderRadius: "12px", fontSize: "16px", fontWeight: "700", cursor: "pointer", opacity: loading ? 0.7 : 1 }}>
+          <button onClick={handleSubmit} disabled={loading} style={{ width: "100%", padding: "14px", background: "linear-gradient(135deg, #f97316, #dc2626)", color: "#fff", border: "none", borderRadius: "12px", fontSize: "16px", fontWeight: "700", cursor: "pointer", opacity: loading ? 0.7 : 1 }}>
             {loading ? "Submitting..." : "Submit Application"}
           </button>
           <p style={{ color: "var(--text-muted)", fontSize: "13px", textAlign: "center", marginTop: "16px" }}>

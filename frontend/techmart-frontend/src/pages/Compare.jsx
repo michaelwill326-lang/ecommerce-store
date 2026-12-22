@@ -33,10 +33,10 @@ export default function Compare() {
     <div style={{ padding: "20px", maxWidth: "900px", margin: "0 auto" }}>
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "20px" }}>
         <h1 style={{ color: "var(--text-primary)", fontSize: "22px", fontWeight: "800", margin: 0 }}>⚖️ Product Comparison</h1>
-        <button onClick={() => navigate(-1)} style={{ padding: "8px 16px", background: "#1a1a1a", border: "1px solid #333", color: "#888", borderRadius: "8px", cursor: "pointer", fontSize: "13px" }}>← Back</button>
+        <button onClick={() => navigate(-1)} style={{ padding: "8px 16px", background: "var(--bg-secondary)", border: "1px solid var(--border-color)", color: "var(--text-secondary)", borderRadius: "8px", cursor: "pointer", fontSize: "13px" }}>← Back</button>
       </div>
 
-      <div style={{ display: "grid", gridTemplateColumns: `120px repeat(${items.length}, 1fr)`, gap: "1px", background: "#2a2a2a", borderRadius: "12px", overflow: "hidden" }}>
+      <div style={{ display: "grid", gridTemplateColumns: `120px repeat(${items.length}, 1fr)`, gap: "1px", background: "var(--border-color)", borderRadius: "12px", overflow: "hidden" }}>
         {/* Header row */}
         <div style={{ background: "var(--bg-card)", padding: "12px" }} />
         {items.map((p, i) => (
@@ -50,12 +50,12 @@ export default function Compare() {
         {/* Attribute rows */}
         {attrs.map((attr, i) => (
           <>
-            <div key={`label-${i}`} style={{ background: i % 2 === 0 ? "#111" : "var(--bg-card)", padding: "12px", display: "flex", alignItems: "center" }}>
+            <div key={`label-${i}`} style={{ background: i % 2 === 0 ? "var(--bg-secondary)" : "var(--bg-card)", padding: "12px", display: "flex", alignItems: "center" }}>
               <p style={{ color: "var(--text-muted)", fontSize: "12px", fontWeight: "700", margin: 0 }}>{attr.label}</p>
             </div>
             {items.map((p, j) => (
-              <div key={`val-${i}-${j}`} style={{ background: i % 2 === 0 ? "#111" : "var(--bg-card)", padding: "12px", textAlign: "center", display: "flex", alignItems: "center", justifyContent: "center" }}>
-                <p style={{ color: attr.label === "Price" ? "#f97316" : "var(--text-primary)", fontWeight: attr.label === "Price" ? "800" : "500", fontSize: "13px", margin: 0 }}>{attr.key(p)}</p>
+              <div key={`val-${i}-${j}`} style={{ background: i % 2 === 0 ? "var(--bg-secondary)" : "var(--bg-card)", padding: "12px", textAlign: "center", display: "flex", alignItems: "center", justifyContent: "center" }}>
+                <p style={{ color: attr.label === "Price" ? "var(--cta-color)" : "var(--text-primary)", fontWeight: attr.label === "Price" ? "800" : "500", fontSize: "13px", margin: 0 }}>{attr.key(p)}</p>
               </div>
             ))}
           </>

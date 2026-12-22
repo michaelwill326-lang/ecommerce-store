@@ -14,16 +14,16 @@ const styles = {
   header: { display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "16px", flexWrap: "wrap", gap: "8px" },
   title: { color: "var(--text-primary)", fontSize: "22px", fontWeight: "800" },
   backBtn: { background: "var(--bg-card)", border: "1px solid var(--border-color)", color: "var(--text-primary)", padding: "10px 18px", borderRadius: "8px", cursor: "pointer", fontSize: "14px" },
-  orangeBtn: { padding: "14px 28px", background: "var(--cta-color)", color: "var(--text-primary)", border: "none", borderRadius: "12px", cursor: "pointer", fontWeight: "700", fontSize: "16px", marginTop: "16px" },
+  orangeBtn: { padding: "14px 28px", background: "var(--cta-color)", color: "#ffffff", border: "none", borderRadius: "12px", cursor: "pointer", fontWeight: "700", fontSize: "16px", marginTop: "16px" },
   layout: { display: "grid", gridTemplateColumns: "1fr 380px", gap: "32px", alignItems: "start" }, layoutMobile: { display: "flex", flexDirection: "column", gap: "16px" },
   leftCol: { display: "flex", flexDirection: "column", gap: "20px" },
-  userCard: { background: "var(--bg-card)", border: "1px solid #2a2a2a", borderRadius: "12px", padding: "16px" },
+  userCard: { background: "var(--bg-card)", border: "1px solid var(--border-color)", borderRadius: "12px", padding: "16px" },
   userRow: { display: "flex", alignItems: "center", gap: "16px", marginTop: "12px" },
-  avatar: { width: "48px", height: "48px", borderRadius: "50%", background: "var(--cta-color)", color: "var(--text-primary)", fontSize: "20px", fontWeight: "800", display: "flex", alignItems: "center", justifyContent: "center" },
+  avatar: { width: "48px", height: "48px", borderRadius: "50%", background: "var(--cta-color)", color: "#ffffff", fontSize: "20px", fontWeight: "800", display: "flex", alignItems: "center", justifyContent: "center" },
   userName: { color: "var(--text-primary)", fontWeight: "700", fontSize: "16px", margin: 0 },
   userEmail: { color: "var(--text-muted)", fontSize: "14px", margin: 0 },
-  warningBox: { background: "#2a1a0a", border: "1px solid var(--cta-color)", color: "#fed7aa", padding: "14px 16px", borderRadius: "12px", fontSize: "14px" },
-  itemsCard: { background: "var(--bg-card)", border: "1px solid #2a2a2a", borderRadius: "12px", padding: "16px" },
+  warningBox: { background: "rgba(249,115,22,0.10)", border: "1px solid var(--cta-color)", color: "#9a3412", padding: "14px 16px", borderRadius: "12px", fontSize: "14px" },
+  itemsCard: { background: "var(--bg-card)", border: "1px solid var(--border-color)", borderRadius: "12px", padding: "16px" },
   sectionTitle: { color: "var(--text-primary)", fontSize: "15px", fontWeight: "700", marginBottom: "12px" },
   itemRow: { display: "flex", alignItems: "center", gap: "16px", paddingBottom: "16px", marginBottom: "16px", borderBottom: "1px solid var(--border-light)" },
   itemImg: { width: "72px", height: "72px", objectFit: "cover", borderRadius: "10px", background: "var(--bg-input)", flexShrink: 0 },
@@ -32,21 +32,21 @@ const styles = {
   itemQty: { color: "var(--text-secondary)", fontSize: "13px", margin: 0 },
   itemPrice: { color: "var(--cta-color)", fontWeight: "700", fontSize: "16px" },
   rightCol: { position: "sticky", top: "90px" }, rightColMobile: { position: "static" },
-  addressCard: { background: "var(--bg-card)", border: "1px solid #2a2a2a", borderRadius: "12px", padding: "16px" },
+  addressCard: { background: "var(--bg-card)", border: "1px solid var(--border-color)", borderRadius: "12px", padding: "16px" },
   fieldWrap: { marginBottom: "16px" },
   label: { display: "block", color: "var(--text-secondary)", fontSize: "13px", fontWeight: "600", marginBottom: "8px", textTransform: "uppercase", letterSpacing: "0.5px" },
   input: { width: "100%", padding: "12px 16px", background: "var(--bg-secondary)", border: "1px solid var(--border-color)", borderRadius: "10px", color: "var(--text-primary)", fontSize: "15px", outline: "none", boxSizing: "border-box" },
-  summaryCard: { background: "var(--bg-card)", border: "1px solid #2a2a2a", borderRadius: "12px", padding: "16px" },
+  summaryCard: { background: "var(--bg-card)", border: "1px solid var(--border-color)", borderRadius: "12px", padding: "16px" },
   summaryRow: { display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "12px" },
   summaryLabel: { color: "var(--text-muted)", fontSize: "14px" },
   summaryValue: { color: "var(--text-primary)", fontSize: "15px", fontWeight: "600" },
-  divider: { borderTop: "1px solid #2a2a2a", margin: "16px 0" },
-  errorBox: { background: "#2a1010", border: "1px solid #dc2626", color: "#f87171", padding: "12px 16px", borderRadius: "10px", fontSize: "14px", marginTop: "8px" },
-  payBtn: { width: "100%", padding: "16px", background: "var(--cta-color)", color: "var(--text-primary)", border: "none", borderRadius: "12px", fontSize: "16px", fontWeight: "800", marginTop: "16px", cursor: "pointer", marginBottom: "12px" },
+  divider: { borderTop: "1px solid var(--border-color)", margin: "16px 0" },
+  errorBox: { background: "rgba(220,38,38,0.08)", border: "1px solid #dc2626", color: "#b91c1c", padding: "12px 16px", borderRadius: "10px", fontSize: "14px", marginTop: "8px" },
+  payBtn: { width: "100%", padding: "16px", background: "var(--cta-color)", color: "#ffffff", border: "none", borderRadius: "12px", fontSize: "16px", fontWeight: "800", marginTop: "16px", cursor: "pointer", marginBottom: "12px" },
   secureText: { color: "var(--text-muted)", fontSize: "13px", textAlign: "center", marginTop: "12px" },
   guaranteeRow: { display: "flex", justifyContent: "space-between", marginTop: "16px", flexWrap: "wrap", gap: "8px" },
   guaranteeItem: { color: "var(--text-muted)", fontSize: "12px" },
-  dropdown: { position: "absolute", top: "100%", left: 0, right: 0, background: "var(--bg-card)", border: "1px solid #444", borderRadius: "10px", zIndex: 1000, maxHeight: "200px", overflowY: "auto", marginTop: "4px" },
+  dropdown: { position: "absolute", top: "100%", left: 0, right: 0, background: "var(--bg-card)", border: "1px solid var(--border-color)", borderRadius: "10px", zIndex: 1000, maxHeight: "200px", overflowY: "auto", marginTop: "4px" },
   dropdownItem: { padding: "12px 16px", color: "var(--text-primary)", fontSize: "13px", cursor: "pointer", borderBottom: "1px solid var(--border-light)", lineHeight: "1.4" },
 };
 
@@ -493,45 +493,45 @@ export default function Checkout() {
             <div style={{ marginBottom: "16px" }}>
               <p style={{ color: "var(--text-primary)", fontWeight: "700", fontSize: "14px", margin: "0 0 10px" }}>Payment Method</p>
               <div style={{ display: "flex", gap: "10px" }}>
-                <div onClick={() => setPaymentMethod("online")} style={{ flex: 1, padding: "12px", borderRadius: "10px", border: `2px solid ${paymentMethod === "online" ? "var(--cta-color)" : "#333"}`, background: paymentMethod === "online" ? "#1a0a00" : "#111", cursor: "pointer", textAlign: "center" }}>
+                <div onClick={() => setPaymentMethod("online")} style={{ flex: 1, padding: "12px", borderRadius: "10px", border: `2px solid ${paymentMethod === "online" ? "var(--cta-color)" : "var(--border-color)"}`, background: paymentMethod === "online" ? "rgba(249,115,22,0.10)" : "var(--bg-secondary)", cursor: "pointer", textAlign: "center" }}>
                   <p style={{ margin: "0 0 2px", fontSize: "18px" }}>💳</p>
-                  <p style={{ color: paymentMethod === "online" ? "var(--cta-color)" : "#fff", fontWeight: "700", fontSize: "13px", margin: 0 }}>Pay Online</p>
+                  <p style={{ color: paymentMethod === "online" ? "var(--cta-color)" : "var(--text-primary)", fontWeight: "700", fontSize: "13px", margin: 0 }}>Pay Online</p>
                   <p style={{ color: "var(--text-muted)", fontSize: "11px", margin: 0 }}>Card / Transfer</p>
                 </div>
-                <div onClick={() => podEligible && setPaymentMethod("pod")} style={{ flex: 1, padding: "12px", borderRadius: "10px", border: `2px solid ${paymentMethod === "pod" ? "#22c55e" : "#333"}`, background: paymentMethod === "pod" ? "#0a1a0a" : "#111", cursor: podEligible ? "pointer" : "not-allowed", textAlign: "center", opacity: podEligibilityChecked && !podEligible ? 0.5 : 1 }}>
+                <div onClick={() => podEligible && setPaymentMethod("pod")} style={{ flex: 1, padding: "12px", borderRadius: "10px", border: `2px solid ${paymentMethod === "pod" ? "#22c55e" : "var(--border-color)"}`, background: paymentMethod === "pod" ? "rgba(34,197,94,0.10)" : "var(--bg-secondary)", cursor: podEligible ? "pointer" : "not-allowed", textAlign: "center", opacity: podEligibilityChecked && !podEligible ? 0.5 : 1 }}>
                   <p style={{ margin: "0 0 2px", fontSize: "18px" }}>💵</p>
-                  <p style={{ color: paymentMethod === "pod" ? "#22c55e" : "#fff", fontWeight: "700", fontSize: "13px", margin: 0 }}>Pay on Delivery</p>
+                  <p style={{ color: paymentMethod === "pod" ? "#15803d" : "var(--text-primary)", fontWeight: "700", fontSize: "13px", margin: 0 }}>Pay on Delivery</p>
                   <p style={{ color: "var(--text-muted)", fontSize: "11px", margin: 0 }}>{podEligible ? "Pay delivery fee now, rest on arrival" : "Complete 1 order to unlock"}</p>
                 </div>
               </div>
               {walletBalance >= checkoutAmount && checkoutAmount > 0 && (
-                <div onClick={() => setPaymentMethod("escrow")} style={{ marginTop: "10px", padding: "12px", borderRadius: "10px", border: `2px solid ${paymentMethod === "escrow" ? "var(--cta-color)" : "#333"}`, background: paymentMethod === "escrow" ? "#1a0a00" : "#111", cursor: "pointer", textAlign: "center" }}>
+                <div onClick={() => setPaymentMethod("escrow")} style={{ marginTop: "10px", padding: "12px", borderRadius: "10px", border: `2px solid ${paymentMethod === "escrow" ? "var(--cta-color)" : "var(--border-color)"}`, background: paymentMethod === "escrow" ? "rgba(249,115,22,0.10)" : "var(--bg-secondary)", cursor: "pointer", textAlign: "center" }}>
                   <p style={{ margin: "0 0 2px", fontSize: "18px" }}>🔐</p>
-                  <p style={{ color: paymentMethod === "escrow" ? "var(--cta-color)" : "#fff", fontWeight: "700", fontSize: "13px", margin: 0 }}>Pay with Wallet (Escrow)</p>
+                  <p style={{ color: paymentMethod === "escrow" ? "var(--cta-color)" : "var(--text-primary)", fontWeight: "700", fontSize: "13px", margin: 0 }}>Pay with Wallet (Escrow)</p>
                   <p style={{ color: "var(--text-muted)", fontSize: "11px", margin: 0 }}>Funds held safely until you confirm delivery</p>
                 </div>
               )}
               {/* BNPL Option */}
               {FEATURES.bnpl && bnplChecked && total >= 5000 && (
-                <div onClick={() => bnplEligible && setPaymentMethod("bnpl")} style={{ marginTop: "10px", padding: "12px", borderRadius: "10px", border: `2px solid ${paymentMethod === "bnpl" ? "#3b82f6" : "#333"}`, background: paymentMethod === "bnpl" ? "#0a0a1a" : "#111", cursor: bnplEligible ? "pointer" : "not-allowed", textAlign: "center", opacity: !bnplEligible ? 0.5 : 1 }}>
+                <div onClick={() => bnplEligible && setPaymentMethod("bnpl")} style={{ marginTop: "10px", padding: "12px", borderRadius: "10px", border: `2px solid ${paymentMethod === "bnpl" ? "#3b82f6" : "var(--border-color)"}`, background: paymentMethod === "bnpl" ? "rgba(59,130,246,0.10)" : "var(--bg-secondary)", cursor: bnplEligible ? "pointer" : "not-allowed", textAlign: "center", opacity: !bnplEligible ? 0.5 : 1 }}>
                   <p style={{ margin: "0 0 2px", fontSize: "18px" }}>🔄</p>
-                  <p style={{ color: paymentMethod === "bnpl" ? "#3b82f6" : "#fff", fontWeight: "700", fontSize: "13px", margin: 0 }}>Buy Now Pay Later</p>
+                  <p style={{ color: paymentMethod === "bnpl" ? "#2563eb" : "var(--text-primary)", fontWeight: "700", fontSize: "13px", margin: 0 }}>Buy Now Pay Later</p>
                   <p style={{ color: "var(--text-muted)", fontSize: "11px", margin: 0 }}>{bnplEligible ? "Split into 2 or 3 payments" : "Complete 3 orders to unlock"}</p>
                 </div>
               )}
               {paymentMethod === "bnpl" && bnplEligible && (
-                <div style={{ marginTop: "10px", background: "#0a0a1a", border: "1px solid #3b82f6", borderRadius: "10px", padding: "14px" }}>
-                  <p style={{ color: "#3b82f6", fontWeight: "700", fontSize: "13px", margin: "0 0 10px" }}>Choose installments:</p>
+                <div style={{ marginTop: "10px", background: "rgba(59,130,246,0.08)", border: "1px solid #3b82f6", borderRadius: "10px", padding: "14px" }}>
+                  <p style={{ color: "#2563eb", fontWeight: "700", fontSize: "13px", margin: "0 0 10px" }}>Choose installments:</p>
                   <div style={{ display: "flex", gap: "10px" }}>
                     {[2, 3].map(n => (
-                      <div key={n} onClick={() => setBnplInstallments(n)} style={{ flex: 1, padding: "10px", borderRadius: "8px", border: `2px solid ${bnplInstallments === n ? "#3b82f6" : "#333"}`, background: bnplInstallments === n ? "#111a2a" : "#111", cursor: "pointer", textAlign: "center" }}>
-                        <p style={{ color: bnplInstallments === n ? "#3b82f6" : "#888", fontWeight: "700", fontSize: "13px", margin: "0 0 2px" }}>{n} Payments</p>
+                      <div key={n} onClick={() => setBnplInstallments(n)} style={{ flex: 1, padding: "10px", borderRadius: "8px", border: `2px solid ${bnplInstallments === n ? "#3b82f6" : "var(--border-color)"}`, background: bnplInstallments === n ? "rgba(59,130,246,0.14)" : "var(--bg-secondary)", cursor: "pointer", textAlign: "center" }}>
+                        <p style={{ color: bnplInstallments === n ? "#2563eb" : "var(--text-secondary)", fontWeight: "700", fontSize: "13px", margin: "0 0 2px" }}>{n} Payments</p>
                         <p style={{ color: "var(--text-muted)", fontSize: "11px", margin: 0 }}>₦{getBnplInstallmentPreview(n).toLocaleString()} each</p>
                         <p style={{ color: "var(--text-muted)", fontSize: "10px", margin: 0 }}>{n === 2 ? "Now + 30 days" : "Now + 30 + 60 days"}</p>
                       </div>
                     ))}
                   </div>
-                  <p style={{ color: "#3b82f6", fontSize: "11px", margin: "10px 0 0", textAlign: "center" }}>First payment of ₦{bnplFirstPayment.toLocaleString()} due now from wallet</p>
+                  <p style={{ color: "#2563eb", fontSize: "11px", margin: "10px 0 0", textAlign: "center" }}>First payment of ₦{bnplFirstPayment.toLocaleString()} due now from wallet</p>
                 </div>
               )}
             </div>
@@ -565,7 +565,7 @@ export default function Checkout() {
               <button
                 onClick={applyCoupon}
                 disabled={couponLoading || !couponCode.trim()}
-                style={{ padding: "10px 16px", background: "#333", color: "var(--text-primary)", border: "none", borderRadius: "8px", cursor: "pointer", fontSize: "14px" }}
+                style={{ padding: "10px 16px", background: "var(--bg-secondary)", color: "var(--text-primary)", border: "none", borderRadius: "8px", cursor: "pointer", fontSize: "14px" }}
               >
                 {couponLoading ? "..." : "Apply"}
               </button>
@@ -574,7 +574,7 @@ export default function Checkout() {
             {couponStatus?.error && <p style={{ color: "#ef4444", fontSize: "13px", marginBottom: "8px" }}>{couponStatus.error}</p>}
             {paymentMethod === "escrow" && (
               <div>
-                <div style={{ background: "#0a1a0a", border: "1px solid #22c55e", borderRadius: "10px", padding: "12px", marginBottom: "12px" }}>
+                <div style={{ background: "rgba(34,197,94,0.08)", border: "1px solid #22c55e", borderRadius: "10px", padding: "12px", marginBottom: "12px" }}>
                   <p style={{ color: "#22c55e", fontSize: "13px", margin: 0 }}>🔐 ₦{checkoutAmount.toLocaleString()} will be charged from your wallet; the product value will be held in escrow until you confirm delivery. Funds are released to the seller only after you receive your order.</p>
                 </div>
                 <button onClick={handleEscrowCheckout} disabled={loading} style={{ ...styles.payBtn, background: "linear-gradient(135deg, #22c55e, #16a34a)", opacity: loading ? 0.7 : 1 }}>
@@ -584,8 +584,8 @@ export default function Checkout() {
             )}
             {paymentMethod === "bnpl" && bnplEligible && (
               <div>
-                <div style={{ background: "#0a0a1a", border: "1px solid #3b82f6", borderRadius: "10px", padding: "12px", marginBottom: "12px" }}>
-                  <p style={{ color: "#3b82f6", fontSize: "13px", margin: 0 }}>🔄 First payment of ₦{bnplFirstPayment.toLocaleString()} will be deducted from your wallet now. Remaining {bnplInstallments - 1} payment(s) auto-deducted every 30 days.</p>
+                <div style={{ background: "rgba(59,130,246,0.08)", border: "1px solid #3b82f6", borderRadius: "10px", padding: "12px", marginBottom: "12px" }}>
+                  <p style={{ color: "#2563eb", fontSize: "13px", margin: 0 }}>🔄 First payment of ₦{bnplFirstPayment.toLocaleString()} will be deducted from your wallet now. Remaining {bnplInstallments - 1} payment(s) auto-deducted every 30 days.</p>
                 </div>
                 <button onClick={handleBNPLCheckout} disabled={loading} style={{ ...styles.payBtn, background: "linear-gradient(135deg, #3b82f6, #1d4ed8)", opacity: loading ? 0.7 : 1 }}>
                   {loading ? "Processing..." : `🔄 Pay ₦${bnplFirstPayment.toLocaleString()} Now (${bnplInstallments}x installments) →`}

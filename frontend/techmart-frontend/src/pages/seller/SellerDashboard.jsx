@@ -223,7 +223,7 @@ export default function SellerDashboard() {
           <div>
             <h1 style={{ color: "#f97316", fontSize: "20px", fontWeight: "900", margin: 0 }}>{seller.storeName}</h1>
             <div style={{ display: "flex", alignItems: "center", gap: "6px" }}>
-              {data?.seller?.verified && <span style={{ background: "#1d4ed8", color: "var(--text-primary)", fontSize: "10px", fontWeight: "700", padding: "2px 8px", borderRadius: "999px" }}>VERIFIED</span>}
+              {data?.seller?.verified && <span style={{ background: "#1d4ed8", color: "#ffffff", fontSize: "10px", fontWeight: "700", padding: "2px 8px", borderRadius: "999px" }}>VERIFIED</span>}
               <p style={{ color: "var(--text-muted)", fontSize: "12px", margin: 0 }}>{seller.email}</p>
             </div>
           </div>
@@ -237,24 +237,24 @@ export default function SellerDashboard() {
       {/* TABS */}
       <div style={{ display: "flex", gap: "6px", marginBottom: "20px", overflowX: "auto", paddingBottom: "4px" }}>
         {TABS.map(t => (
-          <button key={t} onClick={() => setTab(t)} style={{ padding: "8px 14px", borderRadius: "8px", border: "none", cursor: "pointer", fontWeight: "600", fontSize: "13px", whiteSpace: "nowrap", background: tab === t ? "linear-gradient(135deg, #f97316, #dc2626)" : "#1a1a1a", color: tab === t ? "#fff" : "#888" }}>{t}</button>
+          <button key={t} onClick={() => setTab(t)} style={{ padding: "8px 14px", borderRadius: "8px", border: "none", cursor: "pointer", fontWeight: "600", fontSize: "13px", whiteSpace: "nowrap", background: tab === t ? "linear-gradient(135deg, #f97316, #dc2626)" : "var(--bg-secondary)", color: tab === t ? "#fff" : "var(--text-secondary)" }}>{t}</button>
         ))}
       </div>
 
-      {msg && <div style={{ background: msg.includes("Failed") || msg.includes("required") ? "#2a1010" : "#0a2a1a", border: `1px solid ${msg.includes("Failed") || msg.includes("required") ? "#dc2626" : "#22c55e"}`, color: msg.includes("Failed") || msg.includes("required") ? "#f87171" : "#86efac", padding: "12px 16px", borderRadius: "10px", fontSize: "14px", marginBottom: "16px" }}>{msg}</div>}
+      {msg && <div style={{ background: msg.includes("Failed") || msg.includes("required") ? "rgba(220,38,38,0.10)" : "rgba(34,197,94,0.10)", border: `1px solid ${msg.includes("Failed") || msg.includes("required") ? "#dc2626" : "#22c55e"}`, color: "var(--text-primary)", padding: "12px 16px", borderRadius: "10px", fontSize: "14px", marginBottom: "16px" }}>{msg}</div>}
 
       {/* OVERVIEW */}
       {tab === "Overview" && (
         <div>
           <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(140px, 1fr))", gap: "12px", marginBottom: "20px" }}>
             {statCards.map((s, i) => (
-              <div key={i} style={{ background: "var(--bg-card)", border: "1px solid #2a2a2a", borderRadius: "12px", padding: "16px" }}>
+              <div key={i} style={{ background: "var(--bg-card)", border: "1px solid var(--border-color)", borderRadius: "12px", padding: "16px" }}>
                 <p style={{ color: "var(--text-muted)", fontSize: "11px", margin: "0 0 6px", textTransform: "uppercase" }}>{s.label}</p>
                 <p style={{ color: s.color, fontSize: "20px", fontWeight: "800", margin: 0 }}>{s.value}</p>
               </div>
             ))}
           </div>
-          <div style={{ background: "var(--bg-card)", border: "1px solid #2a2a2a", borderRadius: "12px", padding: "16px", marginBottom: "16px" }}>
+          <div style={{ background: "var(--bg-card)", border: "1px solid var(--border-color)", borderRadius: "12px", padding: "16px", marginBottom: "16px" }}>
             <h3 style={{ color: "var(--text-primary)", marginBottom: "12px", fontSize: "15px" }}>Top Products</h3>
             {(analytics?.topProducts || []).length === 0 ? <p style={{ color: "var(--text-muted)" }}>No sales yet.</p> : (
               analytics.topProducts.map((p, i) => (
@@ -265,7 +265,7 @@ export default function SellerDashboard() {
               ))
             )}
           </div>
-          <div style={{ background: "var(--bg-card)", border: "1px solid #2a2a2a", borderRadius: "12px", padding: "16px" }}>
+          <div style={{ background: "var(--bg-card)", border: "1px solid var(--border-color)", borderRadius: "12px", padding: "16px" }}>
             <h3 style={{ color: "var(--text-primary)", marginBottom: "12px", fontSize: "15px" }}>Performance</h3>
             {[
               { label: "Total Reviews", value: analytics?.totalReviews || 0 },
@@ -300,7 +300,7 @@ export default function SellerDashboard() {
               { label: "Avg Order Value", value: `₦${(enhanced?.avgOrderValue || 0).toLocaleString()}`, color: "#22c55e" },
               { label: "Repeat Buyers", value: `${enhanced?.repeatRate || 0}%`, color: "#a855f7" },
             ].map((k, i) => (
-              <div key={i} style={{ background: "var(--bg-card)", border: "1px solid #2a2a2a", borderRadius: "12px", padding: "16px" }}>
+              <div key={i} style={{ background: "var(--bg-card)", border: "1px solid var(--border-color)", borderRadius: "12px", padding: "16px" }}>
                 <p style={{ color: "var(--text-muted)", fontSize: "11px", margin: "0 0 4px" }}>{k.label}</p>
                 <p style={{ color: k.color, fontSize: "22px", fontWeight: "800", margin: 0 }}>{k.value}</p>
               </div>
@@ -309,7 +309,7 @@ export default function SellerDashboard() {
 
           {enhanced && (<>
             {/* Revenue Forecast */}
-            <div style={{ background: "linear-gradient(135deg, #1a0a00, #2a1000)", border: "1px solid #f97316", borderRadius: "12px", padding: "16px", marginBottom: "16px", display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+            <div style={{ background: "var(--bg-secondary)", border: "1px solid #f97316", borderRadius: "12px", padding: "16px", marginBottom: "16px", display: "flex", justifyContent: "space-between", alignItems: "center" }}>
               <div>
                 <p style={{ color: "#f97316", fontWeight: "700", fontSize: "13px", margin: "0 0 4px" }}>📈 Revenue Forecast (Next 7 days)</p>
                 <p style={{ color: "var(--text-muted)", fontSize: "12px", margin: 0 }}>Based on your last 4 weeks trend</p>
@@ -319,10 +319,10 @@ export default function SellerDashboard() {
 
             {/* Low Stock Alerts */}
             {enhanced.lowStock?.length > 0 && (
-              <div style={{ background: "#1a0a00", border: "1px solid #dc2626", borderRadius: "12px", padding: "16px", marginBottom: "16px" }}>
+              <div style={{ background: "rgba(220,38,38,0.08)", border: "1px solid #dc2626", borderRadius: "12px", padding: "16px", marginBottom: "16px" }}>
                 <p style={{ color: "#dc2626", fontWeight: "700", fontSize: "13px", margin: "0 0 10px" }}>⚠️ Low Stock Alert ({enhanced.lowStock.length} products)</p>
                 {enhanced.lowStock.map((p, i) => (
-                  <div key={i} style={{ display: "flex", justifyContent: "space-between", padding: "6px 0", borderBottom: "1px solid #2a1010" }}>
+                  <div key={i} style={{ display: "flex", justifyContent: "space-between", padding: "6px 0", borderBottom: "1px solid var(--border-light)" }}>
                     <span style={{ color: "var(--text-primary)", fontSize: "13px" }}>{p.name}</span>
                     <span style={{ color: p.stock === 0 ? "#dc2626" : "#f59e0b", fontWeight: "700", fontSize: "13px" }}>{p.stock === 0 ? "Out of stock" : `${p.stock} left`}</span>
                   </div>
@@ -331,7 +331,7 @@ export default function SellerDashboard() {
             )}
 
             {/* Conversion Funnel */}
-            <div style={{ background: "var(--bg-card)", border: "1px solid #2a2a2a", borderRadius: "12px", padding: "16px", marginBottom: "16px" }}>
+            <div style={{ background: "var(--bg-card)", border: "1px solid var(--border-color)", borderRadius: "12px", padding: "16px", marginBottom: "16px" }}>
               <p style={{ color: "var(--text-primary)", fontWeight: "700", fontSize: "14px", margin: "0 0 12px" }}>🔽 Conversion Funnel</p>
               {[
                 { label: "👁 Product Views", value: enhanced.funnel?.views || 0, color: "#3b82f6" },
@@ -346,7 +346,7 @@ export default function SellerDashboard() {
                       <span style={{ color: "var(--text-muted)", fontSize: "12px" }}>{s.label}</span>
                       <span style={{ color: s.color, fontWeight: "700", fontSize: "12px" }}>{s.value.toLocaleString()} ({pct}%)</span>
                     </div>
-                    <div style={{ background: "#1a1a1a", borderRadius: "4px", height: "6px" }}>
+                    <div style={{ background: "var(--border-color)", borderRadius: "4px", height: "6px" }}>
                       <div style={{ width: `${pct}%`, height: "6px", borderRadius: "4px", background: s.color }} />
                     </div>
                   </div>
@@ -355,7 +355,7 @@ export default function SellerDashboard() {
             </div>
 
             {/* Weekly Revenue Chart */}
-            <div style={{ background: "var(--bg-card)", border: "1px solid #2a2a2a", borderRadius: "12px", padding: "16px", marginBottom: "16px" }}>
+            <div style={{ background: "var(--bg-card)", border: "1px solid var(--border-color)", borderRadius: "12px", padding: "16px", marginBottom: "16px" }}>
               <p style={{ color: "var(--text-primary)", fontWeight: "700", fontSize: "14px", margin: "0 0 12px" }}>📅 Weekly Revenue (Last 7 Weeks)</p>
               <div style={{ display: "flex", alignItems: "flex-end", gap: "6px", height: "80px" }}>
                 {(enhanced.weeklyRevenue || []).map((w, i) => {
@@ -363,7 +363,7 @@ export default function SellerDashboard() {
                   const h = Math.max((w.revenue / max) * 70, 4);
                   return (
                     <div key={i} style={{ flex: 1, display: "flex", flexDirection: "column", alignItems: "center", gap: "4px" }}>
-                      <div style={{ width: "100%", height: `${h}px`, background: i === 6 ? "linear-gradient(135deg, #f97316, #dc2626)" : "#333", borderRadius: "4px 4px 0 0" }} />
+                      <div style={{ width: "100%", height: `${h}px`, background: i === 6 ? "linear-gradient(135deg, #f97316, #dc2626)" : "var(--border-color)", borderRadius: "4px 4px 0 0" }} />
                       <p style={{ color: "var(--text-muted)", fontSize: "9px", margin: 0 }}>{w.week}</p>
                     </div>
                   );
@@ -372,7 +372,7 @@ export default function SellerDashboard() {
             </div>
 
             {/* Peak Hours */}
-            <div style={{ background: "var(--bg-card)", border: "1px solid #2a2a2a", borderRadius: "12px", padding: "16px", marginBottom: "16px" }}>
+            <div style={{ background: "var(--bg-card)", border: "1px solid var(--border-color)", borderRadius: "12px", padding: "16px", marginBottom: "16px" }}>
               <p style={{ color: "var(--text-primary)", fontWeight: "700", fontSize: "14px", margin: "0 0 4px" }}>⏰ Peak Order Hours</p>
               <p style={{ color: "var(--text-muted)", fontSize: "12px", margin: "0 0 12px" }}>Most orders at {enhanced.peakHour}:00</p>
               <div style={{ display: "flex", alignItems: "flex-end", gap: "2px", height: "60px" }}>
@@ -380,7 +380,7 @@ export default function SellerDashboard() {
                   const max = Math.max(...enhanced.peakHours.map(x => x.orders), 1);
                   const height = Math.max((h.orders / max) * 50, 2);
                   return (
-                    <div key={i} style={{ flex: 1, height: `${height}px`, background: i === enhanced.peakHour ? "#f97316" : "#333", borderRadius: "2px 2px 0 0", title: `${h.hour}: ${h.orders} orders` }} />
+                    <div key={i} style={{ flex: 1, height: `${height}px`, background: i === enhanced.peakHour ? "#f97316" : "var(--border-color)", borderRadius: "2px 2px 0 0", title: `${h.hour}: ${h.orders} orders` }} />
                   );
                 })}
               </div>
@@ -392,7 +392,7 @@ export default function SellerDashboard() {
             </div>
 
             {/* Pending Escrow */}
-            <div style={{ background: "var(--bg-card)", border: "1px solid #2a2a2a", borderRadius: "12px", padding: "16px", marginBottom: "16px", display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+            <div style={{ background: "var(--bg-card)", border: "1px solid var(--border-color)", borderRadius: "12px", padding: "16px", marginBottom: "16px", display: "flex", justifyContent: "space-between", alignItems: "center" }}>
               <div>
                 <p style={{ color: "var(--text-primary)", fontWeight: "700", fontSize: "13px", margin: "0 0 2px" }}>🔐 Pending Escrow</p>
                 <p style={{ color: "var(--text-muted)", fontSize: "12px", margin: 0 }}>Funds held until buyers confirm delivery</p>
@@ -402,7 +402,7 @@ export default function SellerDashboard() {
           </>)}
 
           {/* TOP PRODUCTS */}
-          <div style={{ background: "var(--bg-card)", border: "1px solid #2a2a2a", borderRadius: "12px", padding: "16px" }}>
+          <div style={{ background: "var(--bg-card)", border: "1px solid var(--border-color)", borderRadius: "12px", padding: "16px" }}>
             <h3 style={{ color: "var(--text-primary)", fontSize: "14px", marginBottom: "12px" }}>🏆 Top Products by Revenue</h3>
             {((enhanced?.topProducts || analytics?.topProducts || []).length === 0) ? (
               <p style={{ color: "var(--text-muted)" }}>No sales yet.</p>
@@ -417,7 +417,7 @@ export default function SellerDashboard() {
                       <span style={{ color: "var(--text-primary)", fontSize: "13px" }}>{p.name}</span>
                       <span style={{ color: "#f97316", fontWeight: "700", fontSize: "13px" }}>₦{p.revenue.toLocaleString()}</span>
                     </div>
-                    <div style={{ background: "#333", borderRadius: "4px", height: "6px" }}>
+                    <div style={{ background: "var(--border-color)", borderRadius: "4px", height: "6px" }}>
                       <div style={{ background: "linear-gradient(135deg, #f97316, #dc2626)", borderRadius: "4px", height: "6px", width: `${pct}%` }} />
                     </div>
                     <span style={{ color: "var(--text-muted)", fontSize: "11px" }}>{p.units} units sold</span>
@@ -555,12 +555,12 @@ export default function SellerDashboard() {
         <div>
           <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "16px" }}>
             <h2 style={{ color: "var(--text-primary)", margin: 0 }}>My Products</h2>
-            <button onClick={() => setShowAddProduct(!showAddProduct)} style={{ padding: "10px 20px", background: "linear-gradient(135deg, #f97316, #dc2626)", color: "var(--text-primary)", border: "none", borderRadius: "10px", cursor: "pointer", fontWeight: "700" }}>
+            <button onClick={() => setShowAddProduct(!showAddProduct)} style={{ padding: "10px 20px", background: "linear-gradient(135deg, #f97316, #dc2626)", color: "#fff", border: "none", borderRadius: "10px", cursor: "pointer", fontWeight: "700" }}>
               {showAddProduct ? "Cancel" : "+ Add Product"}
             </button>
           </div>
           {showAddProduct && (
-            <div style={{ background: "var(--bg-card)", border: "1px solid #2a2a2a", borderRadius: "12px", padding: "20px", marginBottom: "20px" }}>
+            <div style={{ background: "var(--bg-card)", border: "1px solid var(--border-color)", borderRadius: "12px", padding: "20px", marginBottom: "20px" }}>
               <h3 style={{ color: "#f97316", marginBottom: "16px" }}>Add New Product</h3>
               <input placeholder="Product Name *" value={newProduct.name} onChange={e => setNewProduct({...newProduct, name: e.target.value})} style={inp} />
               <input placeholder="Price (N) *" type="number" value={newProduct.price} onChange={e => setNewProduct({...newProduct, price: e.target.value})} style={inp} />
@@ -590,7 +590,7 @@ export default function SellerDashboard() {
               )}
 
               {images.length > 0 && (
-                <div style={{ background: "#0a2a0a", border: "1px solid #22c55e", borderRadius: "8px", padding: "10px", marginBottom: "12px" }}>
+                <div style={{ background: "rgba(34,197,94,0.10)", border: "1px solid #22c55e", borderRadius: "8px", padding: "10px", marginBottom: "12px" }}>
                   <p style={{ color: "#22c55e", margin: 0, fontSize: "13px", fontWeight: "600" }}>✅ {images.length} image{images.length > 1 ? "s" : ""} ready to upload with product</p>
                 </div>
               )}
@@ -598,11 +598,11 @@ export default function SellerDashboard() {
               <div style={{ marginBottom: "16px" }}>
                 <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "10px" }}>
                   <p style={{ color: "var(--text-primary)", fontWeight: "700", fontSize: "14px", margin: 0 }}>🎨 Product Variants</p>
-                  <button onClick={addVariant} style={{ padding: "6px 14px", background: "#1a2a1a", border: "1px solid #22c55e", color: "#22c55e", borderRadius: "8px", cursor: "pointer", fontWeight: "700", fontSize: "12px" }}>+ Add Variant</button>
+                  <button onClick={addVariant} style={{ padding: "6px 14px", background: "rgba(34,197,94,0.10)", border: "1px solid #22c55e", color: "#22c55e", borderRadius: "8px", cursor: "pointer", fontWeight: "700", fontSize: "12px" }}>+ Add Variant</button>
                 </div>
                 <p style={{ color: "var(--text-muted)", fontSize: "11px", margin: "0 0 10px" }}>Add variants like different colors, sizes, or storage options. Each can have its own price and stock.</p>
                 {variants.map((v, i) => (
-                  <div key={i} style={{ background: "#111", border: "1px solid #2a2a2a", borderRadius: "10px", padding: "14px", marginBottom: "10px" }}>
+                  <div key={i} style={{ background: "var(--bg-secondary)", border: "1px solid var(--border-color)", borderRadius: "10px", padding: "14px", marginBottom: "10px" }}>
                     <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "10px" }}>
                       <p style={{ color: "#f97316", fontWeight: "700", fontSize: "13px", margin: 0 }}>Variant {i + 1}</p>
                       {variants.length > 1 && <button onClick={() => removeVariant(i)} style={{ background: "#dc2626", border: "none", color: "#fff", borderRadius: "6px", padding: "4px 10px", cursor: "pointer", fontSize: "11px" }}>Remove</button>}
@@ -644,7 +644,7 @@ export default function SellerDashboard() {
             {(data?.products || []).length === 0 ? (
               <EmptyState icon="📦" title="No products yet" subtitle="Add your first product to start selling on TechMart" action="+ Add Product" onAction={() => setShowAddProduct(true)} />
             ) : (data?.products || []).map(p => (
-              <div key={p._id} style={{ background: "var(--bg-card)", border: "1px solid #2a2a2a", borderRadius: "12px", padding: "16px", display: "flex", gap: "16px", alignItems: "center" }}>
+              <div key={p._id} style={{ background: "var(--bg-card)", border: "1px solid var(--border-color)", borderRadius: "12px", padding: "16px", display: "flex", gap: "16px", alignItems: "center" }}>
                 <img src={p.images?.[0] || "https://placehold.co/60x60?text=No+Image"} style={{ width: "60px", height: "60px", objectFit: "cover", borderRadius: "8px", flexShrink: 0 }} />
                 <div style={{ flex: 1 }}>
                   <p style={{ color: "var(--text-primary)", fontWeight: "700", margin: "0 0 2px" }}>{p.name}</p>
@@ -652,7 +652,7 @@ export default function SellerDashboard() {
                   <p style={{ color: "var(--text-muted)", fontSize: "12px", margin: 0 }}>Stock: {p.stock} | Rating: {p.rating || 0}</p>
                 </div>
                 {FEATURES.devicePassport && (<button onClick={() => setPassportFor(p)} style={{ background: "transparent", color: "var(--text-primary)", border: "1px solid var(--border-color)", borderRadius: "8px", padding: "8px 12px", cursor: "pointer", fontSize: "13px", fontWeight: "600", flexShrink: 0 }}>Passport</button>)}
-                <button onClick={() => deleteProduct(p._id)} style={{ background: "#dc2626", color: "var(--text-primary)", border: "none", borderRadius: "8px", padding: "8px 12px", cursor: "pointer", fontSize: "13px" }}>Delete</button>
+                <button onClick={() => deleteProduct(p._id)} style={{ background: "#dc2626", color: "#fff", border: "none", borderRadius: "8px", padding: "8px 12px", cursor: "pointer", fontSize: "13px" }}>Delete</button>
               </div>
             ))}
           </div>
@@ -667,7 +667,7 @@ export default function SellerDashboard() {
       {tab === "Storefront" && (
         <div>
           <h2 style={{ color: "var(--text-primary)", marginBottom: "16px" }}>Customize Your Storefront</h2>
-          <div style={{ background: "var(--bg-card)", border: "1px solid #2a2a2a", borderRadius: "12px", padding: "20px", marginBottom: "16px" }}>
+          <div style={{ background: "var(--bg-card)", border: "1px solid var(--border-color)", borderRadius: "12px", padding: "20px", marginBottom: "16px" }}>
             <div style={{ background: storefront.storeColor || "#f97316", borderRadius: "12px", padding: "24px", marginBottom: "20px", textAlign: "center" }}>
               {storefront.storeLogo && <img src={storefront.storeLogo} style={{ width: "60px", height: "60px", borderRadius: "50%", objectFit: "cover", marginBottom: "8px" }} />}
               <h2 style={{ color: "var(--text-primary)", margin: 0 }}>{seller.storeName}</h2>
@@ -680,7 +680,7 @@ export default function SellerDashboard() {
               <input type="color" value={storefront.storeColor} onChange={e => setStorefront({...storefront, storeColor: e.target.value})} style={{ width: "60px", height: "40px", border: "none", borderRadius: "8px", cursor: "pointer" }} />
             </div>
             <textarea placeholder="Store Description" value={storefront.storeDescription} onChange={e => setStorefront({...storefront, storeDescription: e.target.value})} style={{ ...inp, height: "100px", resize: "vertical" }} />
-            <button onClick={saveStorefront} style={{ width: "100%", padding: "12px", background: "linear-gradient(135deg, #f97316, #dc2626)", color: "var(--text-primary)", border: "none", borderRadius: "10px", cursor: "pointer", fontWeight: "700" }}>Save Storefront</button>
+            <button onClick={saveStorefront} style={{ width: "100%", padding: "12px", background: "linear-gradient(135deg, #f97316, #dc2626)", color: "#fff", border: "none", borderRadius: "10px", cursor: "pointer", fontWeight: "700" }}>Save Storefront</button>
             <p style={{ color: "var(--text-muted)", fontSize: "13px", marginTop: "12px", textAlign: "center" }}>
               Your store: <a href={`/store/${seller.id}`} style={{ color: "#f97316" }}>View Storefront</a>
             </p>
@@ -712,14 +712,14 @@ export default function SellerDashboard() {
                   { label: "Total Earnings", value: `N${(sellerWallet.totalEarnings||0).toLocaleString()}`, color: "#f97316" },
                   { label: "Total Withdrawn", value: `N${(sellerWallet.totalWithdrawn||0).toLocaleString()}`, color: "#3b82f6" },
                 ].map((k,i) => (
-                  <div key={i} style={{ background: "var(--bg-card)", border: "1px solid #2a2a2a", borderRadius: "12px", padding: "16px" }}>
+                  <div key={i} style={{ background: "var(--bg-card)", border: "1px solid var(--border-color)", borderRadius: "12px", padding: "16px" }}>
                     <p style={{ color: "var(--text-muted)", fontSize: "11px", margin: "0 0 4px" }}>{k.label}</p>
                     <p style={{ color: k.color, fontSize: "20px", fontWeight: "800", margin: 0 }}>{k.value}</p>
                   </div>
                 ))}
               </div>
 
-              <div style={{ background: "var(--bg-card)", border: "1px solid #2a2a2a", borderRadius: "12px", padding: "20px", marginBottom: "16px" }}>
+              <div style={{ background: "var(--bg-card)", border: "1px solid var(--border-color)", borderRadius: "12px", padding: "20px", marginBottom: "16px" }}>
                 <h3 style={{ color: "var(--text-primary)", marginBottom: "16px", fontSize: "15px" }}>Withdraw to Bank</h3>
                 <input
                   type="text"
@@ -748,12 +748,12 @@ export default function SellerDashboard() {
                       setWithdrawForm(prev => ({...prev, accountName: res.data.accountName}));
                     } catch { setMsg("Could not verify account"); }
                     finally { setVerifyingAccount(false); }
-                  }} disabled={verifyingAccount || withdrawForm.accountNumber.length !== 10} style={{ padding: "12px 16px", background: "#333", color: "var(--text-primary)", border: "none", borderRadius: "10px", cursor: "pointer", fontWeight: "600", whiteSpace: "nowrap", height: "48px" }}>
+                  }} disabled={verifyingAccount || withdrawForm.accountNumber.length !== 10} style={{ padding: "12px 16px", background: "var(--bg-secondary)", color: "var(--text-primary)", border: "none", borderRadius: "10px", cursor: "pointer", fontWeight: "600", whiteSpace: "nowrap", height: "48px" }}>
                     {verifyingAccount ? "..." : "Verify"}
                   </button>
                 </div>
                 {withdrawForm.accountName && (
-                  <div style={{ background: "#0a2a0a", border: "1px solid #22c55e", borderRadius: "8px", padding: "10px", marginBottom: "12px" }}>
+                  <div style={{ background: "rgba(34,197,94,0.10)", border: "1px solid #22c55e", borderRadius: "8px", padding: "10px", marginBottom: "12px" }}>
                     <p style={{ color: "#22c55e", margin: 0, fontSize: "13px" }}>✅ {withdrawForm.accountName}</p>
                   </div>
                 )}
@@ -774,7 +774,7 @@ export default function SellerDashboard() {
                 </button>
               </div>
 
-              <div style={{ background: "var(--bg-card)", border: "1px solid #2a2a2a", borderRadius: "12px", padding: "16px" }}>
+              <div style={{ background: "var(--bg-card)", border: "1px solid var(--border-color)", borderRadius: "12px", padding: "16px" }}>
                 <h3 style={{ color: "var(--text-primary)", marginBottom: "12px", fontSize: "15px" }}>Recent Transactions</h3>
                 {(sellerWallet.recentTransactions||[]).map((t,i) => (
                   <div key={i} style={{ display: "flex", justifyContent: "space-between", padding: "10px 0", borderBottom: "1px solid var(--border-light)" }}>
@@ -796,17 +796,17 @@ export default function SellerDashboard() {
           <h2 style={{ color: "var(--text-primary)", marginBottom: "16px" }}>💸 Payouts</h2>
 
           {/* Bank Details Section */}
-          <div style={{ background: "var(--bg-card)", border: "1px solid #2a2a2a", borderRadius: "12px", padding: "20px", marginBottom: "20px" }}>
+          <div style={{ background: "var(--bg-card)", border: "1px solid var(--border-color)", borderRadius: "12px", padding: "20px", marginBottom: "20px" }}>
             <h3 style={{ color: "#f97316", marginBottom: "4px", fontSize: "16px" }}>🏦 Payout Bank Account</h3>
             <p style={{ color: "var(--text-muted)", fontSize: "13px", marginBottom: "16px" }}>This account receives your automatic weekly payouts every Friday.</p>
             {bankDetails?.accountName ? (
-              <div style={{ background: "#0a2a1a", border: "1px solid #22c55e33", borderRadius: "10px", padding: "16px", marginBottom: "16px" }}>
+              <div style={{ background: "rgba(34,197,94,0.10)", border: "1px solid #22c55e33", borderRadius: "10px", padding: "16px", marginBottom: "16px" }}>
                 <p style={{ color: "#22c55e", fontWeight: "700", margin: "0 0 4px", fontSize: "15px" }}>✅ {bankDetails.accountName}</p>
                 <p style={{ color: "var(--text-muted)", fontSize: "13px", margin: "0 0 2px" }}>{bankDetails.bankName}</p>
                 <p style={{ color: "var(--text-muted)", fontSize: "13px", margin: 0 }}>**** **** {bankDetails.accountNumber?.slice(-4)}</p>
               </div>
             ) : (
-              <div style={{ background: "#1a1a0a", border: "1px solid #f59e0b33", borderRadius: "10px", padding: "12px", marginBottom: "16px" }}>
+              <div style={{ background: "rgba(245,158,11,0.10)", border: "1px solid #f59e0b33", borderRadius: "10px", padding: "12px", marginBottom: "16px" }}>
                 <p style={{ color: "#f59e0b", fontSize: "13px", margin: 0 }}>⚠️ No bank account saved. Add one below to receive automatic payouts.</p>
               </div>
             )}
@@ -903,17 +903,17 @@ export default function SellerDashboard() {
           </div>
 
           {/* Payout Request Section */}
-          <div style={{ background: "var(--bg-card)", border: "1px solid #2a2a2a", borderRadius: "12px", padding: "20px", marginBottom: "20px" }}>
+          <div style={{ background: "var(--bg-card)", border: "1px solid var(--border-color)", borderRadius: "12px", padding: "20px", marginBottom: "20px" }}>
             <h3 style={{ color: "#f97316", marginBottom: "4px", fontSize: "16px" }}>Request Manual Payout</h3>
             <p style={{ color: "var(--text-muted)", fontSize: "13px", marginBottom: "12px" }}>Available: ₦{(analytics?.netRevenue || 0).toLocaleString()} · Auto-payout runs every Friday</p>
             <input placeholder="Amount (₦)" type="number" value={newPayout.amount} onChange={e => setNewPayout({...newPayout, amount: e.target.value})} style={inp} />
             {bankDetails?.accountName ? (
-              <div style={{ background: "#1a1a1a", borderRadius: "10px", padding: "12px 16px", marginBottom: "10px" }}>
+              <div style={{ background: "var(--bg-secondary)", borderRadius: "10px", padding: "12px 16px", marginBottom: "10px" }}>
                 <p style={{ color: "var(--text-muted)", fontSize: "12px", margin: "0 0 2px" }}>Paying to saved account:</p>
                 <p style={{ color: "var(--text-primary)", fontWeight: "600", fontSize: "14px", margin: 0 }}>{bankDetails.accountName} · {bankDetails.bankName}</p>
               </div>
             ) : (
-              <div style={{ background: "#1a1a0a", border: "1px solid #f59e0b33", borderRadius: "10px", padding: "12px", marginBottom: "10px" }}>
+              <div style={{ background: "rgba(245,158,11,0.10)", border: "1px solid #f59e0b33", borderRadius: "10px", padding: "12px", marginBottom: "10px" }}>
                 <p style={{ color: "#f59e0b", fontSize: "13px", margin: 0 }}>⚠️ Save a bank account above before requesting a payout</p>
               </div>
             )}
@@ -937,7 +937,7 @@ export default function SellerDashboard() {
           <h3 style={{ color: "var(--text-primary)", marginBottom: "12px", fontSize: "15px" }}>Payout History</h3>
           <div style={{ display: "flex", flexDirection: "column", gap: "12px" }}>
             {payouts.length === 0 ? <EmptyState icon="��" title="No payout requests" subtitle="Request a payout from your seller wallet" /> : payouts.map(p => (
-              <div key={p._id} style={{ background: "var(--bg-card)", border: "1px solid #2a2a2a", borderRadius: "12px", padding: "16px" }}>
+              <div key={p._id} style={{ background: "var(--bg-card)", border: "1px solid var(--border-color)", borderRadius: "12px", padding: "16px" }}>
                 <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
                   <div>
                     <p style={{ color: "var(--text-primary)", fontWeight: "700", margin: "0 0 4px" }}>₦{p.amount.toLocaleString()}</p>
@@ -960,13 +960,13 @@ export default function SellerDashboard() {
           {selectedDispute ? (
             <div>
               <button onClick={() => setSelectedDispute(null)} style={{ background: "var(--bg-card)", border: "1px solid var(--border-color)", color: "var(--text-primary)", padding: "8px 16px", borderRadius: "8px", cursor: "pointer", marginBottom: "16px" }}>← Back</button>
-              <div style={{ background: "var(--bg-card)", border: "1px solid #2a2a2a", borderRadius: "12px", padding: "16px", marginBottom: "16px" }}>
+              <div style={{ background: "var(--bg-card)", border: "1px solid var(--border-color)", borderRadius: "12px", padding: "16px", marginBottom: "16px" }}>
                 <h3 style={{ color: "var(--text-primary)", margin: "0 0 8px" }}>{selectedDispute.subject}</h3>
                 <p style={{ color: "var(--text-muted)", fontSize: "13px", margin: 0 }}>From: {selectedDispute.customerEmail}</p>
               </div>
               <div style={{ display: "flex", flexDirection: "column", gap: "10px", marginBottom: "16px" }}>
                 {selectedDispute.messages.map((m, i) => (
-                  <div key={i} style={{ alignSelf: m.senderType === "seller" ? "flex-end" : "flex-start", background: m.senderType === "seller" ? "#1a0a00" : "#1a1a1a", border: `1px solid ${m.senderType === "seller" ? "#f97316" : "#333"}`, borderRadius: "10px", padding: "12px", maxWidth: "80%" }}>
+                  <div key={i} style={{ alignSelf: m.senderType === "seller" ? "flex-end" : "flex-start", background: m.senderType === "seller" ? "rgba(249,115,22,0.10)" : "var(--bg-secondary)", border: `1px solid ${m.senderType === "seller" ? "#f97316" : "#333"}`, borderRadius: "10px", padding: "12px", maxWidth: "80%" }}>
                     <p style={{ color: "var(--text-muted)", fontSize: "11px", margin: "0 0 4px" }}>{m.sender}</p>
                     <p style={{ color: "var(--text-primary)", fontSize: "14px", margin: 0 }}>{m.message}</p>
                   </div>
@@ -974,16 +974,16 @@ export default function SellerDashboard() {
               </div>
               <div style={{ display: "flex", gap: "8px" }}>
                 <input value={disputeReply} onChange={e => setDisputeReply(e.target.value)} placeholder="Type your response..." style={{ ...inp, marginBottom: 0, flex: 1 }} />
-                <button onClick={replyDispute} style={{ padding: "12px 20px", background: "linear-gradient(135deg, #f97316, #dc2626)", color: "var(--text-primary)", border: "none", borderRadius: "10px", cursor: "pointer", fontWeight: "700" }}>Send</button>
+                <button onClick={replyDispute} style={{ padding: "12px 20px", background: "linear-gradient(135deg, #f97316, #dc2626)", color: "#fff", border: "none", borderRadius: "10px", cursor: "pointer", fontWeight: "700" }}>Send</button>
               </div>
             </div>
           ) : (
             <div style={{ display: "flex", flexDirection: "column", gap: "12px" }}>
               {disputes.length === 0 ? <EmptyState icon="🤝" title="No disputes" subtitle="Any buyer disputes will appear here" /> : disputes.map(d => (
-                <div key={d._id} onClick={() => setSelectedDispute(d)} style={{ background: "var(--bg-card)", border: "1px solid #2a2a2a", borderRadius: "12px", padding: "16px", cursor: "pointer" }}>
+                <div key={d._id} onClick={() => setSelectedDispute(d)} style={{ background: "var(--bg-card)", border: "1px solid var(--border-color)", borderRadius: "12px", padding: "16px", cursor: "pointer" }}>
                   <div style={{ display: "flex", justifyContent: "space-between" }}>
                     <p style={{ color: "var(--text-primary)", fontWeight: "700", margin: "0 0 4px" }}>{d.subject}</p>
-                    <span style={{ padding: "2px 8px", borderRadius: "999px", fontSize: "11px", fontWeight: "700", background: d.status === "resolved" ? "#0a2a1a" : "#2a1a0a", color: d.status === "resolved" ? "#22c55e" : "#fbbf24" }}>{d.status}</span>
+                    <span style={{ padding: "2px 8px", borderRadius: "999px", fontSize: "11px", fontWeight: "700", background: d.status === "resolved" ? "rgba(34,197,94,0.10)" : "rgba(245,158,11,0.10)", color: d.status === "resolved" ? "#22c55e" : "#fbbf24" }}>{d.status}</span>
                   </div>
                   <p style={{ color: "var(--text-muted)", fontSize: "13px", margin: 0 }}>{d.customerEmail} — {new Date(d.createdAt).toLocaleDateString()}</p>
                 </div>
@@ -1000,7 +1000,7 @@ export default function SellerDashboard() {
           <p style={{ color: "var(--text-muted)", fontSize: "13px", marginBottom: "16px" }}>Sponsored products appear first in AI search results — ₦2,000/week per product</p>
 
           {/* How it works */}
-          <div style={{ background: "linear-gradient(135deg, #1a0a00, #2a1000)", border: "1px solid #f97316", borderRadius: "12px", padding: "16px", marginBottom: "16px" }}>
+          <div style={{ background: "var(--bg-secondary)", border: "1px solid #f97316", borderRadius: "12px", padding: "16px", marginBottom: "16px" }}>
             <p style={{ color: "#f97316", fontWeight: "700", fontSize: "14px", margin: "0 0 10px" }}>How Sponsored Listings Work</p>
             <div style={{ display: "flex", flexDirection: "column", gap: "6px" }}>
               {["🔍 Your product appears at the TOP of AI search results", "📢 Marked with a 'Sponsored' badge for visibility", "⏱ Runs for exactly 7 days from activation", "💰 ₦2,000 deducted from your seller wallet"].map((tip, i) => (
@@ -1010,14 +1010,14 @@ export default function SellerDashboard() {
           </div>
 
           {/* Sponsor a product */}
-          <div style={{ background: "var(--bg-card)", border: "1px solid #2a2a2a", borderRadius: "12px", padding: "20px", marginBottom: "16px" }}>
+          <div style={{ background: "var(--bg-card)", border: "1px solid var(--border-color)", borderRadius: "12px", padding: "20px", marginBottom: "16px" }}>
             <p style={{ color: "var(--text-primary)", fontWeight: "700", fontSize: "14px", margin: "0 0 12px" }}>Select a Product to Sponsor</p>
             {(data?.products || []).length === 0 ? (
               <p style={{ color: "var(--text-muted)" }}>No products to sponsor yet</p>
             ) : (
               <div style={{ display: "flex", flexDirection: "column", gap: "8px" }}>
                 {(data?.products || []).map((p, i) => (
-                  <div key={i} style={{ display: "flex", justifyContent: "space-between", alignItems: "center", padding: "12px", background: "#111", borderRadius: "8px" }}>
+                  <div key={i} style={{ display: "flex", justifyContent: "space-between", alignItems: "center", padding: "12px", background: "var(--bg-secondary)", borderRadius: "8px" }}>
                     <div style={{ display: "flex", alignItems: "center", gap: "10px" }}>
                       {p.images?.[0] && <img src={p.images[0]} alt="" style={{ width: "36px", height: "36px", borderRadius: "6px", objectFit: "cover" }} />}
                       <div>
@@ -1044,22 +1044,22 @@ export default function SellerDashboard() {
           </div>
 
           {/* My Sponsored Listings */}
-          <div style={{ background: "var(--bg-card)", border: "1px solid #2a2a2a", borderRadius: "12px", padding: "20px" }}>
+          <div style={{ background: "var(--bg-card)", border: "1px solid var(--border-color)", borderRadius: "12px", padding: "20px" }}>
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "12px" }}>
               <p style={{ color: "var(--text-primary)", fontWeight: "700", fontSize: "14px", margin: 0 }}>My Sponsored Listings</p>
               <button onClick={async () => {
                 const res = await axios.get(`${API}/api/sponsored/mine`, { headers });
                 setSponsored(res.data || []);
-              }} style={{ padding: "6px 12px", background: "#1a1a1a", border: "1px solid #333", color: "var(--text-muted)", borderRadius: "6px", cursor: "pointer", fontSize: "12px" }}>🔄 Load</button>
+              }} style={{ padding: "6px 12px", background: "var(--bg-secondary)", border: "1px solid var(--border-color)", color: "var(--text-muted)", borderRadius: "6px", cursor: "pointer", fontSize: "12px" }}>🔄 Load</button>
             </div>
             {sponsored.length === 0 ? <p style={{ color: "var(--text-muted)", textAlign: "center", padding: "16px 0" }}>No active sponsored listings</p> :
               sponsored.map((s, i) => {
                 const daysLeft = Math.ceil((new Date(s.expiresAt) - new Date()) / (1000*60*60*24));
                 return (
-                  <div key={i} style={{ background: "#111", border: `1px solid ${s.status === "active" ? "#f97316" : "#333"}`, borderRadius: "10px", padding: "14px", marginBottom: "8px" }}>
+                  <div key={i} style={{ background: "var(--bg-secondary)", border: `1px solid ${s.status === "active" ? "#f97316" : "#333"}`, borderRadius: "10px", padding: "14px", marginBottom: "8px" }}>
                     <div style={{ display: "flex", justifyContent: "space-between", marginBottom: "4px" }}>
                       <p style={{ color: "var(--text-primary)", fontWeight: "700", fontSize: "13px", margin: 0 }}>{s.productName}</p>
-                      <span style={{ background: s.status === "active" ? "#1a0a00" : "#1a1a1a", color: s.status === "active" ? "#f97316" : "#888", padding: "2px 10px", borderRadius: "20px", fontSize: "11px", fontWeight: "700" }}>{s.status === "active" ? `${daysLeft}d left` : "EXPIRED"}</span>
+                      <span style={{ background: s.status === "active" ? "rgba(249,115,22,0.10)" : "var(--bg-secondary)", color: s.status === "active" ? "#c2410c" : "var(--text-secondary)", padding: "2px 10px", borderRadius: "20px", fontSize: "11px", fontWeight: "700" }}>{s.status === "active" ? `${daysLeft}d left` : "EXPIRED"}</span>
                     </div>
                     <p style={{ color: "var(--text-muted)", fontSize: "11px", margin: 0 }}>Expires: {new Date(s.expiresAt).toLocaleDateString("en-NG")}</p>
                   </div>
@@ -1076,13 +1076,13 @@ export default function SellerDashboard() {
           {selectedThread ? (
             <div>
               <button onClick={() => setSelectedThread(null)} style={{ background: "var(--bg-card)", border: "1px solid var(--border-color)", color: "var(--text-primary)", padding: "8px 16px", borderRadius: "8px", cursor: "pointer", marginBottom: "16px" }}>← Back</button>
-              <div style={{ background: "var(--bg-card)", border: "1px solid #2a2a2a", borderRadius: "12px", padding: "16px", marginBottom: "16px" }}>
+              <div style={{ background: "var(--bg-card)", border: "1px solid var(--border-color)", borderRadius: "12px", padding: "16px", marginBottom: "16px" }}>
                 <p style={{ color: "var(--text-primary)", fontWeight: "700", margin: "0 0 4px" }}>{selectedThread.productName}</p>
                 <p style={{ color: "var(--text-muted)", fontSize: "13px", margin: 0 }}>From: {selectedThread.customerName} ({selectedThread.customerEmail})</p>
               </div>
               <div style={{ display: "flex", flexDirection: "column", gap: "10px", marginBottom: "16px" }}>
                 {selectedThread.messages.map((m, i) => (
-                  <div key={i} style={{ alignSelf: m.senderType === "seller" ? "flex-end" : "flex-start", background: m.senderType === "seller" ? "#1a0a00" : "#1a1a1a", border: `1px solid ${m.senderType === "seller" ? "#f97316" : "#333"}`, borderRadius: "10px", padding: "12px", maxWidth: "80%" }}>
+                  <div key={i} style={{ alignSelf: m.senderType === "seller" ? "flex-end" : "flex-start", background: m.senderType === "seller" ? "rgba(249,115,22,0.10)" : "var(--bg-secondary)", border: `1px solid ${m.senderType === "seller" ? "#f97316" : "#333"}`, borderRadius: "10px", padding: "12px", maxWidth: "80%" }}>
                     <p style={{ color: "var(--text-muted)", fontSize: "11px", margin: "0 0 4px" }}>{m.sender}</p>
                     <p style={{ color: "var(--text-primary)", fontSize: "14px", margin: 0 }}>{m.message}</p>
                   </div>
@@ -1090,13 +1090,13 @@ export default function SellerDashboard() {
               </div>
               <div style={{ display: "flex", gap: "8px" }}>
                 <input value={msgReply} onChange={e => setMsgReply(e.target.value)} placeholder="Type your reply..." style={{ ...inp, marginBottom: 0, flex: 1 }} />
-                <button onClick={replyMessage} style={{ padding: "12px 20px", background: "linear-gradient(135deg, #f97316, #dc2626)", color: "var(--text-primary)", border: "none", borderRadius: "10px", cursor: "pointer", fontWeight: "700" }}>Send</button>
+                <button onClick={replyMessage} style={{ padding: "12px 20px", background: "linear-gradient(135deg, #f97316, #dc2626)", color: "#fff", border: "none", borderRadius: "10px", cursor: "pointer", fontWeight: "700" }}>Send</button>
               </div>
             </div>
           ) : (
             <div style={{ display: "flex", flexDirection: "column", gap: "12px" }}>
               {messages.length === 0 ? <EmptyState icon="💬" title="No messages yet" subtitle="Messages from buyers will appear here" /> : messages.map(t => (
-                <div key={t._id} onClick={() => setSelectedThread(t)} style={{ background: "var(--bg-card)", border: "1px solid #2a2a2a", borderRadius: "12px", padding: "16px", cursor: "pointer" }}>
+                <div key={t._id} onClick={() => setSelectedThread(t)} style={{ background: "var(--bg-card)", border: "1px solid var(--border-color)", borderRadius: "12px", padding: "16px", cursor: "pointer" }}>
                   <p style={{ color: "var(--text-primary)", fontWeight: "700", margin: "0 0 4px" }}>{t.productName}</p>
                   <p style={{ color: "var(--text-muted)", fontSize: "13px", margin: "0 0 2px" }}>{t.customerName} — {t.messages.length} message(s)</p>
                   <p style={{ color: "var(--text-secondary)", fontSize: "13px", margin: 0 }}>{t.messages[t.messages.length-1]?.message?.substring(0, 60)}...</p>

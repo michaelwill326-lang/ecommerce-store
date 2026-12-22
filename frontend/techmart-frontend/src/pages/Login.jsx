@@ -49,18 +49,18 @@ const styles = {
     marginBottom: "28px",
   },
   errorBox: {
-    background: "#2a1010",
+    background: "rgba(220,38,38,0.08)",
     border: "1px solid #dc2626",
-    color: "#f87171",
+    color: "#b91c1c",
     padding: "12px 16px",
     borderRadius: "10px",
     fontSize: "14px",
     marginBottom: "20px",
   },
   successBox: {
-    background: "#102a18",
+    background: "rgba(34,197,94,0.08)",
     border: "1px solid #22c55e",
-    color: "#4ade80",
+    color: "#15803d",
     padding: "12px 16px",
     borderRadius: "10px",
     fontSize: "14px",
@@ -159,7 +159,7 @@ const styles = {
     background: "var(--bg-input)",
   },
   dividerText: {
-    color: "#555",
+    color: "var(--text-muted)",
     fontSize: "13px",
   },
   switchText: {

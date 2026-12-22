@@ -17,9 +17,9 @@ function StatusIcon({ status }) {
 
 function VerdictBadge({ verdict, riskLevel }) {
   const colors = {
-    low: { bg: "#052e16", border: "#22c55e", text: "#22c55e" },
-    medium: { bg: "#1c1208", border: "#f59e0b", text: "#f59e0b" },
-    high: { bg: "#1c0a0a", border: "#ef4444", text: "#ef4444" },
+    low: { bg: "rgba(34,197,94,0.08)", border: "#22c55e", text: "#15803d" },
+    medium: { bg: "rgba(245,158,11,0.08)", border: "#f59e0b", text: "#b45309" },
+    high: { bg: "rgba(239,68,68,0.08)", border: "#ef4444", text: "#b91c1c" },
   };
   const c = colors[riskLevel] || colors.medium;
   return (
@@ -32,11 +32,11 @@ function VerdictBadge({ verdict, riskLevel }) {
 
 function CheckRow({ label, status, detail }) {
   return (
-    <div style={{ display: "flex", alignItems: "flex-start", gap: "12px", padding: "12px 0", borderBottom: "1px solid rgba(255,255,255,0.06)" }}>
+    <div style={{ display: "flex", alignItems: "flex-start", gap: "12px", padding: "12px 0", borderBottom: "1px solid var(--border-color)" }}>
       <StatusIcon status={status} />
       <div style={{ flex: 1 }}>
-        <div style={{ color: "#fff", fontWeight: "600", fontSize: "14px" }}>{label}</div>
-        <div style={{ color: "rgba(255,255,255,0.5)", fontSize: "13px", marginTop: "2px" }}>{detail}</div>
+        <div style={{ color: "var(--text-primary)", fontWeight: "600", fontSize: "14px" }}>{label}</div>
+        <div style={{ color: "var(--text-secondary)", fontSize: "13px", marginTop: "2px" }}>{detail}</div>
       </div>
     </div>
   );
@@ -50,14 +50,14 @@ function ScoreRing({ score }) {
   return (
     <div style={{ position: "relative", width: "120px", height: "120px", margin: "0 auto 16px" }}>
       <svg width="120" height="120" style={{ transform: "rotate(-90deg)" }}>
-        <circle cx="60" cy="60" r={radius} fill="none" stroke="rgba(255,255,255,0.08)" strokeWidth="10" />
+        <circle cx="60" cy="60" r={radius} fill="none" stroke="var(--border-color)" strokeWidth="10" />
         <circle cx="60" cy="60" r={radius} fill="none" stroke={color} strokeWidth="10"
           strokeDasharray={circumference} strokeDashoffset={offset}
           style={{ transition: "stroke-dashoffset 1s ease", strokeLinecap: "round" }} />
       </svg>
       <div style={{ position: "absolute", inset: 0, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center" }}>
         <span style={{ color, fontWeight: "800", fontSize: "26px" }}>{score}</span>
-        <span style={{ color: "rgba(255,255,255,0.4)", fontSize: "11px" }}>/100</span>
+        <span style={{ color: "var(--text-muted)", fontSize: "11px" }}>/100</span>
       </div>
     </div>
   );
@@ -69,13 +69,13 @@ export default function PhoneChecker() {
 
   if (!token) {
     return (
-      <div style={{ minHeight: "100vh", background: "#0a0a0a", display: "flex", alignItems: "center", justifyContent: "center", padding: "24px", fontFamily: "system-ui, sans-serif" }}>
-        <div style={{ background: "#111", border: "1px solid #1f1f1f", borderRadius: "16px", padding: "40px 28px", maxWidth: "400px", width: "100%", textAlign: "center" }}>
+      <div style={{ minHeight: "100vh", background: "var(--bg-primary)", display: "flex", alignItems: "center", justifyContent: "center", padding: "24px", fontFamily: "system-ui, sans-serif" }}>
+        <div style={{ background: "var(--bg-card)", border: "1px solid var(--border-color)", borderRadius: "16px", padding: "40px 28px", maxWidth: "400px", width: "100%", textAlign: "center" }}>
           <div style={{ fontSize: "48px", marginBottom: "16px" }}>📱</div>
-          <h2 style={{ color: "#fff", fontWeight: "800", fontSize: "22px", margin: "0 0 8px" }}>Phone Checker</h2>
-          <p style={{ color: "rgba(255,255,255,0.5)", fontSize: "14px", lineHeight: "1.6", margin: "0 0 24px" }}>Verify if a phone is stolen, blacklisted, or refurbished before you buy. Sign in to use this feature.</p>
+          <h2 style={{ color: "var(--text-primary)", fontWeight: "800", fontSize: "22px", margin: "0 0 8px" }}>Phone Checker</h2>
+          <p style={{ color: "var(--text-secondary)", fontSize: "14px", lineHeight: "1.6", margin: "0 0 24px" }}>Verify if a phone is stolen, blacklisted, or refurbished before you buy. Sign in to use this feature.</p>
           <button onClick={() => navigate("/login")} style={{ width: "100%", padding: "14px", background: "linear-gradient(135deg,#6366f1,#4f46e5)", color: "#fff", border: "none", borderRadius: "12px", fontWeight: "700", fontSize: "15px", cursor: "pointer", marginBottom: "10px" }}>Sign In to Check</button>
-          <button onClick={() => navigate("/signup")} style={{ width: "100%", padding: "14px", background: "#1a1a1a", color: "rgba(255,255,255,0.6)", border: "none", borderRadius: "12px", fontWeight: "600", fontSize: "14px", cursor: "pointer" }}>Create Free Account</button>
+          <button onClick={() => navigate("/signup")} style={{ width: "100%", padding: "14px", background: "var(--bg-secondary)", color: "var(--text-secondary)", border: "none", borderRadius: "12px", fontWeight: "600", fontSize: "14px", cursor: "pointer" }}>Create Free Account</button>
         </div>
       </div>
     );
@@ -133,12 +133,12 @@ export default function PhoneChecker() {
   const reset = () => { setResult(null); setPhoto(null); setPreview(null); setImei(""); setError(""); setImageUrl(null); };
 
   const s = {
-    page: { minHeight: "100vh", background: "#0a0a0a", padding: "24px 16px 80px", fontFamily: "system-ui, sans-serif" },
-    card: { background: "#111", border: "1px solid #1f1f1f", borderRadius: "16px", padding: "24px", marginBottom: "16px" },
-    title: { color: "#fff", fontSize: "24px", fontWeight: "800", margin: "0 0 4px" },
-    sub: { color: "rgba(255,255,255,0.4)", fontSize: "14px", margin: "0 0 24px" },
+    page: { minHeight: "100vh", background: "var(--bg-primary)", padding: "24px 16px 80px", fontFamily: "system-ui, sans-serif" },
+    card: { background: "var(--bg-card)", border: "1px solid var(--border-color)", borderRadius: "16px", padding: "24px", marginBottom: "16px" },
+    title: { color: "var(--text-primary)", fontSize: "24px", fontWeight: "800", margin: "0 0 4px" },
+    sub: { color: "var(--text-muted)", fontSize: "14px", margin: "0 0 24px" },
     tabRow: { display: "flex", gap: "8px", marginBottom: "24px" },
-    input: { width: "100%", background: "#1a1a1a", border: "1px solid #2a2a2a", borderRadius: "10px", padding: "14px 16px", color: "#fff", fontSize: "16px", outline: "none", letterSpacing: "2px", boxSizing: "border-box" },
+    input: { width: "100%", background: "var(--bg-secondary)", border: "1px solid var(--border-color)", borderRadius: "10px", padding: "14px 16px", color: "var(--text-primary)", fontSize: "16px", outline: "none", letterSpacing: "2px", boxSizing: "border-box" },
     btn: { width: "100%", padding: "14px", background: "linear-gradient(135deg,#6366f1,#4f46e5)", color: "#fff", border: "none", borderRadius: "12px", fontWeight: "700", fontSize: "16px", cursor: "pointer", marginTop: "12px" },
     uploadBox: { border: "2px dashed rgba(99,102,241,0.4)", borderRadius: "14px", padding: "32px 20px", textAlign: "center", cursor: "pointer", background: "rgba(99,102,241,0.04)" },
   };
@@ -158,8 +158,8 @@ export default function PhoneChecker() {
             {["photo", "imei"].map(t => (
               <button key={t} onClick={() => { setTab(t); reset(); }} style={{
                 flex: 1, padding: "10px", borderRadius: "10px", border: "none", cursor: "pointer", fontWeight: "700", fontSize: "14px",
-                background: tab === t ? "linear-gradient(135deg,#6366f1,#4f46e5)" : "#1a1a1a",
-                color: tab === t ? "#fff" : "rgba(255,255,255,0.4)"
+                background: tab === t ? "linear-gradient(135deg,#6366f1,#4f46e5)" : "var(--bg-secondary)",
+                color: tab === t ? "#fff" : "var(--text-muted)"
               }}>
                 {t === "photo" ? "📷 Photo Analysis" : "🔢 IMEI Lookup"}
               </button>
@@ -175,19 +175,19 @@ export default function PhoneChecker() {
                 ) : (
                   <>
                     <div style={{ fontSize: "48px", marginBottom: "12px" }}>📸</div>
-                    <div style={{ color: "#fff", fontWeight: "600", marginBottom: "4px" }}>Upload Phone Photo</div>
-                    <div style={{ color: "rgba(255,255,255,0.4)", fontSize: "13px" }}>Tap to choose a clear photo of the phone</div>
-                    <div style={{ color: "rgba(255,255,255,0.3)", fontSize: "12px", marginTop: "8px" }}>JPG, PNG up to 10MB</div>
+                    <div style={{ color: "var(--text-primary)", fontWeight: "600", marginBottom: "4px" }}>Upload Phone Photo</div>
+                    <div style={{ color: "var(--text-muted)", fontSize: "13px" }}>Tap to choose a clear photo of the phone</div>
+                    <div style={{ color: "var(--text-muted)", fontSize: "12px", marginTop: "8px" }}>JPG, PNG up to 10MB</div>
                   </>
                 )}
               </div>
               <input ref={fileRef} type="file" accept="image/*" onChange={handlePhoto} style={{ display: "none" }} />
               {preview && (
                 <div style={{ display: "flex", gap: "8px", marginTop: "12px" }}>
-                  <button onClick={() => { setPhoto(null); setPreview(null); }} style={{ flex: 1, padding: "12px", background: "#1a1a1a", color: "#888", border: "none", borderRadius: "10px", cursor: "pointer" }}>
+                  <button onClick={() => { setPhoto(null); setPreview(null); }} style={{ flex: 1, padding: "12px", background: "var(--bg-secondary)", color: "var(--text-muted)", border: "none", borderRadius: "10px", cursor: "pointer" }}>
                     Change Photo
                   </button>
-                  <button onClick={analyzePhoto} disabled={loading} style={{ flex: 2, padding: "12px", background: loading ? "#333" : "linear-gradient(135deg,#6366f1,#4f46e5)", color: "#fff", border: "none", borderRadius: "10px", fontWeight: "700", cursor: loading ? "not-allowed" : "pointer" }}>
+                  <button onClick={analyzePhoto} disabled={loading} style={{ flex: 2, padding: "12px", background: loading ? "var(--bg-secondary)" : "linear-gradient(135deg,#6366f1,#4f46e5)", color: loading ? "var(--text-muted)" : "#fff", border: "none", borderRadius: "10px", fontWeight: "700", cursor: loading ? "not-allowed" : "pointer" }}>
                     {loading ? "🔍 Analysing..." : "Analyse Phone"}
                   </button>
                 </div>
@@ -199,8 +199,8 @@ export default function PhoneChecker() {
           {/* IMEI tab */}
           {tab === "imei" && !result && (
             <div>
-              <div style={{ color: "rgba(255,255,255,0.5)", fontSize: "13px", marginBottom: "12px" }}>
-                Dial <span style={{ color: "#a5b4fc", fontFamily: "monospace" }}>*#06#</span> on the phone to get the IMEI number
+              <div style={{ color: "var(--text-secondary)", fontSize: "13px", marginBottom: "12px" }}>
+                Dial <span style={{ color: "var(--cta-color)", fontFamily: "monospace" }}>*#06#</span> on the phone to get the IMEI number
               </div>
               <input
                 style={s.input}
@@ -211,9 +211,10 @@ export default function PhoneChecker() {
                 value={imei}
                 onChange={e => { setImei(e.target.value.replace(/\D/g, "")); setError(""); }}
               />
-              <div style={{ color: "rgba(255,255,255,0.3)", fontSize: "12px", marginTop: "6px", textAlign: "right" }}>{imei.length}/15 digits</div>
+              <div style={{ color: "var(--text-muted)", fontSize: "12px", marginTop: "6px", textAlign: "right" }}>{imei.length}/15 digits</div>
               <button onClick={checkImei} disabled={loading || imei.length !== 15} style={{
-                ...s.btn, background: (loading || imei.length !== 15) ? "#333" : "linear-gradient(135deg,#6366f1,#4f46e5)",
+                ...s.btn, background: (loading || imei.length !== 15) ? "var(--bg-secondary)" : "linear-gradient(135deg,#6366f1,#4f46e5)",
+                color: (loading || imei.length !== 15) ? "var(--text-muted)" : "#fff",
                 cursor: (loading || imei.length !== 15) ? "not-allowed" : "pointer"
               }}>
                 {loading ? "🔍 Checking..." : "Check IMEI"}
@@ -222,7 +223,7 @@ export default function PhoneChecker() {
           )}
 
           {error && (
-            <div style={{ background: "#1c0a0a", border: "1px solid #ef4444", borderRadius: "10px", padding: "12px 16px", color: "#ef4444", fontSize: "14px", marginTop: "12px" }}>
+            <div style={{ background: "rgba(239,68,68,0.08)", border: "1px solid #ef4444", borderRadius: "10px", padding: "12px 16px", color: "#b91c1c", fontSize: "14px", marginTop: "12px" }}>
               {error}
             </div>
           )}
@@ -232,10 +233,10 @@ export default function PhoneChecker() {
         {loading && (
           <div style={{ ...s.card, textAlign: "center", padding: "40px" }}>
             <div style={{ fontSize: "48px", marginBottom: "16px", animation: "spin 1s linear infinite", display: "inline-block" }}>🔍</div>
-            <div style={{ color: "#fff", fontWeight: "600", marginBottom: "8px" }}>
+            <div style={{ color: "var(--text-primary)", fontWeight: "600", marginBottom: "8px" }}>
               {tab === "photo" ? "Analysing phone condition..." : "Checking IMEI database..."}
             </div>
-            <div style={{ color: "rgba(255,255,255,0.4)", fontSize: "13px" }}>This usually takes 5–10 seconds</div>
+            <div style={{ color: "var(--text-muted)", fontSize: "13px" }}>This usually takes 5–10 seconds</div>
           </div>
         )}
 
@@ -246,7 +247,7 @@ export default function PhoneChecker() {
             <div style={{ ...s.card, textAlign: "center" }}>
               {result.conditionScore !== undefined && <ScoreRing score={result.conditionScore} />}
               <VerdictBadge verdict={result.verdict} riskLevel={result.riskLevel} />
-              <p style={{ color: "rgba(255,255,255,0.7)", fontSize: "14px", marginTop: "16px", lineHeight: "1.6", textAlign: "left" }}>
+              <p style={{ color: "var(--text-secondary)", fontSize: "14px", marginTop: "16px", lineHeight: "1.6", textAlign: "left" }}>
                 {result.summary}
               </p>
             </div>
@@ -254,7 +255,7 @@ export default function PhoneChecker() {
             {/* Device info (IMEI only) */}
             {result.deviceInfo && (result.deviceInfo.brand || result.deviceInfo.model) && (
               <div style={s.card}>
-                <h3 style={{ color: "#fff", margin: "0 0 16px", fontSize: "16px" }}>📱 Device Info</h3>
+                <h3 style={{ color: "var(--text-primary)", margin: "0 0 16px", fontSize: "16px" }}>📱 Device Info</h3>
                 {Object.entries(result.deviceInfo).map(([k, v]) => v && (
                   <div
                     key={k}
@@ -263,13 +264,13 @@ export default function PhoneChecker() {
                       justifyContent: "space-between",
                       gap: "16px",
                       padding: "8px 0",
-                      borderBottom: "1px solid rgba(255,255,255,0.06)"
+                      borderBottom: "1px solid var(--border-color)"
                     }}
                   >
-                    <span style={{ color: "rgba(255,255,255,0.5)", fontSize: "14px", textTransform: "capitalize", flexShrink: 0 }}>
+                    <span style={{ color: "var(--text-secondary)", fontSize: "14px", textTransform: "capitalize", flexShrink: 0 }}>
                       {k.replace(/([A-Z])/g, " $1")}
                     </span>
-                    <span style={{ color: "#fff", fontWeight: "600", fontSize: "14px", textAlign: "right", overflowWrap: "anywhere" }}>
+                    <span style={{ color: "var(--text-primary)", fontWeight: "600", fontSize: "14px", textAlign: "right", overflowWrap: "anywhere" }}>
                       {String(v)}
                     </span>
                   </div>
@@ -280,17 +281,17 @@ export default function PhoneChecker() {
             {/* Checks */}
             {result.checks?.length > 0 && (
               <div style={s.card}>
-                <h3 style={{ color: "#fff", margin: "0 0 8px", fontSize: "16px" }}>🔎 Inspection Results</h3>
+                <h3 style={{ color: "var(--text-primary)", margin: "0 0 8px", fontSize: "16px" }}>🔎 Inspection Results</h3>
                 {result.checks.map((c, i) => <CheckRow key={i} {...c} />)}
               </div>
             )}
 
             {/* Red flags */}
             {result.redFlags?.length > 0 && (
-              <div style={{ ...s.card, background: "#1c0a0a", border: "1px solid rgba(239,68,68,0.3)" }}>
+              <div style={{ ...s.card, background: "rgba(239,68,68,0.08)", border: "1px solid rgba(239,68,68,0.3)" }}>
                 <h3 style={{ color: "#ef4444", margin: "0 0 12px", fontSize: "16px" }}>🚩 Red Flags</h3>
                 {result.redFlags.map((f, i) => (
-                  <div key={i} style={{ color: "rgba(255,255,255,0.7)", fontSize: "14px", padding: "6px 0", borderBottom: "1px solid rgba(255,255,255,0.05)", display: "flex", gap: "8px" }}>
+                  <div key={i} style={{ color: "var(--text-secondary)", fontSize: "14px", padding: "6px 0", borderBottom: "1px solid var(--border-color)", display: "flex", gap: "8px" }}>
                     <span style={{ color: "#ef4444" }}>•</span> {f}
                   </div>
                 ))}
@@ -299,22 +300,22 @@ export default function PhoneChecker() {
 
             {/* Buy advice */}
             {result.buyAdvice && (
-              <div style={{ ...s.card, background: "#0a1628", border: "1px solid rgba(99,102,241,0.3)" }}>
-                <h3 style={{ color: "#a5b4fc", margin: "0 0 8px", fontSize: "16px" }}>💡 TechMart's Advice</h3>
-                <p style={{ color: "rgba(255,255,255,0.7)", fontSize: "14px", lineHeight: "1.6", margin: 0 }}>{result.buyAdvice}</p>
+              <div style={{ ...s.card, background: "rgba(99,102,241,0.08)", border: "1px solid rgba(99,102,241,0.3)" }}>
+                <h3 style={{ color: "var(--cta-color)", margin: "0 0 8px", fontSize: "16px" }}>💡 TechMart's Advice</h3>
+                <p style={{ color: "var(--text-secondary)", fontSize: "14px", lineHeight: "1.6", margin: 0 }}>{result.buyAdvice}</p>
               </div>
             )}
 
             {/* Analysed image */}
             {imageUrl && (
               <div style={s.card}>
-                <h3 style={{ color: "#fff", margin: "0 0 12px", fontSize: "16px" }}>📸 Analysed Photo</h3>
+                <h3 style={{ color: "var(--text-primary)", margin: "0 0 12px", fontSize: "16px" }}>📸 Analysed Photo</h3>
                 <img src={imageUrl} alt="Analysed phone" style={{ width: "100%", borderRadius: "10px", objectFit: "cover" }} />
               </div>
             )}
 
             {/* Check another */}
-            <button onClick={reset} style={{ ...s.btn, background: "#1a1a1a", color: "#a5b4fc", marginTop: "8px" }}>
+            <button onClick={reset} style={{ ...s.btn, background: "var(--bg-secondary)", color: "var(--text-primary)", marginTop: "8px" }}>
               Check Another Phone
             </button>
           </>
@@ -323,7 +324,7 @@ export default function PhoneChecker() {
         {/* Tips */}
         {!result && !loading && (
           <div style={s.card}>
-            <h3 style={{ color: "#fff", fontSize: "15px", margin: "0 0 14px" }}>💡 Tips for best results</h3>
+            <h3 style={{ color: "var(--text-primary)", fontSize: "15px", margin: "0 0 14px" }}>💡 Tips for best results</h3>
             {tab === "photo" ? [
               "Take photo in good lighting",
               "Show the full front of the phone",
@@ -335,7 +336,7 @@ export default function PhoneChecker() {
               "IMEI is always exactly 15 digits",
               "Each phone has a unique IMEI",
             ].map((tip, i) => (
-              <div key={i} style={{ display: "flex", gap: "10px", padding: "6px 0", color: "rgba(255,255,255,0.5)", fontSize: "13px" }}>
+              <div key={i} style={{ display: "flex", gap: "10px", padding: "6px 0", color: "var(--text-secondary)", fontSize: "13px" }}>
                 <span style={{ color: "#6366f1" }}>→</span> {tip}
               </div>
             ))}

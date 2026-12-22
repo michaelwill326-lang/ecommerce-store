@@ -31,15 +31,15 @@ const styles = {
   cardSubtitle: { color: "var(--text-muted)", fontSize: "14px", marginBottom: "24px" },
   searchRow: { display: "flex", gap: "12px", flexWrap: "wrap" },
   input: { flex: 1, minWidth: "0", padding: "12px 20px", borderRadius: "10px", border: "1px solid var(--border-color)", background: "var(--bg-card)", color: "var(--text-primary)", fontSize: "15px", outline: "none" },
-  orangeBtn: { padding: "12px 24px", background: "var(--cta-color)", color: "var(--text-primary)", border: "none", borderRadius: "10px", cursor: "pointer", fontWeight: "700", fontSize: "15px" },
-  errorBox: { background: "#2a1010", border: "1px solid #dc2626", color: "#f87171", padding: "12px 16px", borderRadius: "10px", fontSize: "14px", marginTop: "16px" },
+  orangeBtn: { padding: "12px 24px", background: "var(--cta-color)", color: "#ffffff", border: "none", borderRadius: "10px", cursor: "pointer", fontWeight: "700", fontSize: "15px" },
+  errorBox: { background: "rgba(220,38,38,0.08)", border: "1px solid #dc2626", color: "#b91c1c", padding: "12px 16px", borderRadius: "10px", fontSize: "14px", marginTop: "16px" },
   orderResult: { marginTop: "32px", display: "flex", flexDirection: "column", gap: "24px" },
-  orderInfo: { background: "var(--bg-card)", border: "1px solid #2a2a2a", borderRadius: "16px", padding: "20px" },
+  orderInfo: { background: "var(--bg-card)", border: "1px solid var(--border-color)", borderRadius: "16px", padding: "20px" },
   orderInfoRow: { display: "flex", justifyContent: "space-between", alignItems: "center", padding: "10px 0", borderBottom: "1px solid var(--border-light)" },
   infoLabel: { color: "var(--text-muted)", fontSize: "14px" },
   infoValue: { color: "var(--text-primary)", fontSize: "14px", fontWeight: "600" },
   badge: { color: "var(--text-primary)", padding: "4px 12px", borderRadius: "999px", fontSize: "12px", fontWeight: "700" },
-  timeline: { background: "var(--bg-card)", border: "1px solid #2a2a2a", borderRadius: "16px", padding: "24px" },
+  timeline: { background: "var(--bg-card)", border: "1px solid var(--border-color)", borderRadius: "16px", padding: "24px" },
   timelineTitle: { color: "var(--text-primary)", fontSize: "16px", fontWeight: "700", marginBottom: "24px" },
   steps: { display: "flex", flexDirection: "column", gap: "0" },
   stepWrap: { display: "flex", gap: "16px" },
@@ -48,10 +48,10 @@ const styles = {
   stepLine: { width: "2px", height: "40px", transition: "background 0.3s" },
   stepRight: { paddingBottom: "32px", flex: 1 },
   stepLabel: { fontSize: "15px", margin: "8px 0 4px", display: "flex", alignItems: "center", gap: "8px" },
-  currentBadge: { background: "var(--cta-color)", color: "var(--text-primary)", fontSize: "10px", padding: "2px 8px", borderRadius: "999px", fontWeight: "700" },
+  currentBadge: { background: "var(--cta-color)", color: "#ffffff", fontSize: "10px", padding: "2px 8px", borderRadius: "999px", fontWeight: "700" },
   stepDesc: { color: "var(--text-muted)", fontSize: "13px", margin: 0 },
-  cancelledBox: { background: "#2a1010", border: "1px solid #dc2626", color: "#f87171", padding: "16px", borderRadius: "12px", fontSize: "15px", textAlign: "center" },
-  itemsSection: { background: "var(--bg-card)", border: "1px solid #2a2a2a", borderRadius: "16px", padding: "20px" },
+  cancelledBox: { background: "rgba(220,38,38,0.08)", border: "1px solid #dc2626", color: "#b91c1c", padding: "16px", borderRadius: "12px", fontSize: "15px", textAlign: "center" },
+  itemsSection: { background: "var(--bg-card)", border: "1px solid var(--border-color)", borderRadius: "16px", padding: "20px" },
   itemRow: { display: "flex", alignItems: "center", gap: "16px", paddingBottom: "16px", marginBottom: "16px", borderBottom: "1px solid var(--border-light)" },
   itemImg: { width: "60px", height: "60px", objectFit: "cover", borderRadius: "10px", background: "var(--bg-input)", flexShrink: 0 },
   itemDetails: { flex: 1 },
@@ -59,8 +59,8 @@ const styles = {
   itemQty: { color: "var(--text-muted)", fontSize: "13px", margin: 0 },
   itemPrice: { color: "var(--cta-color)", fontWeight: "700", fontSize: "15px" },
   centered: { display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", padding: "40px 0", gap: "16px" },
-  spinner: { width: "40px", height: "40px", border: "4px solid #333", borderTop: "4px solid var(--cta-color)", borderRadius: "50%", animation: "spin 0.8s linear infinite" },
-  myOrderCard: { background: "var(--bg-card)", border: "1px solid #2a2a2a", borderRadius: "16px", padding: "20px", marginBottom: "16px" },
+  spinner: { width: "40px", height: "40px", border: "4px solid var(--border-color)", borderTop: "4px solid var(--cta-color)", borderRadius: "50%", animation: "spin 0.8s linear infinite" },
+  myOrderCard: { background: "var(--bg-card)", border: "1px solid var(--border-color)", borderRadius: "16px", padding: "20px", marginBottom: "16px" },
   myOrderHeader: { display: "flex", justifyContent: "space-between", alignItems: "flex-start", flexWrap: "wrap", gap: "12px", marginBottom: "16px" },
   myOrderRef: { color: "var(--text-primary)", fontWeight: "700", fontSize: "15px", margin: "0 0 4px" },
   myOrderDate: { color: "var(--text-muted)", fontSize: "13px", margin: 0 },
@@ -227,9 +227,9 @@ export default function Tracking() {
             onClick={() => setTab("track")}
             style={{
               ...styles.tabBtn,
-              background: tab === "track" ? "var(--cta-color)" : "#1a1a1a",
-              color: tab === "track" ? "#fff" : "#888",
-              border: tab === "track" ? "none" : "1px solid #333",
+              background: tab === "track" ? "var(--cta-color)" : "var(--bg-secondary)",
+              color: tab === "track" ? "#fff" : "var(--text-secondary)",
+              border: tab === "track" ? "none" : "1px solid var(--border-color)",
             }}
           >
             🔍 Track Order
@@ -238,9 +238,9 @@ export default function Tracking() {
             onClick={() => setTab("my")}
             style={{
               ...styles.tabBtn,
-              background: tab === "my" ? "var(--cta-color)" : "#1a1a1a",
-              color: tab === "my" ? "#fff" : "#888",
-              border: tab === "my" ? "none" : "1px solid #333",
+              background: tab === "my" ? "var(--cta-color)" : "var(--bg-secondary)",
+              color: tab === "my" ? "#fff" : "var(--text-secondary)",
+              border: tab === "my" ? "none" : "1px solid var(--border-color)",
             }}
           >
             📋 My Orders ({myOrders.length})
@@ -471,7 +471,7 @@ export default function Tracking() {
                         showToast(data.error || "Could not cancel order", "error");
                       }
                     } catch { showToast("Failed to cancel order", "error"); }
-                  }} style={{ width: "100%", padding: "12px", background: "#2a0a0a", border: "1px solid #dc2626", color: "#f87171", borderRadius: "10px", cursor: "pointer", fontWeight: "700", fontSize: "14px" }}>
+                  }} style={{ width: "100%", padding: "12px", background: "rgba(220,38,38,0.08)", border: "1px solid #dc2626", color: "var(--text-primary)", borderRadius: "10px", cursor: "pointer", fontWeight: "700", fontSize: "14px" }}>
                     ❌ Cancel Order & Get Refund
                   </button>
                 </div>
@@ -498,7 +498,7 @@ export default function Tracking() {
                         showToast(data.error || "Could not submit return request", "error");
                       }
                     } catch { showToast("Failed to submit return request", "error"); }
-                  }} style={{ width: "100%", padding: "12px", background: "#1a1a2a", border: "1px solid #3b82f6", color: "#60a5fa", borderRadius: "10px", cursor: "pointer", fontWeight: "700", fontSize: "14px" }}>
+                  }} style={{ width: "100%", padding: "12px", background: "rgba(59,130,246,0.08)", border: "1px solid #3b82f6", color: "var(--text-primary)", borderRadius: "10px", cursor: "pointer", fontWeight: "700", fontSize: "14px" }}>
                     ↩️ Request Return / Refund
                   </button>
                 </div>
@@ -526,7 +526,7 @@ export default function Tracking() {
                         showToast(data.error || "Could not confirm delivery", "error");
                       }
                     } catch { showToast("Failed to confirm delivery", "error"); }
-                  }} style={{ width: "100%", padding: "12px", background: "linear-gradient(135deg, #16a34a, #15803d)", border: "none", color: "var(--text-primary)", borderRadius: "10px", cursor: "pointer", fontWeight: "700", fontSize: "14px" }}>
+                  }} style={{ width: "100%", padding: "12px", background: "linear-gradient(135deg, #16a34a, #15803d)", border: "none", color: "#ffffff", borderRadius: "10px", cursor: "pointer", fontWeight: "700", fontSize: "14px" }}>
                     ✅ Confirm Delivery & Release Payment
                   </button>
                   <p style={{ color: "var(--text-muted)", fontSize: "11px", textAlign: "center", marginTop: "6px" }}>Only confirm after you have received your order</p>
@@ -598,7 +598,7 @@ export default function Tracking() {
         <div style={styles.card}>
           <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "16px" }}>
             <h2 style={{ ...styles.cardTitle, margin: 0 }}>📋 My Orders</h2>
-            <button onClick={() => { setShowBnpl(!showBnpl); if (!showBnpl && bnplPlans.length === 0) fetchBnplPlans(); }} style={{ padding: "8px 14px", background: showBnpl ? "linear-gradient(135deg, #3b82f6, #1d4ed8)" : "#1a1a1a", border: "1px solid #3b82f6", color: showBnpl ? "#fff" : "#3b82f6", borderRadius: "8px", cursor: "pointer", fontWeight: "700", fontSize: "12px" }}>
+            <button onClick={() => { setShowBnpl(!showBnpl); if (!showBnpl && bnplPlans.length === 0) fetchBnplPlans(); }} style={{ padding: "8px 14px", background: showBnpl ? "linear-gradient(135deg, #3b82f6, #1d4ed8)" : "var(--bg-secondary)", border: "1px solid #3b82f6", color: showBnpl ? "#ffffff" : "var(--text-secondary)", borderRadius: "8px", cursor: "pointer", fontWeight: "700", fontSize: "12px" }}>
               🔄 BNPL Plans
             </button>
           </div>
@@ -610,7 +610,7 @@ export default function Tracking() {
               {bnplLoading ? (
                 <p style={{ color: "var(--text-muted)" }}>Loading...</p>
               ) : bnplPlans.length === 0 ? (
-                <div style={{ background: "var(--bg-card)", border: "1px solid #2a2a2a", borderRadius: "10px", padding: "20px", textAlign: "center" }}>
+                <div style={{ background: "var(--bg-card)", border: "1px solid var(--border-color)", borderRadius: "10px", padding: "20px", textAlign: "center" }}>
                   <p style={{ fontSize: "32px", margin: "0 0 8px" }}>🔄</p>
                   <p style={{ color: "var(--text-primary)", fontWeight: "700", margin: "0 0 4px" }}>No BNPL plans yet</p>
                   <p style={{ color: "var(--text-muted)", fontSize: "12px", margin: 0 }}>Complete 3 orders to unlock Buy Now Pay Later</p>
@@ -619,16 +619,16 @@ export default function Tracking() {
                 <div key={i} style={{ background: "var(--bg-card)", border: `1px solid ${plan.status === "active" ? "#3b82f6" : plan.status === "completed" ? "#22c55e" : "#dc2626"}`, borderRadius: "12px", padding: "16px", marginBottom: "12px" }}>
                   <div style={{ display: "flex", justifyContent: "space-between", marginBottom: "10px" }}>
                     <p style={{ color: "var(--text-primary)", fontWeight: "700", fontSize: "14px", margin: 0 }}>₦{plan.totalAmount.toLocaleString()} — {plan.installments}x Plan</p>
-                    <span style={{ background: plan.status === "active" ? "#1a1a3a" : plan.status === "completed" ? "#0a2a1a" : "#2a0a0a", color: plan.status === "active" ? "#3b82f6" : plan.status === "completed" ? "#22c55e" : "#dc2626", padding: "2px 10px", borderRadius: "20px", fontSize: "11px", fontWeight: "700" }}>{plan.status.toUpperCase()}</span>
+                    <span style={{ background: plan.status === "active" ? "rgba(59,130,246,0.12)" : plan.status === "completed" ? "rgba(34,197,94,0.12)" : "rgba(220,38,38,0.12)", color: "var(--text-primary)", padding: "2px 10px", borderRadius: "20px", fontSize: "11px", fontWeight: "700" }}>{plan.status.toUpperCase()}</span>
                   </div>
                   <p style={{ color: "var(--text-muted)", fontSize: "12px", margin: "0 0 10px" }}>{plan.paidInstallments}/{plan.installments} installments paid</p>
                   <div style={{ display: "flex", flexDirection: "column", gap: "6px" }}>
                     {plan.payments.map((p, j) => (
-                      <div key={j} style={{ display: "flex", justifyContent: "space-between", alignItems: "center", padding: "8px 10px", background: "#111", borderRadius: "6px" }}>
+                      <div key={j} style={{ display: "flex", justifyContent: "space-between", alignItems: "center", padding: "8px 10px", background: "var(--bg-card)", borderRadius: "6px" }}>
                         <p style={{ color: "var(--text-muted)", fontSize: "12px", margin: 0 }}>Payment {j + 1} — {new Date(p.dueDate).toLocaleDateString("en-NG", { day: "numeric", month: "short", year: "numeric" })}</p>
                         <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
                           <p style={{ color: "var(--text-primary)", fontWeight: "700", fontSize: "12px", margin: 0 }}>₦{p.amount.toLocaleString()}</p>
-                          <span style={{ background: p.status === "paid" ? "#0a2a1a" : p.status === "overdue" ? "#2a0a0a" : "#1a1a1a", color: p.status === "paid" ? "#22c55e" : p.status === "overdue" ? "#dc2626" : "#888", padding: "2px 8px", borderRadius: "10px", fontSize: "10px", fontWeight: "700" }}>{p.status.toUpperCase()}</span>
+                          <span style={{ background: p.status === "paid" ? "rgba(34,197,94,0.12)" : p.status === "overdue" ? "rgba(220,38,38,0.12)" : "var(--bg-secondary)", color: "var(--text-primary)", padding: "2px 8px", borderRadius: "10px", fontSize: "10px", fontWeight: "700" }}>{p.status.toUpperCase()}</span>
                         </div>
                       </div>
                     ))}

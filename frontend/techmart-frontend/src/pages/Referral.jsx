@@ -36,10 +36,10 @@ export default function Referral() {
     <div style={{ background: "var(--bg-primary)", minHeight: "100vh", padding: "20px 20px 80px" }}>
       <div style={{ maxWidth: "600px", margin: "0 auto" }}>
         {/* Header */}
-        <div style={{ background: "linear-gradient(135deg, #1a0a00, #2a1000)", border: "1px solid #f97316", borderRadius: "20px", padding: "28px", textAlign: "center", marginBottom: "20px" }}>
+        <div style={{ background: "linear-gradient(135deg, rgba(249,115,22,0.12), rgba(220,38,38,0.08))", border: "1px solid #f97316", borderRadius: "20px", padding: "28px", textAlign: "center", marginBottom: "20px" }}>
           <p style={{ fontSize: "40px", margin: "0 0 12px" }}>🎁</p>
-          <h1 style={{ color: "#fff", fontWeight: "900", fontSize: "24px", margin: "0 0 8px" }}>Invite Friends, Earn ₦500</h1>
-          <p style={{ color: "rgba(255,255,255,0.65)", fontSize: "14px", margin: 0 }}>You earn ₦500 for every friend who signs up with your referral link. They also get ₦500 bonus!</p>
+          <h1 style={{ color: "var(--text-primary)", fontWeight: "900", fontSize: "24px", margin: "0 0 8px" }}>Invite Friends, Earn ₦500</h1>
+          <p style={{ color: "var(--text-secondary)", fontSize: "14px", margin: 0 }}>You earn ₦500 for every friend who signs up with your referral link. They also get ₦500 bonus!</p>
         </div>
 
         {/* Stats */}
@@ -49,7 +49,7 @@ export default function Referral() {
             { label: "Total Earned", value: `₦${(stats?.totalEarned || 0).toLocaleString()}`, color: "#22c55e" },
             { label: "Wallet Credits", value: `₦${(stats?.referralCredits || 0).toLocaleString()}`, color: "#3b82f6" },
           ].map((s, i) => (
-            <div key={i} style={{ background: "var(--bg-card)", border: "1px solid #2a2a2a", borderRadius: "12px", padding: "16px", textAlign: "center" }}>
+            <div key={i} style={{ background: "var(--bg-card)", border: "1px solid var(--border-color)", borderRadius: "12px", padding: "16px", textAlign: "center" }}>
               <p style={{ color: s.color, fontWeight: "900", fontSize: "20px", margin: "0 0 4px" }}>{s.value}</p>
               <p style={{ color: "var(--text-muted)", fontSize: "11px", margin: 0 }}>{s.label}</p>
             </div>
@@ -57,20 +57,20 @@ export default function Referral() {
         </div>
 
         {/* Referral Link */}
-        <div style={{ background: "var(--bg-card)", border: "1px solid #2a2a2a", borderRadius: "14px", padding: "20px", marginBottom: "16px" }}>
+        <div style={{ background: "var(--bg-card)", border: "1px solid var(--border-color)", borderRadius: "14px", padding: "20px", marginBottom: "16px" }}>
           <p style={{ color: "var(--text-primary)", fontWeight: "700", fontSize: "14px", margin: "0 0 12px" }}>Your Referral Link</p>
-          <div style={{ background: "#111", border: "1px solid #333", borderRadius: "10px", padding: "12px 14px", marginBottom: "12px", display: "flex", alignItems: "center", justifyContent: "space-between", gap: "8px" }}>
+          <div style={{ background: "var(--bg-secondary)", border: "1px solid var(--border-color)", borderRadius: "10px", padding: "12px 14px", marginBottom: "12px", display: "flex", alignItems: "center", justifyContent: "space-between", gap: "8px" }}>
             <p style={{ color: "#f97316", fontSize: "12px", margin: 0, wordBreak: "break-all", flex: 1 }}>{stats?.referralLink}</p>
-            <button onClick={copyLink} style={{ padding: "6px 14px", background: copied ? "#22c55e" : "#333", border: "none", color: "#fff", borderRadius: "6px", cursor: "pointer", fontWeight: "700", fontSize: "12px", flexShrink: 0 }}>
+            <button onClick={copyLink} style={{ padding: "6px 14px", background: copied ? "#22c55e" : "var(--bg-secondary)", border: "none", color: copied ? "#fff" : "var(--text-secondary)", borderRadius: "6px", cursor: "pointer", fontWeight: "700", fontSize: "12px", flexShrink: 0 }}>
               {copied ? "✅ Copied!" : "Copy"}
             </button>
           </div>
-          <div style={{ background: "#111", border: "1px solid #333", borderRadius: "10px", padding: "12px 14px", marginBottom: "12px", display: "flex", alignItems: "center", justifyContent: "space-between" }}>
+          <div style={{ background: "var(--bg-secondary)", border: "1px solid var(--border-color)", borderRadius: "10px", padding: "12px 14px", marginBottom: "12px", display: "flex", alignItems: "center", justifyContent: "space-between" }}>
             <div>
               <p style={{ color: "var(--text-muted)", fontSize: "11px", margin: "0 0 2px" }}>Your Referral Code</p>
-              <p style={{ color: "#fff", fontWeight: "900", fontSize: "18px", letterSpacing: "3px", margin: 0 }}>{stats?.referralCode}</p>
+              <p style={{ color: "var(--text-primary)", fontWeight: "900", fontSize: "18px", letterSpacing: "3px", margin: 0 }}>{stats?.referralCode}</p>
             </div>
-            <button onClick={() => { navigator.clipboard?.writeText(stats.referralCode); setCopied(true); setTimeout(() => setCopied(false), 2000); }} style={{ padding: "6px 14px", background: "#333", border: "none", color: "#fff", borderRadius: "6px", cursor: "pointer", fontWeight: "700", fontSize: "12px" }}>Copy Code</button>
+            <button onClick={() => { navigator.clipboard?.writeText(stats.referralCode); setCopied(true); setTimeout(() => setCopied(false), 2000); }} style={{ padding: "6px 14px", background: copied ? "#22c55e" : "var(--bg-secondary)", border: "1px solid var(--border-color)", color: copied ? "#fff" : "var(--text-secondary)", borderRadius: "6px", cursor: "pointer", fontWeight: "700", fontSize: "12px" }}>Copy Code</button>
           </div>
           <div style={{ display: "flex", gap: "10px" }}>
             <button onClick={shareWhatsApp} style={{ flex: 1, padding: "12px", background: "#25d366", color: "#fff", border: "none", borderRadius: "10px", cursor: "pointer", fontWeight: "700", fontSize: "14px" }}>💬 Share on WhatsApp</button>
@@ -79,7 +79,7 @@ export default function Referral() {
         </div>
 
         {/* How it works */}
-        <div style={{ background: "var(--bg-card)", border: "1px solid #2a2a2a", borderRadius: "14px", padding: "20px", marginBottom: "16px" }}>
+        <div style={{ background: "var(--bg-card)", border: "1px solid var(--border-color)", borderRadius: "14px", padding: "20px", marginBottom: "16px" }}>
           <p style={{ color: "var(--text-primary)", fontWeight: "700", fontSize: "14px", margin: "0 0 14px" }}>How It Works</p>
           {[
             { step: "1", text: "Share your referral link or code with friends" },
@@ -96,7 +96,7 @@ export default function Referral() {
 
         {/* Referred Users */}
         {stats?.referredUsers?.length > 0 && (
-          <div style={{ background: "var(--bg-card)", border: "1px solid #2a2a2a", borderRadius: "14px", padding: "20px" }}>
+          <div style={{ background: "var(--bg-card)", border: "1px solid var(--border-color)", borderRadius: "14px", padding: "20px" }}>
             <p style={{ color: "var(--text-primary)", fontWeight: "700", fontSize: "14px", margin: "0 0 12px" }}>Friends You've Invited ({stats.referredUsers.length})</p>
             {stats.referredUsers.map((u, i) => (
               <div key={i} style={{ display: "flex", justifyContent: "space-between", alignItems: "center", padding: "8px 0", borderBottom: "1px solid #1a1a1a" }}>

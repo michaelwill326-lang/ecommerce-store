@@ -25,7 +25,7 @@ export default function Footer() {
         </div>
         <div style={{ display: "flex", justifyContent: "center", gap: "12px", marginBottom: "20px" }}>
           {[{label:"Twitter/X",href:"https://twitter.com",icon:"🐦"},{label:"Instagram",href:"https://instagram.com",icon:"📸"},{label:"Facebook",href:"https://facebook.com",icon:"👥"},{label:"WhatsApp",href:"https://wa.me/2349032657217",icon:"💬"}].map(s => (
-            <a key={s.label} href={s.href} target="_blank" rel="noopener noreferrer" style={{ width:"36px",height:"36px",background:"#1a1a1a",border:"1px solid #2a2a2a",borderRadius:"50%",display:"flex",alignItems:"center",justifyContent:"center",fontSize:"16px",textDecoration:"none" }} title={s.label}>{s.icon}</a>
+            <a key={s.label} href={s.href} target="_blank" rel="noopener noreferrer" style={{ width:"36px",height:"36px",background:"var(--bg-card)",border:"1px solid var(--border-color)",borderRadius:"50%",display:"flex",alignItems:"center",justifyContent:"center",fontSize:"16px",textDecoration:"none" }} title={s.label}>{s.icon}</a>
           ))}
         </div>
         <p style={{ color: "var(--text-muted)", fontSize: "12px", textAlign: "center", margin: 0 }}>© {currentYear} TechMart. All rights reserved. · Nigeria's Leading Tech Marketplace</p>

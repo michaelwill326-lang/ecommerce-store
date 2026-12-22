@@ -91,10 +91,10 @@ export default function SellerLogin() {
           <h1 style={{ color: "#f97316", fontSize: "28px", fontWeight: "900", margin: 0 }}>TechMart</h1>
           <p style={{ color: "var(--text-muted)", fontSize: "14px", marginTop: "4px" }}>Seller Portal</p>
         </div>
-        <div style={{ background: "var(--bg-card)", border: "1px solid #2a2a2a", borderRadius: "16px", padding: "32px" }}>
+        <div style={{ background: "var(--bg-card)", border: "1px solid var(--border-color)", borderRadius: "16px", padding: "32px" }}>
           <h2 style={{ color: "var(--text-primary)", fontSize: "22px", fontWeight: "800", marginBottom: "24px" }}>Seller Login</h2>
-          {error && <div style={{ background: "#2a1010", border: "1px solid #dc2626", color: "#f87171", padding: "12px 16px", borderRadius: "10px", fontSize: "14px", marginBottom: "16px" }}>{error}</div>}
-          {success && <div style={{ background: "#052e16", border: "1px solid #16a34a", color: "#86efac", padding: "12px 16px", borderRadius: "10px", fontSize: "14px", marginBottom: "16px" }}>{success}</div>}
+          {error && <div style={{ background: "rgba(220,38,38,0.08)", border: "1px solid #dc2626", color: "#b91c1c", padding: "12px 16px", borderRadius: "10px", fontSize: "14px", marginBottom: "16px" }}>{error}</div>}
+          {success && <div style={{ background: "rgba(34,197,94,0.08)", border: "1px solid #16a34a", color: "#15803d", padding: "12px 16px", borderRadius: "10px", fontSize: "14px", marginBottom: "16px" }}>{success}</div>}
           {view === "forgot" ? (
             <>
               <input
@@ -120,7 +120,7 @@ export default function SellerLogin() {
               </p>
 
               <p style={{textAlign:"center"}}>
-                <span onClick={() => setView("login")} style={{color:"#999", cursor:"pointer"}}>
+                <span onClick={() => setView("login")} style={{color:"var(--text-secondary)", cursor:"pointer"}}>
                   Back to Login
                 </span>
               </p>
@@ -179,7 +179,7 @@ export default function SellerLogin() {
               </button>
 
               <p style={{textAlign:"center", marginTop:"18px"}}>
-                <span onClick={() => setView("login")} style={{color:"#999", cursor:"pointer"}}>
+                <span onClick={() => setView("login")} style={{color:"var(--text-secondary)", cursor:"pointer"}}>
                   Back to Login
                 </span>
               </p>

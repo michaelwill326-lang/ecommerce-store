@@ -98,7 +98,7 @@ export default function AISearch() {
 
   const hasActiveFilters = activeCategory || activeBrand || activeCondition || priceMin || priceMax || sortBy !== "relevance";
 
-  const inp = { padding: "10px 14px", background: "#1a1a1a", border: "1px solid #2a2a2a", borderRadius: "8px", color: "#fff", fontSize: "13px", outline: "none", width: "100%", boxSizing: "border-box" };
+  const inp = { padding: "10px 14px", background: "var(--bg-input)", border: "1px solid var(--border-color)", borderRadius: "8px", color: "var(--text-primary)", fontSize: "13px", outline: "none", width: "100%", boxSizing: "border-box" };
 
   return (
     <div style={{ background: "var(--bg-primary)", minHeight: "100vh", padding: "20px 16px 80px", fontFamily: "system-ui, sans-serif" }}>
@@ -153,9 +153,9 @@ export default function AISearch() {
 
             {/* Sidebar Filters */}
             {results.length > 0 && facets && (
-              <div style={{ width: "220px", flexShrink: 0, background: "var(--bg-card)", border: "1px solid #2a2a2a", borderRadius: "12px", padding: "16px", position: "sticky", top: "80px" }}>
+              <div style={{ width: "220px", flexShrink: 0, background: "var(--bg-card)", border: "1px solid var(--border-color)", borderRadius: "12px", padding: "16px", position: "sticky", top: "80px" }}>
                 <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "16px" }}>
-                  <span style={{ color: "#fff", fontWeight: "700", fontSize: "14px" }}>🔧 Filters</span>
+                  <span style={{ color: "var(--text-primary)", fontWeight: "700", fontSize: "14px" }}>🔧 Filters</span>
                   {hasActiveFilters && <button onClick={clearFilters} style={{ background: "none", border: "none", color: "var(--cta-color)", fontSize: "12px", cursor: "pointer", fontWeight: "600" }}>Clear all</button>}
                 </div>
 
@@ -233,7 +233,7 @@ export default function AISearch() {
                   </div>
                   <div style={{ display: "flex", gap: "6px" }}>
                     {["grid", "list"].map(v => (
-                      <button key={v} onClick={() => setViewMode(v)} style={{ padding: "6px 12px", background: viewMode === v ? "var(--cta-color)" : "#1a1a1a", border: "none", borderRadius: "8px", color: viewMode === v ? "#fff" : "var(--text-muted)", cursor: "pointer", fontSize: "13px", fontWeight: "600" }}>
+                      <button key={v} onClick={() => setViewMode(v)} style={{ padding: "6px 12px", background: viewMode === v ? "var(--cta-color)" : "var(--bg-secondary)", border: "none", borderRadius: "8px", color: viewMode === v ? "#fff" : "var(--text-muted)", cursor: "pointer", fontSize: "13px", fontWeight: "600" }}>
                         {v === "grid" ? "⊞ Grid" : "☰ List"}
                       </button>
                     ))}
@@ -244,10 +244,10 @@ export default function AISearch() {
               {/* Active Filter Tags */}
               {hasActiveFilters && (
                 <div style={{ display: "flex", flexWrap: "wrap", gap: "6px", marginBottom: "12px" }}>
-                  {activeCategory && <span style={{ padding: "4px 10px", background: "#1a1a1a", border: "1px solid var(--cta-color)", borderRadius: "999px", color: "var(--cta-color)", fontSize: "12px" }}>📁 {activeCategory} ✕</span>}
-                  {activeBrand && <span style={{ padding: "4px 10px", background: "#1a1a1a", border: "1px solid var(--cta-color)", borderRadius: "999px", color: "var(--cta-color)", fontSize: "12px" }}>🏷 {activeBrand} ✕</span>}
-                  {activeCondition && <span style={{ padding: "4px 10px", background: "#1a1a1a", border: "1px solid var(--cta-color)", borderRadius: "999px", color: "var(--cta-color)", fontSize: "12px" }}>✨ {activeCondition} ✕</span>}
-                  {(priceMin || priceMax) && <span style={{ padding: "4px 10px", background: "#1a1a1a", border: "1px solid var(--cta-color)", borderRadius: "999px", color: "var(--cta-color)", fontSize: "12px" }}>💰 ₦{priceMin||"0"} – ₦{priceMax||"∞"} ✕</span>}
+                  {activeCategory && <span style={{ padding: "4px 10px", background: "var(--bg-secondary)", border: "1px solid var(--cta-color)", borderRadius: "999px", color: "var(--cta-color)", fontSize: "12px" }}>📁 {activeCategory} ✕</span>}
+                  {activeBrand && <span style={{ padding: "4px 10px", background: "var(--bg-secondary)", border: "1px solid var(--cta-color)", borderRadius: "999px", color: "var(--cta-color)", fontSize: "12px" }}>🏷 {activeBrand} ✕</span>}
+                  {activeCondition && <span style={{ padding: "4px 10px", background: "var(--bg-secondary)", border: "1px solid var(--cta-color)", borderRadius: "999px", color: "var(--cta-color)", fontSize: "12px" }}>✨ {activeCondition} ✕</span>}
+                  {(priceMin || priceMax) && <span style={{ padding: "4px 10px", background: "var(--bg-secondary)", border: "1px solid var(--cta-color)", borderRadius: "999px", color: "var(--cta-color)", fontSize: "12px" }}>💰 ₦{priceMin||"0"} – ₦{priceMax||"∞"} ✕</span>}
                 </div>
               )}
 
@@ -317,7 +317,7 @@ export default function AISearch() {
                         <p style={{ color: "var(--text-muted)", fontSize: "13px", margin: "0 0 8px", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{p.description}</p>
                         <div style={{ display: "flex", alignItems: "center", gap: "12px", flexWrap: "wrap" }}>
                           <p style={{ color: "var(--cta-color)", fontWeight: "800", fontSize: "18px", margin: 0 }}>₦{p.price?.toLocaleString()}</p>
-                          {p.condition && <span style={{ padding: "2px 8px", background: "#1a1a1a", border: "1px solid #333", borderRadius: "6px", color: "var(--text-muted)", fontSize: "12px" }}>{p.condition}</span>}
+                          {p.condition && <span style={{ padding: "2px 8px", background: "var(--bg-secondary)", border: "1px solid var(--border-color)", borderRadius: "6px", color: "var(--text-muted)", fontSize: "12px" }}>{p.condition}</span>}
                           {p.stock <= 5 && <span style={{ color: "#ef4444", fontSize: "12px" }}>Only {p.stock} left</span>}
                         </div>
                       </div>

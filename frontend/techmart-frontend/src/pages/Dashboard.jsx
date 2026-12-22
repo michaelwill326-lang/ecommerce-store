@@ -14,15 +14,15 @@ const CATEGORIES = ["All", "Phones", "Laptops", "Accessories", "Audio", "Gaming"
 
 const styles = {
   page: { background: "var(--bg-primary)", minHeight: "100vh", color: "var(--text-primary)" },
-  hero: { background: "linear-gradient(135deg, #111 0%, #1a0a00 50%, #111 100%)", borderBottom: "1px solid var(--border-light)", padding: "80px 32px", textAlign: "center" },
+  hero: { background: "linear-gradient(135deg, var(--bg-secondary), var(--bg-card), var(--bg-secondary))", borderBottom: "1px solid var(--border-light)", padding: "80px 32px", textAlign: "center" },
   heroContent: { maxWidth: "700px", margin: "0 auto" },
   heroTag: { color: "#f97316", fontSize: "14px", fontWeight: "700", letterSpacing: "2px", textTransform: "uppercase", marginBottom: "16px" },
   heroTitle: { color: "var(--text-primary)", fontSize: "52px", fontWeight: "900", lineHeight: "1.2", marginBottom: "16px" },
   heroOrange: { color: "#f97316" },
   heroSubtitle: { color: "var(--text-muted)", fontSize: "18px", marginBottom: "32px", lineHeight: "1.6" },
   heroButtons: { display: "flex", gap: "16px", justifyContent: "center", flexWrap: "wrap" },
-  heroBtn: { padding: "16px 32px", background: "linear-gradient(135deg, #f97316, #dc2626)", color: "var(--text-primary)", border: "none", borderRadius: "12px", fontSize: "16px", fontWeight: "700", cursor: "pointer" },
-  heroOutlineBtn: { padding: "16px 32px", background: "transparent", color: "var(--text-primary)", border: "1px solid #444", borderRadius: "12px", fontSize: "16px", fontWeight: "600", cursor: "pointer" },
+  heroBtn: { padding: "16px 32px", background: "linear-gradient(135deg, #f97316, #dc2626)", color: "#ffffff", border: "none", borderRadius: "12px", fontSize: "16px", fontWeight: "700", cursor: "pointer" },
+  heroOutlineBtn: { padding: "16px 32px", background: "transparent", color: "var(--text-primary)", border: "1px solid var(--border-color)", borderRadius: "12px", fontSize: "16px", fontWeight: "600", cursor: "pointer" },
   statsBar: { display: "flex", justifyContent: "center", gap: "48px", padding: "24px 32px", background: "var(--bg-secondary)", borderBottom: "1px solid var(--border-light)", flexWrap: "wrap" },
   statItem: { textAlign: "center" },
   statValue: { color: "#f97316", fontSize: "24px", fontWeight: "800", margin: 0 },
@@ -38,11 +38,11 @@ const styles = {
   categoryRow: { display: "flex", gap: "10px", flexWrap: "wrap", marginBottom: "24px" },
   catBtn: { padding: "8px 18px", borderRadius: "999px", fontSize: "13px", fontWeight: "600", cursor: "pointer", transition: "all 0.2s" },
   grid: { display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(220px, 1fr))", gap: "20px" },
-  card: { background: "var(--bg-card)", border: "1px solid #2a2a2a", borderRadius: "16px", overflow: "hidden", textDecoration: "none", color: "var(--text-primary)", display: "block", transition: "transform 0.2s, border-color 0.2s" },
+  card: { background: "var(--bg-card)", border: "1px solid var(--border-color)", borderRadius: "16px", overflow: "hidden", textDecoration: "none", color: "var(--text-primary)", display: "block", transition: "transform 0.2s, border-color 0.2s" },
   cardImgWrap: { position: "relative" },
   cardImg: { width: "100%", height: "180px", objectFit: "cover", background: "var(--bg-input)", display: "block" },
-  outOfStock: { position: "absolute", top: "10px", left: "10px", background: "#dc2626", color: "var(--text-primary)", padding: "4px 10px", borderRadius: "999px", fontSize: "11px", fontWeight: "700" },
-  trendingBadge: { position: "absolute", top: "10px", right: "10px", background: "#f97316", color: "var(--text-primary)", padding: "4px 10px", borderRadius: "999px", fontSize: "11px", fontWeight: "700" },
+  outOfStock: { position: "absolute", top: "10px", left: "10px", background: "#dc2626", color: "#ffffff", padding: "4px 10px", borderRadius: "999px", fontSize: "11px", fontWeight: "700" },
+  trendingBadge: { position: "absolute", top: "10px", right: "10px", background: "#f97316", color: "#ffffff", padding: "4px 10px", borderRadius: "999px", fontSize: "11px", fontWeight: "700" },
   cardBody: { padding: "14px" },
   cardCategory: { color: "#f97316", fontSize: "11px", fontWeight: "700", textTransform: "uppercase", letterSpacing: "1px", marginBottom: "6px" },
   cardName: { fontSize: "14px", fontWeight: "600", marginBottom: "6px", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" },
@@ -53,8 +53,8 @@ const styles = {
   cardPrice: { color: "#f97316", fontWeight: "800", fontSize: "16px" },
   addBtn: { width: "36px", height: "36px", borderRadius: "10px", border: "none", color: "var(--text-primary)", fontSize: "16px", display: "flex", alignItems: "center", justifyContent: "center", transition: "background 0.3s" },
   centered: { display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", padding: "60px 0", gap: "16px" },
-  spinner: { width: "40px", height: "40px", border: "4px solid #333", borderTop: "4px solid #f97316", borderRadius: "50%", animation: "spin 0.8s linear infinite" },
-  retryBtn: { padding: "10px 24px", background: "#f97316", color: "var(--text-primary)", border: "none", borderRadius: "8px", cursor: "pointer", fontWeight: "600" },
+  spinner: { width: "40px", height: "40px", border: "4px solid var(--border-color)", borderTop: "4px solid #f97316", borderRadius: "50%", animation: "spin 0.8s linear infinite" },
+  retryBtn: { padding: "10px 24px", background: "#f97316", color: "#ffffff", border: "none", borderRadius: "8px", cursor: "pointer", fontWeight: "600" },
   footer: { background: "var(--bg-secondary)", borderTop: "1px solid var(--border-light)", padding: "40px 32px 24px", marginTop: "40px" },
   footerTop: { display: "flex", justifyContent: "space-between", alignItems: "flex-start", flexWrap: "wrap", gap: "24px", marginBottom: "32px" },
   footerBrand: { color: "#f97316", fontSize: "22px", fontWeight: "800", marginBottom: "4px" },
@@ -62,7 +62,7 @@ const styles = {
   footerLinks: { display: "flex", gap: "24px", flexWrap: "wrap", alignItems: "center" },
   footerLink: { color: "var(--text-muted)", textDecoration: "none", fontSize: "14px", fontWeight: "500" },
   footerBottom: { borderTop: "1px solid var(--border-light)", paddingTop: "20px", display: "flex", justifyContent: "space-between", flexWrap: "wrap", gap: "8px" },
-  footerCopy: { color: "#555", fontSize: "13px" },
+  footerCopy: { color: "var(--text-muted)", fontSize: "13px" },
 };
 
 export default function Dashboard() {
@@ -233,18 +233,18 @@ export default function Dashboard() {
         {/* 🔥 TRENDING */}
         {/* 💳 TECHMART PAY WIDGET */}
     <div style={{ margin:"24px auto", padding:"0 16px", maxWidth:"1200px" }}>
-      <div style={{ position:"relative", overflow:"hidden", borderRadius:"20px", background:"linear-gradient(135deg,#0d1117 0%,#161b27 50%,#1a1f35 100%)", border:"1px solid rgba(99,102,241,0.3)", boxShadow:"0 12px 40px rgba(0,0,0,0.4)" }}>
+      <div style={{ position:"relative", overflow:"hidden", borderRadius:"20px", background:"var(--bg-card)", border:"1px solid rgba(99,102,241,0.3)", boxShadow:"0 12px 40px rgba(0,0,0,0.4)" }}>
         <div style={{ position:"absolute", width:"280px", height:"280px", borderRadius:"50%", background:"rgba(99,102,241,0.08)", filter:"blur(40px)", top:"-80px", right:"-60px", pointerEvents:"none" }} />
         <div style={{ position:"relative", zIndex:1, padding:"28px", display:"flex", alignItems:"center", justifyContent:"space-between", gap:"24px", flexWrap:"wrap" }}>
           <div style={{ flex:"1 1 320px" }}>
-            <div style={{ display:"inline-flex", alignItems:"center", gap:"7px", padding:"5px 12px", borderRadius:"999px", background:"rgba(99,102,241,0.15)", border:"1px solid rgba(99,102,241,0.3)", color:"#818cf8", fontSize:"11px", fontWeight:"800", letterSpacing:"0.5px", marginBottom:"14px" }}>
+            <div style={{ display:"inline-flex", alignItems:"center", gap:"7px", padding:"5px 12px", borderRadius:"999px", background:"rgba(99,102,241,0.15)", border:"1px solid rgba(99,102,241,0.3)", color:"#4338ca", fontSize:"11px", fontWeight:"800", letterSpacing:"0.5px", marginBottom:"14px" }}>
               💳 TECHMART PAY
             </div>
-            <h2 style={{ margin:"0 0 8px", color:"#fff", fontSize:"clamp(20px,3.5vw,28px)", fontWeight:"900", lineHeight:1.2 }}>Your Money. Your Wallet. Your TechMart.</h2>
-            <p style={{ margin:"0 0 20px", color:"rgba(255,255,255,0.6)", fontSize:"13px", lineHeight:1.6 }}>Send money, pay bills, buy airtime, save with Vault — all in one place.</p>
+            <h2 style={{ margin:"0 0 8px", color:"var(--text-primary)", fontSize:"clamp(20px,3.5vw,28px)", fontWeight:"900", lineHeight:1.2 }}>Your Money. Your Wallet. Your TechMart.</h2>
+            <p style={{ margin:"0 0 20px", color:"var(--text-secondary)", fontSize:"13px", lineHeight:1.6 }}>Send money, pay bills, buy airtime, save with Vault — all in one place.</p>
             <div style={{ display:"flex", gap:"8px", flexWrap:"wrap" }}>
               {[{icon:"💸",label:"Send",tab:"Send Money"},{icon:"➕",label:"Add Money",tab:"Add Money"},{icon:"📱",label:"Airtime",tab:"Airtime & Data"},{icon:"🔒",label:"Vault",tab:"Vault"}].map(({icon,label,tab})=>(
-                <Link key={label} to={`/pay?tab=${encodeURIComponent(tab)}`} style={{ display:"inline-flex",alignItems:"center",gap:"5px",padding:"8px 14px",borderRadius:"10px",background:"rgba(99,102,241,0.12)",border:"1px solid rgba(99,102,241,0.25)",color:"#c7d2fe",fontSize:"12px",fontWeight:"700",textDecoration:"none" }}>
+                <Link key={label} to={`/pay?tab=${encodeURIComponent(tab)}`} style={{ display:"inline-flex",alignItems:"center",gap:"5px",padding:"8px 14px",borderRadius:"10px",background:"rgba(99,102,241,0.12)",border:"1px solid rgba(99,102,241,0.25)",color:"var(--text-secondary)",fontSize:"12px",fontWeight:"700",textDecoration:"none" }}>
                   {icon} {label}
                 </Link>
               ))}
@@ -360,9 +360,9 @@ export default function Dashboard() {
                   ...styles.catBtn,
                   background: category === cat
                     ? "linear-gradient(135deg, #f97316, #dc2626)"
-                    : "#1a1a1a",
-                  color: category === cat ? "#fff" : "#888",
-                  border: category === cat ? "none" : "1px solid #333",
+                    : "var(--bg-secondary)",
+                  color: category === cat ? "#fff" : "var(--text-secondary)",
+                  border: category === cat ? "none" : "1px solid var(--border-color)",
                 }}
               >
                 {cat}
@@ -372,20 +372,20 @@ export default function Dashboard() {
 
           {/* ADVANCED FILTERS */}
           <div style={{ marginBottom: "12px" }}>
-            <button onClick={() => setShowFilters(!showFilters)} style={{ padding: "8px 16px", background: showFilters ? "linear-gradient(135deg, #f97316, #dc2626)" : "#1a1a1a", border: `1px solid ${showFilters ? "transparent" : "#333"}`, color: showFilters ? "#fff" : "#888", borderRadius: "8px", cursor: "pointer", fontWeight: "600", fontSize: "13px", display: "flex", alignItems: "center", gap: "6px" }}>
+            <button onClick={() => setShowFilters(!showFilters)} style={{ padding: "8px 16px", background: showFilters ? "linear-gradient(135deg, #f97316, #dc2626)" : "var(--bg-secondary)", border: `1px solid ${showFilters ? "transparent" : "var(--border-color)"}`, color: showFilters ? "#fff" : "var(--text-secondary)", borderRadius: "8px", cursor: "pointer", fontWeight: "600", fontSize: "13px", display: "flex", alignItems: "center", gap: "6px" }}>
               🎛️ Filters {(minPrice || maxPrice || condition !== "All" || minRating > 0) ? "•" : ""}
             </button>
             {showFilters && (
-              <div style={{ background: "var(--bg-card)", border: "1px solid #2a2a2a", borderRadius: "12px", padding: "16px", marginTop: "10px" }}>
+              <div style={{ background: "var(--bg-card)", border: "1px solid var(--border-color)", borderRadius: "12px", padding: "16px", marginTop: "10px" }}>
                 <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "10px", marginBottom: "12px" }}>
-                  <input type="number" placeholder="Min price (₦)" value={minPrice} onChange={e => setMinPrice(e.target.value)} style={{ padding: "10px 12px", background: "#111", border: "1px solid #333", borderRadius: "8px", color: "var(--text-primary)", fontSize: "13px" }} />
-                  <input type="number" placeholder="Max price (₦)" value={maxPrice} onChange={e => setMaxPrice(e.target.value)} style={{ padding: "10px 12px", background: "#111", border: "1px solid #333", borderRadius: "8px", color: "var(--text-primary)", fontSize: "13px" }} />
+                  <input type="number" placeholder="Min price (₦)" value={minPrice} onChange={e => setMinPrice(e.target.value)} style={{ padding: "10px 12px", background: "var(--bg-input)", border: "1px solid var(--border-color)", borderRadius: "8px", color: "var(--text-primary)", fontSize: "13px" }} />
+                  <input type="number" placeholder="Max price (₦)" value={maxPrice} onChange={e => setMaxPrice(e.target.value)} style={{ padding: "10px 12px", background: "var(--bg-input)", border: "1px solid var(--border-color)", borderRadius: "8px", color: "var(--text-primary)", fontSize: "13px" }} />
                 </div>
                 <div style={{ marginBottom: "12px" }}>
                   <p style={{ color: "var(--text-muted)", fontSize: "12px", margin: "0 0 6px" }}>Condition</p>
                   <div style={{ display: "flex", gap: "6px", flexWrap: "wrap" }}>
                     {["All", "New", "Used", "Refurbished"].map(c => (
-                      <button key={c} onClick={() => setCondition(c)} style={{ padding: "6px 14px", borderRadius: "20px", border: `1px solid ${condition === c ? "#f97316" : "#333"}`, background: condition === c ? "#1a0a00" : "#111", color: condition === c ? "#f97316" : "#888", cursor: "pointer", fontSize: "12px", fontWeight: "600" }}>{c}</button>
+                      <button key={c} onClick={() => setCondition(c)} style={{ padding: "6px 14px", borderRadius: "20px", border: `1px solid ${condition === c ? "#f97316" : "var(--border-color)"}`, background: condition === c ? "rgba(249,115,22,0.10)" : "var(--bg-secondary)", color: condition === c ? "#f97316" : "var(--text-secondary)", cursor: "pointer", fontSize: "12px", fontWeight: "600" }}>{c}</button>
                     ))}
                   </div>
                 </div>
@@ -393,13 +393,13 @@ export default function Dashboard() {
                   <p style={{ color: "var(--text-muted)", fontSize: "12px", margin: "0 0 6px" }}>Min Rating</p>
                   <div style={{ display: "flex", gap: "6px" }}>
                     {[0, 1, 2, 3, 4].map(r => (
-                      <button key={r} onClick={() => setMinRating(r)} style={{ padding: "6px 12px", borderRadius: "20px", border: `1px solid ${minRating === r ? "#f59e0b" : "#333"}`, background: minRating === r ? "#1a1500" : "#111", color: minRating === r ? "#f59e0b" : "#888", cursor: "pointer", fontSize: "12px" }}>
+                      <button key={r} onClick={() => setMinRating(r)} style={{ padding: "6px 12px", borderRadius: "20px", border: `1px solid ${minRating === r ? "#f59e0b" : "var(--border-color)"}`, background: minRating === r ? "rgba(245,158,11,0.12)" : "var(--bg-secondary)", color: minRating === r ? "#b45309" : "var(--text-secondary)", cursor: "pointer", fontSize: "12px" }}>
                         {r === 0 ? "Any" : "⭐".repeat(r) + "+"}
                       </button>
                     ))}
                   </div>
                 </div>
-                <button onClick={() => { setMinPrice(""); setMaxPrice(""); setCondition("All"); setMinRating(0); }} style={{ padding: "8px 16px", background: "#333", border: "none", color: "#888", borderRadius: "8px", cursor: "pointer", fontSize: "12px" }}>Clear Filters</button>
+                <button onClick={() => { setMinPrice(""); setMaxPrice(""); setCondition("All"); setMinRating(0); }} style={{ padding: "8px 16px", background: "var(--bg-secondary)", border: "1px solid var(--border-color)", color: "var(--text-secondary)", borderRadius: "8px", cursor: "pointer", fontSize: "12px" }}>Clear Filters</button>
               </div>
             )}
           </div>
