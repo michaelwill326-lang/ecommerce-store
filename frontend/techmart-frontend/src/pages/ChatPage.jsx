@@ -59,13 +59,26 @@ export default function ChatPage() {
   };
 
   return (
-    <div style={{
-      display: "flex",
-      flexDirection: "column",
-      height: "100dvh",
-      background: "var(--bg-secondary)",
-      overflow: "hidden",
-    }}>
+    <>
+      <style>{`
+        .techmart-chat-page {
+          height: 100dvh;
+          min-height: 0;
+        }
+
+        @media (max-width: 768px) {
+          .techmart-chat-page {
+            height: calc(100dvh - 64px);
+          }
+        }
+      `}</style>
+
+      <div className="techmart-chat-page" style={{
+        display: "flex",
+        flexDirection: "column",
+        background: "var(--bg-primary)",
+        overflow: "hidden",
+      }}>
       {/* HEADER */}
       <div style={{
         display: "flex",
@@ -73,7 +86,7 @@ export default function ChatPage() {
         alignItems: "center",
         padding: "16px",
         background: "linear-gradient(135deg, #f97316, #dc2626)",
-        color: "var(--text-primary)",
+        color: "#fff",
         flexShrink: 0,
       }}>
         <div style={{ display: "flex", alignItems: "center", gap: "10px" }}>
@@ -88,7 +101,7 @@ export default function ChatPage() {
           style={{
             background: "rgba(255,255,255,0.2)",
             border: "none",
-            color: "var(--text-primary)",
+            color: "#fff",
             fontSize: "14px",
             fontWeight: "700",
             cursor: "pointer",
@@ -101,6 +114,7 @@ export default function ChatPage() {
       {/* MESSAGES */}
       <div style={{
         flex: 1,
+        minHeight: 0,
         overflowY: "auto",
         padding: "16px",
         display: "flex",
@@ -114,7 +128,7 @@ export default function ChatPage() {
             style={msg.sender === "user" ? {
               alignSelf: "flex-end",
               background: "linear-gradient(135deg, #f97316, #dc2626)",
-              color: "var(--text-primary)",
+              color: "#fff",
               padding: "10px 14px",
               borderRadius: "16px 16px 4px 16px",
               fontSize: "15px",
@@ -125,6 +139,7 @@ export default function ChatPage() {
               alignSelf: "flex-start",
               background: "var(--bg-card)",
               color: "var(--text-primary)",
+              border: "1px solid var(--border-color)",
               padding: "10px 14px",
               borderRadius: "16px 16px 16px 4px",
               fontSize: "15px",
@@ -192,7 +207,7 @@ export default function ChatPage() {
             padding: "12px 20px",
             borderRadius: "999px",
             background: "linear-gradient(135deg, #f97316, #dc2626)",
-            color: "var(--text-primary)",
+            color: "#fff",
             border: "none",
             cursor: "pointer",
             fontWeight: "700",
@@ -201,6 +216,7 @@ export default function ChatPage() {
           }}
         >Send</button>
       </div>
-    </div>
+      </div>
+    </>
   );
 }
