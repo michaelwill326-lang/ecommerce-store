@@ -77,7 +77,7 @@ export default function Account() {
       {/* TABS */}
       <div style={{ display: "flex", gap: "8px", marginBottom: "24px", flexWrap: "wrap" }}>
         {TABS.map(t => (
-          <button key={t} onClick={() => setTab(t)} style={{ padding: "8px 20px", borderRadius: "8px", border: "none", cursor: "pointer", fontWeight: "600", fontSize: "14px", background: tab === t ? "var(--cta-color)" : "#1a1a1a", color: tab === t ? "#fff" : "#888" }}>{t}</button>
+          <button key={t} onClick={() => setTab(t)} style={{ padding: "8px 20px", borderRadius: "8px", border: "none", cursor: "pointer", fontWeight: "600", fontSize: "14px", background: tab === t ? "var(--cta-color)" : "var(--bg-secondary)", color: tab === t ? "#fff" : "var(--text-secondary)" }}>{t}</button>
         ))}
       </div>
 
@@ -143,9 +143,9 @@ export default function Account() {
           <div style={{
             padding: "24px",
             borderRadius: "20px",
-            background: "linear-gradient(135deg, #111827, #172554, #1e1b4b)",
-            border: "1px solid rgba(99,102,241,0.35)",
-            boxShadow: "0 15px 45px rgba(0,0,0,0.25)",
+            background: "var(--bg-card)",
+            border: "1px solid var(--border-color)",
+            boxShadow: "0 8px 24px var(--shadow)",
             marginBottom: "20px"
           }}>
             <div style={{
@@ -160,7 +160,7 @@ export default function Account() {
                   fontSize: "12px",
                   fontWeight: "800",
                   letterSpacing: "1.5px",
-                  color: "#818cf8",
+                  color: "var(--brand-purple, #6366f1)",
                   marginBottom: "8px"
                 }}>
                   🔗 TECHMART NETWORK
@@ -168,7 +168,7 @@ export default function Account() {
 
                 <h2 style={{
                   margin: "0 0 8px",
-                  color: "#fff",
+                  color: "var(--text-primary)",
                   fontSize: "26px",
                   fontWeight: "800"
                 }}>
@@ -177,7 +177,7 @@ export default function Account() {
 
                 <p style={{
                   margin: 0,
-                  color: "rgba(255,255,255,0.72)",
+                  color: "var(--text-secondary)",
                   lineHeight: 1.6,
                   fontSize: "14px",
                   maxWidth: "600px"
@@ -192,12 +192,12 @@ export default function Account() {
                   minWidth: "120px",
                   padding: "14px 18px",
                   borderRadius: "14px",
-                  background: "rgba(99,102,241,0.18)",
-                  border: "1px solid rgba(129,140,248,0.35)",
+                  background: "var(--bg-secondary)",
+                  border: "1px solid var(--border-color)",
                   textAlign: "center"
                 }}>
                   <div style={{
-                    color: "#a5b4fc",
+                    color: "var(--brand-purple, #6366f1)",
                     fontSize: "11px",
                     fontWeight: "800",
                     textTransform: "uppercase"
@@ -206,7 +206,7 @@ export default function Account() {
                   </div>
 
                   <div style={{
-                    color: "#fff",
+                    color: "var(--text-primary)",
                     fontSize: "22px",
                     fontWeight: "900",
                     marginTop: "4px"
@@ -234,7 +234,7 @@ export default function Account() {
               borderRadius: "12px",
               background: "rgba(239,68,68,0.08)",
               border: "1px solid rgba(239,68,68,0.25)",
-              color: "#fca5a5",
+              color: "#dc2626",
               marginBottom: "18px"
             }}>
               {networkError}
@@ -252,8 +252,8 @@ export default function Account() {
                 <div style={{
                   padding: "18px",
                   borderRadius: "14px",
-                  background: "var(--card-bg, #111)",
-                  border: "1px solid rgba(255,255,255,0.08)"
+                  background: "var(--bg-card)",
+                  border: "1px solid var(--border-color)"
                 }}>
                   <div style={{ color: "var(--text-muted)", fontSize: "12px" }}>
                     Network Score
@@ -271,8 +271,8 @@ export default function Account() {
                 <div style={{
                   padding: "18px",
                   borderRadius: "14px",
-                  background: "var(--card-bg, #111)",
-                  border: "1px solid rgba(255,255,255,0.08)"
+                  background: "var(--bg-card)",
+                  border: "1px solid var(--border-color)"
                 }}>
                   <div style={{ color: "var(--text-muted)", fontSize: "12px" }}>
                     Lifetime Spend
@@ -294,8 +294,8 @@ export default function Account() {
                 <div style={{
                   padding: "18px",
                   borderRadius: "14px",
-                  background: "var(--card-bg, #111)",
-                  border: "1px solid rgba(255,255,255,0.08)"
+                  background: "var(--bg-card)",
+                  border: "1px solid var(--border-color)"
                 }}>
                   <div style={{ color: "var(--text-muted)", fontSize: "12px" }}>
                     Referrals
@@ -336,8 +336,8 @@ export default function Account() {
                   <div style={{
                     padding: "20px",
                     borderRadius: "16px",
-                    background: "var(--card-bg, #111)",
-                    border: "1px solid rgba(255,255,255,0.08)",
+                    background: "var(--bg-card)",
+                    border: "1px solid var(--border-color)",
                     marginBottom: "18px"
                   }}>
                     <div style={{
@@ -354,7 +354,7 @@ export default function Account() {
                       </span>
 
                       <span style={{
-                        color: "#818cf8",
+                        color: "var(--brand-purple, #6366f1)",
                         fontWeight: "800",
                         fontSize: "13px"
                       }}>
@@ -367,7 +367,7 @@ export default function Account() {
                     <div style={{
                       height: "10px",
                       borderRadius: "999px",
-                      background: "rgba(255,255,255,0.08)",
+                      background: "var(--border-light)",
                       overflow: "hidden"
                     }}>
                       <div style={{
@@ -396,8 +396,8 @@ export default function Account() {
               <div style={{
                 padding: "20px",
                 borderRadius: "16px",
-                background: "var(--card-bg, #111)",
-                border: "1px solid rgba(255,255,255,0.08)",
+                background: "var(--bg-card)",
+                border: "1px solid var(--border-color)",
                 marginBottom: "18px"
               }}>
                 <h3 style={{
@@ -442,8 +442,8 @@ export default function Account() {
                     <div key={title} style={{
                       padding: "15px",
                       borderRadius: "12px",
-                      background: "rgba(255,255,255,0.035)",
-                      border: "1px solid rgba(255,255,255,0.06)"
+                      background: "var(--bg-secondary)",
+                      border: "1px solid var(--border-color)"
                     }}>
                       <div style={{ fontSize: "20px", marginBottom: "7px" }}>
                         {icon}
