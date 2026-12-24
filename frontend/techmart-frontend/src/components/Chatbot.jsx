@@ -1,5 +1,5 @@
 import { useState, useRef, useEffect, useCallback } from "react";
-import { useNavigate } from "react-router-dom";
+import { useLocation, useNavigate } from "react-router-dom";
 import { useContext } from "react";
 import { CartContext } from "../context/CartContext";
 import VerifiedBadge from "./VerifiedBadge";
@@ -7,6 +7,7 @@ const API = import.meta.env.VITE_API_URL || "https://techmart-backend-ecbi.onren
 
 export default function Chatbot() {
   const navigate = useNavigate();
+  const location = useLocation();
   const { addToCart } = useContext(CartContext);
   const [isOpen, setIsOpen] = useState(false);
   const [aiStatus, setAiStatus] = useState({ isPro: false, remaining: 15, limit: 15, dailyUsage: 0 });
@@ -420,6 +421,8 @@ export default function Chatbot() {
     ...(userRole === "admin" ? [{ label: "📊 Revenue", msg: "Show today revenue" }, { label: "🚨 Fraud", msg: "List suspicious accounts" }] : []),
     ...(userRole === "seller" ? [{ label: "📉 Stock", msg: "Show low stock products" }, { label: "✍️ Describe", msg: "Generate descriptions for new products" }] : []),
   ];
+
+  if (location.pathname === "/chat") return null;
 
   if (isMobile) {
     return (

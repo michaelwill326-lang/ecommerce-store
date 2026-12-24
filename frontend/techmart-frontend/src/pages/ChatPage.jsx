@@ -62,13 +62,13 @@ export default function ChatPage() {
     <>
       <style>{`
         .techmart-chat-page {
-          height: 100dvh;
+          height: calc(100dvh - 64px);
           min-height: 0;
         }
 
         @media (max-width: 768px) {
           .techmart-chat-page {
-            height: calc(100dvh - 64px);
+            height: calc(100dvh - 128px);
           }
         }
       `}</style>
