@@ -327,9 +327,9 @@ export default function Chatbot() {
 }}>
   {p.sellerVerification === "verified" ? "✓ Verified seller" : p.sellerVerification === "not_verified" ? "Not verified" : "Status unavailable"}
 </span></p>
-                  <p style={{ color:"#f97316", fontSize:12, fontWeight:700, margin:0 }}>₦{p.price?.toLocaleString()} {p.stock <= 3 && <span style={{ color:"#f59e0b", fontSize:10 }}>• {p.stock} left</span>}</p>
+                  <p style={{ color:"var(--cta-color)", fontSize:12, fontWeight:700, margin:0 }}>₦{p.price?.toLocaleString()} {p.stock <= 3 && <span style={{ color:"#f59e0b", fontSize:10 }}>• {p.stock} left</span>}</p>
                 </div>
-                <button onClick={e => { e.stopPropagation(); sendMessage(`Add ${p.name} to cart`); }} style={{ background:"#f97316", border:"none", color:"var(--text-primary)", borderRadius:6, padding:"4px 8px", fontSize:10, cursor:"pointer" }}>+Cart</button>
+                <button onClick={e => { e.stopPropagation(); sendMessage(`Add ${p.name} to cart`); }} style={{ background:"var(--cta-primary)", border:"none", color:"#171717", borderRadius:6, padding:"4px 8px", fontSize:10, cursor:"pointer" }}>+Cart</button>
               </div>
             ))}
           </div>
@@ -346,7 +346,7 @@ export default function Chatbot() {
 }}>
   {p.sellerVerification === "verified" ? "✓ Verified seller" : p.sellerVerification === "not_verified" ? "Not verified" : "Status unavailable"}
 </span></p>
-                <p style={{ color:"#f97316", fontSize:12, fontWeight:700, margin:0 }}>₦{p.price?.toLocaleString()}</p>
+                <p style={{ color:"var(--cta-color)", fontSize:12, fontWeight:700, margin:0 }}>₦{p.price?.toLocaleString()}</p>
                 {p._id === msg.data.cheaper && <p style={{ color:"#22c55e", fontSize:10, margin:"2px 0 0", fontWeight:700 }}>✓ Cheaper</p>}
               </div>
             ))}
@@ -364,15 +364,15 @@ export default function Chatbot() {
               <div key={o._id} onClick={() => navigate("/tracking")}
                 style={{ background:"var(--bg-secondary)", border:"1px solid #2a2a2a", borderRadius:8, padding:8, cursor:"pointer" }}>
                 <p style={{ color:"var(--text-primary)", fontSize:12, fontWeight:600, margin:"0 0 2px" }}>#{o.trackingNumber || o._id?.slice(-6)}</p>
-                <p style={{ color:"var(--text-muted)", fontSize:11, margin:0 }}>₦{o.amount?.toLocaleString()} • <span style={{ color: o.status==="Delivered"?"#22c55e":o.status==="Cancelled"?"#dc2626":"#f97316" }}>{o.status}</span></p>
+                <p style={{ color:"var(--text-muted)", fontSize:11, margin:0 }}>₦{o.amount?.toLocaleString()} • <span style={{ color: o.status==="Delivered"?"#22c55e":o.status==="Cancelled"?"#dc2626":"#f59e0b" }}>{o.status}</span></p>
               </div>
             ))}
           </div>
         )}
         {msg.data?.type === "coupon" && (
           <div onClick={() => executeAction("apply_coupon", msg.data)}
-            style={{ marginTop:8, background:"#1a0a00", border:"1px solid #f97316", borderRadius:8, padding:10, textAlign:"center", cursor:"pointer" }}>
-            <p style={{ color:"#f97316", fontSize:18, fontWeight:900, margin:"0 0 2px", letterSpacing:3 }}>{msg.data.code}</p>
+            style={{ marginTop:8, background:"rgba(255,194,26,0.12)", border:"1px solid var(--brand-yellow)", borderRadius:8, padding:10, textAlign:"center", cursor:"pointer" }}>
+            <p style={{ color:"var(--cta-color)", fontSize:18, fontWeight:900, margin:"0 0 2px", letterSpacing:3 }}>{msg.data.code}</p>
             <p style={{ color:"var(--text-muted)", fontSize:11, margin:0 }}>Tap to copy</p>
           </div>
         )}
@@ -380,7 +380,7 @@ export default function Chatbot() {
           <div style={{ marginTop:8, display:"flex", flexDirection:"column", gap:6 }}>
             {msg.data.items?.map((d, i) => (
               <div key={i} style={{ background:"var(--bg-secondary)", border:"1px solid #2a2a2a", borderRadius:8, padding:8 }}>
-                <p style={{ color:"#f97316", fontSize:11, fontWeight:700, margin:"0 0 4px" }}>{d.name}</p>
+                <p style={{ color:"var(--cta-color)", fontSize:11, fontWeight:700, margin:"0 0 4px" }}>{d.name}</p>
                 <p style={{ color:"var(--text-secondary)", fontSize:11, margin:0 }}>{d.description}</p>
               </div>
             ))}
@@ -398,13 +398,13 @@ export default function Chatbot() {
         )}
         {pendingAction?.action === "confirm_transfer" && msg.data?.type === "confirm_transfer" && (
           <div style={{ marginTop:8, display:"flex", gap:6 }}>
-            <button onClick={() => executeAction("confirm_transfer", pendingAction.data)} style={{ flex:1, padding:8, background:"linear-gradient(135deg,#f97316,#dc2626)", color:"var(--text-primary)", border:"none", borderRadius:8, cursor:"pointer", fontWeight:700, fontSize:12 }}>Confirm</button>
+            <button onClick={() => executeAction("confirm_transfer", pendingAction.data)} style={{ flex:1, padding:8, background:"var(--cta-primary)", color:"#171717", border:"none", borderRadius:8, cursor:"pointer", fontWeight:700, fontSize:12 }}>Confirm</button>
             <button onClick={() => { setPendingAction(null); addMessage("Cancelled.", "bot"); }} style={{ flex:1, padding:8, background:"var(--bg-input)", color:"var(--text-muted)", border:"1px solid var(--border-color)", borderRadius:8, cursor:"pointer", fontSize:12 }}>Cancel</button>
           </div>
         )}
         {pendingAction?.action === "confirm_split" && msg.data?.type === "confirm_split" && (
           <div style={{ marginTop:8, display:"flex", gap:6 }}>
-            <button onClick={() => executeAction("confirm_split", pendingAction.data)} style={{ flex:1, padding:8, background:"linear-gradient(135deg,#f97316,#dc2626)", color:"var(--text-primary)", border:"none", borderRadius:8, cursor:"pointer", fontWeight:700, fontSize:12 }}>Split Now</button>
+            <button onClick={() => executeAction("confirm_split", pendingAction.data)} style={{ flex:1, padding:8, background:"var(--cta-primary)", color:"#171717", border:"none", borderRadius:8, cursor:"pointer", fontWeight:700, fontSize:12 }}>Split Now</button>
             <button onClick={() => { setPendingAction(null); addMessage("Cancelled.", "bot"); }} style={{ flex:1, padding:8, background:"var(--bg-input)", color:"var(--text-muted)", border:"1px solid var(--border-color)", borderRadius:8, cursor:"pointer", fontSize:12 }}>Cancel</button>
           </div>
         )}
@@ -427,7 +427,7 @@ export default function Chatbot() {
   if (isMobile) {
     return (
       <button onClick={() => navigate("/chat")}
-        style={{ position:"fixed", bottom:"24px", right:"80px", width:"52px", height:"52px", borderRadius:"50%", background:"linear-gradient(135deg,#f97316,#dc2626)", border:"none", fontSize:"22px", cursor:"pointer", boxShadow:"0 4px 20px rgba(249,115,22,0.5)", zIndex:9998, display:"flex", alignItems:"center", justifyContent:"center" }}>
+        style={{ position:"fixed", bottom:"24px", right:"80px", width:"52px", height:"52px", borderRadius:"50%", background:"var(--cta-primary)", border:"none", fontSize:"22px", cursor:"pointer", boxShadow:"0 4px 20px rgba(255,194,26,0.35)", zIndex:9998, display:"flex", alignItems:"center", justifyContent:"center" }}>
         🤖
       </button>
     );
@@ -437,7 +437,7 @@ export default function Chatbot() {
     <>
       <style>{`@keyframes bounce{0%,100%{transform:translateY(0)}50%{transform:translateY(-5px)}} @keyframes pulse{0%,100%{opacity:1}50%{opacity:0.4}} @keyframes fadeIn{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:translateY(0)}}`}</style>
       <button onClick={() => setIsOpen(o => !o)}
-        style={{ position:"fixed", bottom:"24px", right:"80px", width:"52px", height:"52px", borderRadius:"50%", background:"linear-gradient(135deg,#f97316,#dc2626)", border:"none", fontSize:"22px", cursor:"pointer", boxShadow:"0 4px 20px rgba(249,115,22,0.5)", zIndex:9998, display:"flex", alignItems:"center", justifyContent:"center" }}>
+        style={{ position:"fixed", bottom:"24px", right:"80px", width:"52px", height:"52px", borderRadius:"50%", background:"var(--cta-primary)", border:"none", fontSize:"22px", cursor:"pointer", boxShadow:"0 4px 20px rgba(255,194,26,0.35)", zIndex:9998, display:"flex", alignItems:"center", justifyContent:"center" }}>
         {isOpen ? "✕" : "🤖"}
         {alerts.length > 0 && !isOpen && <span style={{ position:"absolute", top:-4, right:-4, background:"#dc2626", color:"var(--text-primary)", borderRadius:"50%", width:16, height:16, fontSize:10, display:"flex", alignItems:"center", justifyContent:"center", fontWeight:700 }}>{alerts.length}</span>}
       </button>
@@ -445,25 +445,25 @@ export default function Chatbot() {
       {isOpen && (
         <div style={{ position:"fixed", bottom:"90px", right:"80px", width:"380px", height:"560px", background:"var(--bg-primary)", border:"1px solid var(--border-light)", borderRadius:"16px", display:"flex", flexDirection:"column", zIndex:9999, boxShadow:"0 20px 60px rgba(0,0,0,0.8)", overflow:"hidden", animation:"fadeIn 0.2s ease" }}>
           {/* HEADER */}
-          <div style={{ padding:"14px 16px", background:"linear-gradient(135deg,#f97316,#dc2626)", display:"flex", alignItems:"center", justifyContent:"space-between", flexShrink:0 }}>
+          <div style={{ padding:"14px 16px", background:"var(--cta-primary)", display:"flex", alignItems:"center", justifyContent:"space-between", flexShrink:0 }}>
             <div style={{ display:"flex", alignItems:"center", gap:8 }}>
               <span style={{ fontSize:20 }}>{speaking ? "🔊" : "🤖"}</span>
               <div>
-                <p style={{ color:"var(--text-primary)", fontWeight:800, fontSize:14, margin:0 }}>TechMart AI</p>
-                <p style={{ color:"rgba(255,255,255,0.8)", fontSize:11, margin:0 }}>Smart Assistant • {userName} {userRole !== "customer" && `• ${userRole}`}</p>
+                <p style={{ color:"#171717", fontWeight:800, fontSize:14, margin:0 }}>TechMart AI</p>
+                <p style={{ color:"rgba(23,23,23,0.78)", fontSize:11, margin:0 }}>Smart Assistant • {userName} {userRole !== "customer" && `• ${userRole}`}</p>
               </div>
             </div>
             <div style={{ display:"flex", gap:6 }}>
-              {speaking && <button onClick={() => window.speechSynthesis?.cancel()} style={{ background:"rgba(0,0,0,0.2)", border:"none", color:"var(--text-primary)", borderRadius:6, padding:"4px 8px", cursor:"pointer", fontSize:11 }}>Stop</button>}
-              <button onClick={() => setIsOpen(false)} style={{ background:"none", border:"none", color:"var(--text-primary)", fontSize:18, cursor:"pointer" }}>✕</button>
+              {speaking && <button onClick={() => window.speechSynthesis?.cancel()} style={{ background:"rgba(0,0,0,0.2)", border:"none", color:"#171717", borderRadius:6, padding:"4px 8px", cursor:"pointer", fontSize:11 }}>Stop</button>}
+              <button onClick={() => setIsOpen(false)} style={{ background:"none", border:"none", color:"#171717", fontSize:18, cursor:"pointer" }}>✕</button>
             </div>
           </div>
 
           {/* ALERTS BAR */}
           {alerts.length > 0 && (
-            <div style={{ background:"var(--bg-card)", borderBottom:"1px solid #f97316", padding:"6px 12px", display:"flex", alignItems:"center", gap:6 }}>
+            <div style={{ background:"var(--bg-card)", borderBottom:"1px solid #f59e0b", padding:"6px 12px", display:"flex", alignItems:"center", gap:6 }}>
               <span style={{ fontSize:12 }}>⚠️</span>
-              <p style={{ color:"#f97316", fontSize:11, margin:0, flex:1 }}>{alerts[0]}</p>
+              <p style={{ color:"var(--cta-color)", fontSize:11, margin:0, flex:1 }}>{alerts[0]}</p>
               <button onClick={() => setAlerts(a => a.slice(1))} style={{ background:"none", border:"none", color:"var(--text-muted)", cursor:"pointer", fontSize:14 }}>✕</button>
             </div>
           )}
@@ -472,7 +472,7 @@ export default function Chatbot() {
           <div style={{ flex:1, overflowY:"auto", padding:12, display:"flex", flexDirection:"column", gap:8 }}>
             {messages.map((msg, i) => (
               <div key={msg.id || i} style={{ display:"flex", justifyContent: msg.sender === "user" ? "flex-end" : "flex-start", animation:"fadeIn 0.2s ease" }}>
-                <div style={{ maxWidth:"88%", padding:"10px 12px", borderRadius: msg.sender === "user" ? "12px 12px 0 12px" : "12px 12px 12px 0", background: msg.sender === "user" ? "linear-gradient(135deg,#f97316,#dc2626)" : "#1a1a1a", border: msg.sender === "bot" ? "1px solid #222" : "none", color:"var(--text-primary)", fontSize:13, lineHeight:1.5 }}>
+                <div style={{ maxWidth:"88%", padding:"10px 12px", borderRadius: msg.sender === "user" ? "12px 12px 0 12px" : "12px 12px 12px 0", background: msg.sender === "user" ? "var(--cta-primary)" : "#1a1a1a", border: msg.sender === "bot" ? "1px solid #222" : "none", color: msg.sender === "user" ? "#171717" : "var(--text-primary)", fontSize:13, lineHeight:1.5 }}>
                   {renderMsg(msg)}
                   {msg.sender === "bot" && !(msg.data?.type === "balance" && !sessionStorage.getItem("token")) && <button onClick={() => speak(msg.data?.type === "balance" && !sessionStorage.getItem("token") ? "Please log in to view your wallet balance." : msg.text)} style={{ background:"none", border:"none", color:"#555", cursor:"pointer", fontSize:11, marginTop:4, padding:0 }}>🔊</button>}
                 </div>
@@ -481,7 +481,7 @@ export default function Chatbot() {
             {typing && (
               <div style={{ display:"flex", justifyContent:"flex-start" }}>
                 <div style={{ background:"var(--bg-card)", border:"1px solid var(--border-light)", borderRadius:12, padding:"10px 14px", display:"flex", gap:4, alignItems:"center" }}>
-                  {[0,1,2].map(i => <div key={i} style={{ width:6, height:6, borderRadius:"50%", background:"#f97316", animation:`bounce 0.8s ease ${i*0.2}s infinite` }} />)}
+                  {[0,1,2].map(i => <div key={i} style={{ width:6, height:6, borderRadius:"50%", background:"var(--cta-primary)", animation:`bounce 0.8s ease ${i*0.2}s infinite` }} />)}
                 </div>
               </div>
             )}
@@ -509,7 +509,7 @@ export default function Chatbot() {
               placeholder={listening ? "Listening..." : "Ask anything..."}
               style={{ flex:1, background:"var(--bg-secondary)", border:"1px solid var(--border-color)", borderRadius:10, padding:"8px 12px", color:"var(--text-primary)", fontSize:13, outline:"none" }} />
             <button onClick={() => sendMessage()}
-              style={{ width:36, height:36, borderRadius:"50%", background:"linear-gradient(135deg,#f97316,#dc2626)", border:"none", color:"var(--text-primary)", cursor:"pointer", fontSize:16, flexShrink:0 }}>
+              style={{ width:36, height:36, borderRadius:"50%", background:"var(--cta-primary)", border:"none", color:"#171717", cursor:"pointer", fontSize:16, flexShrink:0 }}>
               ➤
             </button>
           </div>
@@ -532,7 +532,7 @@ export default function Chatbot() {
               const pin = pinInput;
               setPinInput("");
               executeAction(action, actionData, pin);
-            }} style={{ width:"100%", padding:10, background:"linear-gradient(135deg,#f97316,#dc2626)", color:"#fff", border:"none", borderRadius:10, cursor:"pointer", fontWeight:700, marginBottom:8 }}>Confirm</button>
+            }} style={{ width:"100%", padding:10, background:"var(--cta-primary)", color:"#171717", border:"none", borderRadius:10, cursor:"pointer", fontWeight:700, marginBottom:8 }}>Confirm</button>
             <button onClick={() => { setPinPromptAction(null); setPinInput(""); setPinError(""); }} style={{ background:"none", border:"none", color:"var(--text-muted)", cursor:"pointer", fontSize:12 }}>Cancel</button>
           </div>
         </div>

@@ -904,34 +904,34 @@ const requestPinReset = async () => {
         {/* HEADER */}
         <div style={{ textAlign: "center", marginBottom: "24px" }}>
           <h1 style={{ color: "var(--text-primary)", fontSize: "24px", fontWeight: "900", margin: "0 0 4px" }}>
-            <span style={{ color: "#f97316" }}>TechMart</span> Pay
+            <span style={{ color: "var(--cta-color)" }}>TechMart</span> Pay
           </h1>
           <p style={{ color: "var(--text-muted)", fontSize: "13px", margin: 0 }}>Your digital wallet</p>
         </div>
 
         {/* BALANCE CARD */}
-        <div style={{ background: "linear-gradient(135deg, #f97316, #dc2626)", borderRadius: "20px", padding: "28px", marginBottom: "20px", textAlign: "center" }}>
+        <div style={{ background: "var(--cta-primary)", borderRadius: "20px", padding: "28px", marginBottom: "20px", textAlign: "center" }}>
           <div style={{ display:"flex", alignItems:"center", justifyContent:"center", gap:"8px", margin:"0 0 8px" }}>
-            <p style={{ color: "rgba(255,255,255,0.8)", fontSize: "13px", margin: 0, textTransform: "uppercase", letterSpacing: "1px" }}>Available Balance</p>
+            <p style={{ color: "rgba(23,23,23,0.72)", fontSize: "13px", margin: 0, textTransform: "uppercase", letterSpacing: "1px" }}>Available Balance</p>
             <button onClick={() => setShowBalance(v => !v)} style={{ background:"none", border:"none", cursor:"pointer", fontSize:"18px", lineHeight:1, padding:"2px 4px" }} title={showBalance ? "Hide balance" : "Show balance"}>{showBalance ? "🙈" : "👁️"}</button>
           </div>
-          <p style={{ color: "var(--text-primary)", fontSize: "40px", fontWeight: "900", margin: "0 0 16px", letterSpacing: showBalance ? "normal" : "4px" }}>
+          <p style={{ color: "#171717", fontSize: "40px", fontWeight: "900", margin: "0 0 16px", letterSpacing: showBalance ? "normal" : "4px" }}>
             {showBalance ? `₦${(dashboard?.balance || 0).toLocaleString()}` : "₦ ••••••"}
           </p>
           <div style={{ display: "flex", justifyContent: "center", gap: "24px" }}>
             <div style={{ textAlign: "center" }}>
-              <p style={{ color: "rgba(255,255,255,0.7)", fontSize: "11px", margin: "0 0 2px" }}>TOTAL IN</p>
-              <p style={{ color: "var(--text-primary)", fontWeight: "700", fontSize: "14px", margin: 0 }}>₦{(dashboard?.stats?.totalIn || 0).toLocaleString()}</p>
+              <p style={{ color: "rgba(23,23,23,0.68)", fontSize: "11px", margin: "0 0 2px" }}>TOTAL IN</p>
+              <p style={{ color: "#171717", fontWeight: "700", fontSize: "14px", margin: 0 }}>₦{(dashboard?.stats?.totalIn || 0).toLocaleString()}</p>
             </div>
             <div style={{ width: "1px", background: "rgba(255,255,255,0.3)" }} />
             <div style={{ textAlign: "center" }}>
-              <p style={{ color: "rgba(255,255,255,0.7)", fontSize: "11px", margin: "0 0 2px" }}>TOTAL OUT</p>
-              <p style={{ color: "var(--text-primary)", fontWeight: "700", fontSize: "14px", margin: 0 }}>₦{(dashboard?.stats?.totalOut || 0).toLocaleString()}</p>
+              <p style={{ color: "rgba(23,23,23,0.68)", fontSize: "11px", margin: "0 0 2px" }}>TOTAL OUT</p>
+              <p style={{ color: "#171717", fontWeight: "700", fontSize: "14px", margin: 0 }}>₦{(dashboard?.stats?.totalOut || 0).toLocaleString()}</p>
             </div>
             <div style={{ width: "1px", background: "rgba(255,255,255,0.3)" }} />
             <div style={{ textAlign: "center" }}>
-              <p style={{ color: "rgba(255,255,255,0.7)", fontSize: "11px", margin: "0 0 2px" }}>TRANSACTIONS</p>
-              <p style={{ color: "var(--text-primary)", fontWeight: "700", fontSize: "14px", margin: 0 }}>{dashboard?.stats?.transactionCount || 0}</p>
+              <p style={{ color: "rgba(23,23,23,0.68)", fontSize: "11px", margin: "0 0 2px" }}>TRANSACTIONS</p>
+              <p style={{ color: "#171717", fontWeight: "700", fontSize: "14px", margin: 0 }}>{dashboard?.stats?.transactionCount || 0}</p>
             </div>
           </div>
         </div>
@@ -944,7 +944,7 @@ const requestPinReset = async () => {
             <div style={{ background: "#0a0a0a", borderRadius: "12px", padding: "16px", display: "inline-block", marginBottom: "12px" }}>
               <img src={qrDataUrl} alt="TechMart QR" style={{ width: "160px", height: "160px", display: "block" }} />
             </div>
-            <p style={{ color: "#f97316", fontWeight: "700", fontSize: "13px", margin: "0 0 12px" }}>{user?.name}</p>
+            <p style={{ color: "var(--cta-color)", fontWeight: "700", fontSize: "13px", margin: "0 0 12px" }}>{user?.name}</p>
             <div style={{ display: "flex", gap: "8px", justifyContent: "center" }}>
               <button onClick={() => { const a = document.createElement("a"); a.href = qrDataUrl; a.download = "techmart-qr.png"; a.click(); }} style={{ padding: "8px 16px", background: "var(--bg-secondary)", border: "1px solid var(--border-color)", color: "var(--text-muted)", borderRadius: "8px", cursor: "pointer", fontSize: "12px", fontWeight: "600" }}>⬇️ Save QR</button>
               <button onClick={() => setShowQr(false)} style={{ padding: "8px 16px", background: "var(--bg-secondary)", border: "1px solid var(--border-color)", color: "var(--text-muted)", borderRadius: "8px", cursor: "pointer", fontSize: "12px", fontWeight: "600" }}>✕ Close</button>
@@ -980,7 +980,7 @@ const requestPinReset = async () => {
         {/* TABS */}
         <div className="hide-scrollbar" style={{ display: "flex", gap: "6px", marginBottom: "20px", overflowX: "auto", paddingBottom: "4px" }}>
           {TABS.map(t => (
-            <button key={t} onClick={() => setTab(t)} style={{ padding: "8px 14px", borderRadius: "8px", border: "none", cursor: "pointer", fontWeight: "600", fontSize: "12px", whiteSpace: "nowrap", background: tab === t ? "linear-gradient(135deg, #f97316, #dc2626)" : "var(--bg-secondary)", color: tab === t ? "#fff" : "var(--text-primary)" }}>{t}</button>
+            <button key={t} onClick={() => setTab(t)} style={{ padding: "8px 14px", borderRadius: "8px", border: "none", cursor: "pointer", fontWeight: "600", fontSize: "12px", whiteSpace: "nowrap", background: tab === t ? "var(--cta-primary)" : "var(--bg-secondary)", color: tab === t ? "#fff" : "var(--text-primary)" }}>{t}</button>
           ))}
         </div>
 
@@ -998,7 +998,7 @@ const requestPinReset = async () => {
               <div style={{ background: "var(--bg-card)", border: "1px solid var(--border-color)", borderRadius: "12px", padding: "16px", marginBottom: "16px" }}>
                 <p style={{ color: "var(--text-muted)", fontSize: "12px", margin: "0 0 8px", textTransform: "uppercase" }}>Your Virtual Account</p>
                 <p style={{ color: "var(--text-primary)", fontWeight: "800", fontSize: "22px", margin: "0 0 4px", letterSpacing: "2px" }}>{dashboard.virtualAccount.accountNumber}</p>
-                <p style={{ color: "#f97316", fontWeight: "700", fontSize: "14px", margin: "0 0 2px" }}>{dashboard.virtualAccount.bankName}</p>
+                <p style={{ color: "var(--cta-color)", fontWeight: "700", fontSize: "14px", margin: "0 0 2px" }}>{dashboard.virtualAccount.bankName}</p>
                 <p style={{ color: "var(--text-muted)", fontSize: "13px", margin: 0 }}>{dashboard.virtualAccount.accountName}</p>
                 <p style={{ color: "#4338ca", fontSize: "12px", marginTop: "8px" }}>Transfer to this account to fund your wallet instantly</p>
               </div>
@@ -1007,7 +1007,7 @@ const requestPinReset = async () => {
                 <p style={{ fontSize: "32px", margin: "0 0 8px" }}>➕</p>
                 <p style={{ color: "var(--text-primary)", fontWeight: "700", marginBottom: "8px" }}>Fund Your Wallet</p>
                 <p style={{ color: "var(--text-muted)", fontSize: "13px", marginBottom: "16px" }}>Pay via card, USSD, or bank transfer</p>
-                <button onClick={() => setTab("Add Money")} style={{ padding: "12px 24px", background: "linear-gradient(135deg, #f97316, #dc2626)", color: "#ffffff", border: "none", borderRadius: "10px", cursor: "pointer", fontWeight: "700" }}>
+                <button onClick={() => setTab("Add Money")} style={{ padding: "12px 24px", background: "var(--cta-primary)", color: "#171717", border: "none", borderRadius: "10px", cursor: "pointer", fontWeight: "700" }}>
                   Add Money
                 </button>
               </div>
@@ -1035,7 +1035,7 @@ const requestPinReset = async () => {
             )}
 
             {/* Bank Transfer promo */}
-            <div onClick={() => setTab("Withdraw")} style={{ marginBottom:"12px",background:"var(--bg-card)",border:"1px solid rgba(249,115,22,0.25)",borderRadius:"14px",padding:"16px 18px",cursor:"pointer",display:"flex",alignItems:"center",justifyContent:"space-between",gap:"12px" }}>
+            <div onClick={() => setTab("Withdraw")} style={{ marginBottom:"12px",background:"var(--bg-card)",border:"1px solid rgba(255,194,26,0.25)",borderRadius:"14px",padding:"16px 18px",cursor:"pointer",display:"flex",alignItems:"center",justifyContent:"space-between",gap:"12px" }}>
               <div style={{ display:"flex",alignItems:"center",gap:"12px" }}>
                 <span style={{ fontSize:"28px" }}>🏦</span>
                 <div>
@@ -1043,7 +1043,7 @@ const requestPinReset = async () => {
                   <p style={{ color:"var(--text-secondary)",fontSize:"12px",margin:0 }}>Send money to any bank account instantly</p>
                 </div>
               </div>
-              <span style={{ color:"#f97316",fontWeight:"800",fontSize:"18px",flexShrink:0 }}>→</span>
+              <span style={{ color:"var(--cta-color)",fontWeight:"800",fontSize:"18px",flexShrink:0 }}>→</span>
             </div>
 
             {/* My Account */}
@@ -1109,7 +1109,7 @@ const requestPinReset = async () => {
               <p style={{ color: "var(--text-muted)", fontSize: "13px", marginBottom: "16px" }}>Fund your wallet securely via card, USSD, or bank transfer</p>
               <div style={{ display: "flex", gap: "8px", marginBottom: "12px", flexWrap: "wrap" }}>
                 {[500, 1000, 2000, 5000, 10000].map(a => (
-                  <button key={a} onClick={() => setFundAmount(String(a))} style={{ padding: "8px 16px", borderRadius: "8px", border: `1px solid ${fundAmount === String(a) ? "#f97316" : "var(--border-color)"}`, background: fundAmount === String(a) ? "rgba(249,115,22,0.10)" : "var(--bg-secondary)", color: fundAmount === String(a) ? "#f97316" : "var(--text-muted)", cursor: "pointer", fontWeight: "600", fontSize: "13px" }}>N{a.toLocaleString()}</button>
+                  <button key={a} onClick={() => setFundAmount(String(a))} style={{ padding: "8px 16px", borderRadius: "8px", border: `1px solid ${fundAmount === String(a) ? "var(--brand-yellow)" : "var(--border-color)"}`, background: fundAmount === String(a) ? "rgba(255,194,26,0.10)" : "var(--bg-secondary)", color: fundAmount === String(a) ? "var(--cta-color)" : "var(--text-muted)", cursor: "pointer", fontWeight: "600", fontSize: "13px" }}>N{a.toLocaleString()}</button>
                 ))}
               </div>
               <input placeholder="Or enter custom amount (min N100)" type="number" value={fundAmount} onChange={e => setFundAmount(e.target.value)} style={inp} />
@@ -1117,7 +1117,7 @@ const requestPinReset = async () => {
                 <p style={{ color: "var(--text-muted)", fontSize: "12px", margin: "0 0 4px" }}>Payment methods accepted</p>
                 <p style={{ color: "var(--text-primary)", fontSize: "13px", margin: 0 }}>💳 Card &nbsp;|&nbsp; 📱 USSD &nbsp;|&nbsp; 🏦 Bank Transfer &nbsp;|&nbsp; 📲 Mobile Money</p>
               </div>
-              <button onClick={() => fundWallet()} disabled={fundLoading} style={{ width: "100%", padding: "14px", background: "linear-gradient(135deg, #f97316, #dc2626)", color: "#ffffff", border: "none", borderRadius: "10px", cursor: "pointer", fontWeight: "700", fontSize: "15px" }}>
+              <button onClick={() => fundWallet()} disabled={fundLoading} style={{ width: "100%", padding: "14px", background: "var(--cta-primary)", color: "#171717", border: "none", borderRadius: "10px", cursor: "pointer", fontWeight: "700", fontSize: "15px" }}>
                 {fundLoading ? "Redirecting..." : `Add N${Number(fundAmount || 0).toLocaleString()} to Wallet`}
               </button>
               <p style={{ color: "var(--text-muted)", fontSize: "11px", textAlign: "center", marginTop: "8px" }}>Powered by Paystack. Funds reflect instantly after payment.</p>
@@ -1135,7 +1135,7 @@ const requestPinReset = async () => {
                 <p style={{ color: "var(--text-primary)", fontWeight: "700", fontSize: "14px", margin: "0 0 4px" }}>🆔 Receive via QR</p>
                 <p style={{ color: "var(--text-muted)", fontSize: "12px", margin: 0 }}>Show your QR code to receive money</p>
               </div>
-              <button onClick={() => { setShowQr(true); if (!qrDataUrl && user?.id) generateQr(user.id); }} style={{ padding: "10px 16px", background: "linear-gradient(135deg, #f97316, #dc2626)", color: "#fff", border: "none", borderRadius: "8px", cursor: "pointer", fontWeight: "700", fontSize: "12px", flexShrink: 0 }}>Show QR</button>
+              <button onClick={() => { setShowQr(true); if (!qrDataUrl && user?.id) generateQr(user.id); }} style={{ padding: "10px 16px", background: "var(--cta-primary)", color: "#171717", border: "none", borderRadius: "8px", cursor: "pointer", fontWeight: "700", fontSize: "12px", flexShrink: 0 }}>Show QR</button>
             </div>
 
             <div style={{ background: "var(--bg-card)", border: "1px solid var(--border-color)", borderRadius: "12px", padding: "20px" }}>
@@ -1144,7 +1144,7 @@ const requestPinReset = async () => {
               <input placeholder="Amount (N)" type="number" value={sendForm.amount} onChange={e => setSendForm({...sendForm, amount: e.target.value})} style={inp} />
               <input placeholder="Note (optional)" value={sendForm.note} onChange={e => setSendForm({...sendForm, note: e.target.value})} style={inp} />
               <p style={{ color: "var(--text-muted)", fontSize: "12px", margin: "0 0 16px" }}>Available: ₦{(dashboard?.balance || 0).toLocaleString()}</p>
-              <button onClick={() => requirePin(sendMoney)} disabled={sendLoading} style={{ width: "100%", padding: "14px", background: "linear-gradient(135deg, #f97316, #dc2626)", color: "#ffffff", border: "none", borderRadius: "10px", cursor: "pointer", fontWeight: "700", fontSize: "15px" }}>
+              <button onClick={() => requirePin(sendMoney)} disabled={sendLoading} style={{ width: "100%", padding: "14px", background: "var(--cta-primary)", color: "#171717", border: "none", borderRadius: "10px", cursor: "pointer", fontWeight: "700", fontSize: "15px" }}>
                 {sendLoading ? "Sending..." : "Send Money"}
               </button>
             </div>
@@ -1154,7 +1154,7 @@ const requestPinReset = async () => {
         {/* WITHDRAW TAB */}
         {tab === "Withdraw" && (
           <div>
-            <div style={{background:"var(--bg-card)",border:"1px solid rgba(249,115,22,0.25)",borderRadius:"16px",padding:"20px",marginBottom:"16px"}}>
+            <div style={{background:"var(--bg-card)",border:"1px solid rgba(255,194,26,0.25)",borderRadius:"16px",padding:"20px",marginBottom:"16px"}}>
               <div style={{display:"flex",alignItems:"center",gap:"12px",marginBottom:"10px"}}>
                 <span style={{fontSize:"32px"}}>🏦</span>
                 <div>
@@ -1164,20 +1164,20 @@ const requestPinReset = async () => {
               </div>
               <div style={{display:"flex",gap:"6px",flexWrap:"wrap"}}>
                 {["⚡ Instant transfer","🏦 All Nigerian banks","🔒 PIN secured","💸 Min ₦500"].map(f=>(
-                  <span key={f} style={{padding:"4px 10px",borderRadius:"999px",background:"rgba(249,115,22,0.1)",border:"1px solid rgba(249,115,22,0.2)",color:"var(--text-secondary)",fontSize:"11px",fontWeight:"600"}}>{f}</span>
+                  <span key={f} style={{padding:"4px 10px",borderRadius:"999px",background:"rgba(255,194,26,0.1)",border:"1px solid rgba(255,194,26,0.2)",color:"var(--text-secondary)",fontSize:"11px",fontWeight:"600"}}>{f}</span>
                 ))}
               </div>
             </div>
             <div style={{background:"var(--bg-card)",border:"1px solid var(--border-color)",borderRadius:"14px",padding:"20px"}}>
-              <div style={{background:"rgba(249,115,22,0.06)",border:"1px solid rgba(249,115,22,0.15)",borderRadius:"10px",padding:"12px 16px",marginBottom:"16px",display:"flex",justifyContent:"space-between",alignItems:"center"}}>
+              <div style={{background:"rgba(255,194,26,0.06)",border:"1px solid rgba(255,194,26,0.15)",borderRadius:"10px",padding:"12px 16px",marginBottom:"16px",display:"flex",justifyContent:"space-between",alignItems:"center"}}>
                 <span style={{color:"var(--text-muted)",fontSize:"13px"}}>Available Balance</span>
-                <span style={{color:"#f97316",fontWeight:"800",fontSize:"16px"}}>₦{(dashboard?.balance || 0).toLocaleString()}</span>
+                <span style={{color:"var(--cta-color)",fontWeight:"800",fontSize:"16px"}}>₦{(dashboard?.balance || 0).toLocaleString()}</span>
               </div>
               <label style={{fontSize:"12px",color:"var(--text-muted)",fontWeight:"600",display:"block",marginBottom:"6px"}}>Amount to Withdraw</label>
               <input placeholder="Minimum ₦500" type="number" value={withdrawForm.amount} onChange={e=>setWithdrawForm({...withdrawForm,amount:e.target.value})} style={{...inp,marginBottom:"8px"}} />
               <div style={{display:"flex",gap:"6px",marginBottom:"16px",flexWrap:"wrap"}}>
                 {[500,1000,2000,5000,10000].map(a=>(
-                  <button key={a} onClick={()=>setWithdrawForm({...withdrawForm,amount:String(a)})} style={{padding:"6px 12px",borderRadius:"999px",border:"1px solid var(--border-color)",background:withdrawForm.amount==String(a)?"#f97316":"transparent",color:withdrawForm.amount==String(a)?"#fff":"var(--text-muted)",cursor:"pointer",fontSize:"12px",fontWeight:"600"}}>₦{a.toLocaleString()}</button>
+                  <button key={a} onClick={()=>setWithdrawForm({...withdrawForm,amount:String(a)})} style={{padding:"6px 12px",borderRadius:"999px",border:"1px solid var(--border-color)",background:withdrawForm.amount==String(a)?"var(--brand-yellow)":"transparent",color:withdrawForm.amount==String(a)?"#fff":"var(--text-muted)",cursor:"pointer",fontSize:"12px",fontWeight:"600"}}>₦{a.toLocaleString()}</button>
                 ))}
               </div>
               <label style={{fontSize:"12px",color:"var(--text-muted)",fontWeight:"600",display:"block",marginBottom:"6px"}}>Select Bank</label>
@@ -1186,7 +1186,7 @@ const requestPinReset = async () => {
                 {bankSearch && (
                   <div style={{background:"var(--bg-input)",border:"1px solid var(--border-color)",borderRadius:"10px",maxHeight:"200px",overflowY:"auto",marginBottom:"6px"}}>
                     {banks.filter(b=>b.name.toLowerCase().includes(bankSearch.toLowerCase())).slice(0,8).map(b=>(
-                      <div key={b.code} onClick={()=>{setWithdrawForm({...withdrawForm,bankCode:b.code,accountName:""});setBankSearch(b.name);}} style={{padding:"12px 14px",cursor:"pointer",color:"var(--text-primary)",fontSize:"14px",borderBottom:"1px solid var(--border-color)",fontWeight:withdrawForm.bankCode===b.code?"700":"400",background:withdrawForm.bankCode===b.code?"rgba(249,115,22,0.1)":"transparent"}}>
+                      <div key={b.code} onClick={()=>{setWithdrawForm({...withdrawForm,bankCode:b.code,accountName:""});setBankSearch(b.name);}} style={{padding:"12px 14px",cursor:"pointer",color:"var(--text-primary)",fontSize:"14px",borderBottom:"1px solid var(--border-color)",fontWeight:withdrawForm.bankCode===b.code?"700":"400",background:withdrawForm.bankCode===b.code?"rgba(255,194,26,0.1)":"transparent"}}>
                         {b.name}
                       </div>
                     ))}
@@ -1227,7 +1227,7 @@ const requestPinReset = async () => {
                   </div>
                 </div>
               )}
-              <button onClick={()=>requirePin(withdraw)} disabled={withdrawLoading||withdrawalPending||!withdrawForm.accountName||Number(withdrawForm.amount)<500} style={{width:"100%",padding:"16px",background:(withdrawForm.accountName&&Number(withdrawForm.amount)>=500&&!withdrawLoading&&!withdrawalPending)?"linear-gradient(135deg,#f97316,#dc2626)":"var(--bg-secondary)",color:(withdrawForm.accountName&&Number(withdrawForm.amount)>=500&&!withdrawLoading&&!withdrawalPending)?"#fff":"var(--text-muted)",border:"none",borderRadius:"12px",cursor:(withdrawForm.accountName&&Number(withdrawForm.amount)>=500&&!withdrawLoading&&!withdrawalPending)?"pointer":"not-allowed",fontWeight:"800",fontSize:"16px",transition:"background 0.2s"}}>
+              <button onClick={()=>requirePin(withdraw)} disabled={withdrawLoading||withdrawalPending||!withdrawForm.accountName||Number(withdrawForm.amount)<500} style={{width:"100%",padding:"16px",background:(withdrawForm.accountName&&Number(withdrawForm.amount)>=500&&!withdrawLoading&&!withdrawalPending)?"var(--cta-primary)":"var(--bg-secondary)",color:(withdrawForm.accountName&&Number(withdrawForm.amount)>=500&&!withdrawLoading&&!withdrawalPending)?"#fff":"var(--text-muted)",border:"none",borderRadius:"12px",cursor:(withdrawForm.accountName&&Number(withdrawForm.amount)>=500&&!withdrawLoading&&!withdrawalPending)?"pointer":"not-allowed",fontWeight:"800",fontSize:"16px",transition:"background 0.2s"}}>
                 {withdrawalPending?"⏳ Awaiting bank confirmation":withdrawLoading?"⏳ Processing...":(withdrawForm.accountName&&Number(withdrawForm.amount)>=500&&!withdrawLoading&&!withdrawalPending)?`🏦 Withdraw ₦${Number(withdrawForm.amount).toLocaleString()} to Bank`:"Enter amount and verify account"}
               </button>
               <p style={{color:"var(--text-muted)",fontSize:"11px",textAlign:"center",margin:"10px 0 0"}}>🔐 Your wallet PIN is required to confirm this transfer</p>
@@ -1250,8 +1250,8 @@ const requestPinReset = async () => {
                 {[{days: 7, label: "7 Days"}, {days: 30, label: "30 Days"}, {days: 90, label: "90 Days"}].map(({days, label}) => {
                   const interest = vaultForm.amount ? Math.floor(Number(vaultForm.amount) * 0.05/30 * days) : 0;
                   return (
-                    <div key={days} onClick={() => setVaultForm({...vaultForm, lockDays: days})} style={{ flex: 1, padding: "10px 6px", borderRadius: "8px", border: `2px solid ${vaultForm.lockDays === days ? "#f97316" : "var(--border-color)"}`, background: vaultForm.lockDays === days ? "rgba(249,115,22,0.10)" : "var(--bg-secondary)", cursor: "pointer", textAlign: "center" }}>
-                      <p style={{ color: vaultForm.lockDays === days ? "#f97316" : "var(--text-muted)", fontWeight: "700", fontSize: "13px", margin: "0 0 2px" }}>{label}</p>
+                    <div key={days} onClick={() => setVaultForm({...vaultForm, lockDays: days})} style={{ flex: 1, padding: "10px 6px", borderRadius: "8px", border: `2px solid ${vaultForm.lockDays === days ? "var(--brand-yellow)" : "var(--border-color)"}`, background: vaultForm.lockDays === days ? "rgba(255,194,26,0.10)" : "var(--bg-secondary)", cursor: "pointer", textAlign: "center" }}>
+                      <p style={{ color: vaultForm.lockDays === days ? "var(--cta-color)" : "var(--text-muted)", fontWeight: "700", fontSize: "13px", margin: "0 0 2px" }}>{label}</p>
                       {interest > 0 && <p style={{ color: "var(--text-secondary)", fontSize: "10px", margin: 0 }}>+₦{interest.toLocaleString()}</p>}
                     </div>
                   );
@@ -1264,7 +1264,7 @@ const requestPinReset = async () => {
                   </p>
                 </div>
               )}
-              <button onClick={() => requirePin(lockVault)} disabled={vaultLoading} style={{ width: "100%", padding: "14px", background: "linear-gradient(135deg, #f97316, #dc2626)", color: "#fff", border: "none", borderRadius: "10px", cursor: "pointer", fontWeight: "700", fontSize: "15px" }}>
+              <button onClick={() => requirePin(lockVault)} disabled={vaultLoading} style={{ width: "100%", padding: "14px", background: "var(--cta-primary)", color: "#171717", border: "none", borderRadius: "10px", cursor: "pointer", fontWeight: "700", fontSize: "15px" }}>
                 {vaultLoading ? "Processing..." : "🔒 Lock Savings"}
               </button>
             </div>
@@ -1281,10 +1281,10 @@ const requestPinReset = async () => {
                  const matured = new Date() >= new Date(v.maturityDate);
                  const daysLeft = Math.ceil((new Date(v.maturityDate) - new Date()) / (1000*60*60*24));
                  return (
-                   <div key={i} style={{ background: "var(--bg-input)", border: `1px solid ${v.status === "withdrawn" ? "var(--border-color)" : matured ? "#6366f1" : "#f97316"}`, borderRadius: "10px", padding: "14px", marginBottom: "10px" }}>
+                   <div key={i} style={{ background: "var(--bg-input)", border: `1px solid ${v.status === "withdrawn" ? "var(--border-color)" : matured ? "#6366f1" : "var(--brand-yellow)"}`, borderRadius: "10px", padding: "14px", marginBottom: "10px" }}>
                      <div style={{ display: "flex", justifyContent: "space-between", marginBottom: "6px" }}>
                        <p style={{ color: "var(--text-primary)", fontWeight: "700", fontSize: "14px", margin: 0 }}>₦{v.amount.toLocaleString()}</p>
-                       <span style={{ background: v.status === "withdrawn" ? "var(--bg-secondary)" : matured ? "rgba(99,102,241,0.10)" : "rgba(249,115,22,0.10)", color: v.status === "withdrawn" ? "var(--text-secondary)" : matured ? "#4338ca" : "#c2410c", padding: "2px 10px", borderRadius: "20px", fontSize: "11px", fontWeight: "700" }}>
+                       <span style={{ background: v.status === "withdrawn" ? "var(--bg-secondary)" : matured ? "rgba(99,102,241,0.10)" : "rgba(255,194,26,0.10)", color: v.status === "withdrawn" ? "var(--text-secondary)" : matured ? "#4338ca" : "#765000", padding: "2px 10px", borderRadius: "20px", fontSize: "11px", fontWeight: "700" }}>
                          {v.status === "withdrawn" ? "WITHDRAWN" : matured ? "MATURED ✅" : `${daysLeft}d left`}
                        </span>
                      </div>
@@ -1310,18 +1310,18 @@ const requestPinReset = async () => {
             <p style={{ color: "var(--text-muted)", fontSize: "13px", marginBottom: "16px" }}>Earn 1 point per ₦1,000 spent • 100 points = ₦500</p>
 
             {!loyalty ? (
-              <button onClick={fetchLoyalty} disabled={loyaltyLoading} style={{ width: "100%", padding: "14px", background: "linear-gradient(135deg, #f97316, #dc2626)", color: "#fff", border: "none", borderRadius: "10px", cursor: "pointer", fontWeight: "700" }}>
+              <button onClick={fetchLoyalty} disabled={loyaltyLoading} style={{ width: "100%", padding: "14px", background: "var(--cta-primary)", color: "#171717", border: "none", borderRadius: "10px", cursor: "pointer", fontWeight: "700" }}>
                 {loyaltyLoading ? "Loading..." : "🎯 Load My Points"}
               </button>
             ) : (
               <div style={{ display: "flex", flexDirection: "column", gap: "16px" }}>
                 {/* Points Card */}
-                <div style={{ background: "linear-gradient(135deg, #f97316, #dc2626)", borderRadius: "16px", padding: "24px", textAlign: "center" }}>
+                <div style={{ background: "var(--cta-primary)", borderRadius: "16px", padding: "24px", textAlign: "center" }}>
                   <p style={{ color: "rgba(255,255,255,0.8)", fontSize: "12px", margin: "0 0 6px", textTransform: "uppercase", letterSpacing: "1px" }}>Your Points</p>
                   <p style={{ color: "#fff", fontSize: "48px", fontWeight: "900", margin: "0 0 4px" }}>{loyalty.points}</p>
                   <p style={{ color: "rgba(255,255,255,0.8)", fontSize: "13px", margin: "0 0 16px" }}>Worth ₦{loyalty.walletValue.toLocaleString()}</p>
                   {loyalty.points >= 100 && (
-                    <button onClick={redeemPoints} disabled={redeemLoading} style={{ padding: "12px 24px", background: "#fff", color: "#f97316", border: "none", borderRadius: "10px", cursor: "pointer", fontWeight: "800", fontSize: "14px" }}>
+                    <button onClick={redeemPoints} disabled={redeemLoading} style={{ padding: "12px 24px", background: "#fff", color: "var(--cta-color)", border: "none", borderRadius: "10px", cursor: "pointer", fontWeight: "800", fontSize: "14px" }}>
                       {redeemLoading ? "Redeeming..." : `🎁 Redeem ${Math.floor(loyalty.points/100)*100} pts for ₦${Math.floor(loyalty.points/100)*500}`}
                     </button>
                   )}
@@ -1331,7 +1331,7 @@ const requestPinReset = async () => {
                 <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "12px" }}>
                   <div style={{ background: "var(--bg-card)", border: "1px solid var(--border-color)", borderRadius: "12px", padding: "16px", textAlign: "center" }}>
                     <p style={{ color: "var(--text-muted)", fontSize: "11px", margin: "0 0 4px", textTransform: "uppercase" }}>Total Earned</p>
-                    <p style={{ color: "#f97316", fontWeight: "800", fontSize: "20px", margin: 0 }}>{loyalty.totalEarned}</p>
+                    <p style={{ color: "var(--cta-color)", fontWeight: "800", fontSize: "20px", margin: 0 }}>{loyalty.totalEarned}</p>
                   </div>
                   <div style={{ background: "var(--bg-card)", border: "1px solid var(--border-color)", borderRadius: "12px", padding: "16px", textAlign: "center" }}>
                     <p style={{ color: "var(--text-muted)", fontSize: "11px", margin: "0 0 4px", textTransform: "uppercase" }}>Next Reward</p>
@@ -1343,10 +1343,10 @@ const requestPinReset = async () => {
                 <div style={{ background: "var(--bg-card)", border: "1px solid var(--border-color)", borderRadius: "12px", padding: "16px" }}>
                   <div style={{ display: "flex", justifyContent: "space-between", marginBottom: "8px" }}>
                     <p style={{ color: "var(--text-primary)", fontWeight: "700", fontSize: "13px", margin: 0 }}>Progress to next ₦500 reward</p>
-                    <p style={{ color: "#f97316", fontSize: "13px", margin: 0 }}>{loyalty.points % 100}/100</p>
+                    <p style={{ color: "var(--cta-color)", fontSize: "13px", margin: 0 }}>{loyalty.points % 100}/100</p>
                   </div>
                   <div style={{ background: "var(--bg-secondary)", borderRadius: "6px", height: "8px" }}>
-                    <div style={{ width: `${(loyalty.points % 100)}%`, height: "8px", borderRadius: "6px", background: "linear-gradient(135deg, #f97316, #dc2626)", transition: "width 0.5s ease" }} />
+                    <div style={{ width: `${(loyalty.points % 100)}%`, height: "8px", borderRadius: "6px", background: "var(--cta-primary)", transition: "width 0.5s ease" }} />
                   </div>
                   <p style={{ color: "var(--text-muted)", fontSize: "11px", margin: "8px 0 0" }}>Spend ₦{loyalty.nextReward * 1000} more to earn your next ₦500 reward</p>
                 </div>
@@ -1369,7 +1369,7 @@ const requestPinReset = async () => {
               <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "10px", marginBottom: "16px" }}>
                 {[2000, 5000, 10000, 20000].map(amt => (
                   <button key={amt} onClick={() => purchaseGiftCard(amt)} disabled={giftCardLoading} style={{ padding: "16px", borderRadius: "10px", border: "1px solid var(--border-color)", background: "var(--bg-input)", cursor: "pointer", textAlign: "center" }}>
-                    <p style={{ color: "#f97316", fontWeight: "900", fontSize: "18px", margin: "0 0 4px" }}>₦{amt.toLocaleString()}</p>
+                    <p style={{ color: "var(--cta-color)", fontWeight: "900", fontSize: "18px", margin: "0 0 4px" }}>₦{amt.toLocaleString()}</p>
                     <p style={{ color: "var(--text-muted)", fontSize: "11px", margin: 0 }}>TechMart Gift Card</p>
                   </button>
                 ))}
@@ -1396,10 +1396,10 @@ const requestPinReset = async () => {
               </div>
               {giftCards.length === 0 ? <p style={{ color: "var(--text-muted)", textAlign: "center", padding: "16px 0" }}>No gift cards yet</p> :
                 giftCards.map((gc, i) => (
-                  <div key={i} style={{ background: "var(--bg-input)", border: `1px solid ${gc.status === "active" ? "#f97316" : "var(--border-color)"}`, borderRadius: "10px", padding: "14px", marginBottom: "10px" }}>
+                  <div key={i} style={{ background: "var(--bg-input)", border: `1px solid ${gc.status === "active" ? "var(--brand-yellow)" : "var(--border-color)"}`, borderRadius: "10px", padding: "14px", marginBottom: "10px" }}>
                     <div style={{ display: "flex", justifyContent: "space-between", marginBottom: "6px" }}>
-                      <p style={{ color: "#f97316", fontWeight: "900", fontSize: "16px", margin: 0 }}>₦{gc.amount.toLocaleString()}</p>
-                      <span style={{ background: gc.status === "active" ? "rgba(249,115,22,0.10)" : "var(--bg-secondary)", color: gc.status === "active" ? "#f97316" : "var(--text-muted)", padding: "2px 10px", borderRadius: "20px", fontSize: "11px", fontWeight: "700" }}>{gc.status.toUpperCase()}</span>
+                      <p style={{ color: "var(--cta-color)", fontWeight: "900", fontSize: "16px", margin: 0 }}>₦{gc.amount.toLocaleString()}</p>
+                      <span style={{ background: gc.status === "active" ? "rgba(255,194,26,0.10)" : "var(--bg-secondary)", color: gc.status === "active" ? "var(--cta-color)" : "var(--text-muted)", padding: "2px 10px", borderRadius: "20px", fontSize: "11px", fontWeight: "700" }}>{gc.status.toUpperCase()}</span>
                     </div>
                     <p style={{ color: "var(--text-primary)", fontFamily: "monospace", fontSize: "14px", fontWeight: "700", margin: "0 0 4px", letterSpacing: "2px" }}>{gc.code}</p>
                     <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
@@ -1426,7 +1426,7 @@ const requestPinReset = async () => {
               <p style={{ color: "var(--text-primary)", fontWeight: "700", fontSize: "14px", margin: "0 0 12px" }}>Create Payment Link</p>
               <input type="number" placeholder="Amount (₦)" value={payLinkForm.amount} onChange={e => setPayLinkForm({...payLinkForm, amount: e.target.value})} style={inp} />
               <input placeholder="Description (optional — e.g. For groceries)" value={payLinkForm.description} onChange={e => setPayLinkForm({...payLinkForm, description: e.target.value})} style={inp} />
-              <button onClick={createPayLink} disabled={payLinkLoading} style={{ width: "100%", padding: "14px", background: "linear-gradient(135deg, #f97316, #dc2626)", color: "#fff", border: "none", borderRadius: "10px", cursor: "pointer", fontWeight: "700", fontSize: "15px" }}>
+              <button onClick={createPayLink} disabled={payLinkLoading} style={{ width: "100%", padding: "14px", background: "var(--cta-primary)", color: "#171717", border: "none", borderRadius: "10px", cursor: "pointer", fontWeight: "700", fontSize: "15px" }}>
                 {payLinkLoading ? "Creating..." : "🔗 Create Payment Link"}
               </button>
             </div>
@@ -1453,7 +1453,7 @@ const requestPinReset = async () => {
                 payLinks.map((pl, i) => (
                   <div key={i} style={{ background: "var(--bg-input)", border: "1px solid var(--border-color)", borderRadius: "10px", padding: "14px", marginBottom: "10px" }}>
                     <div style={{ display: "flex", justifyContent: "space-between", marginBottom: "4px" }}>
-                      <p style={{ color: "#f97316", fontWeight: "700", fontSize: "16px", margin: 0 }}>₦{pl.amount.toLocaleString()}</p>
+                      <p style={{ color: "var(--cta-color)", fontWeight: "700", fontSize: "16px", margin: 0 }}>₦{pl.amount.toLocaleString()}</p>
                       <p style={{ color: "var(--text-secondary)", fontWeight: "700", fontSize: "12px", margin: 0 }}>₦{pl.totalCollected.toLocaleString()} collected</p>
                     </div>
                     {pl.description && <p style={{ color: "var(--text-muted)", fontSize: "12px", margin: "0 0 6px" }}>{pl.description}</p>}
@@ -1473,7 +1473,7 @@ const requestPinReset = async () => {
           <div>
             <h2 style={{ color: "var(--text-primary)", marginBottom: "16px" }}>💳 Spend Intelligence</h2>
             {!insights ? (
-              <button onClick={fetchInsights} disabled={insightsLoading} style={{ width: "100%", padding: "14px", background: "linear-gradient(135deg, #f97316, #dc2626)", color: "#fff", border: "none", borderRadius: "10px", cursor: "pointer", fontWeight: "700", fontSize: "15px" }}>
+              <button onClick={fetchInsights} disabled={insightsLoading} style={{ width: "100%", padding: "14px", background: "var(--cta-primary)", color: "#171717", border: "none", borderRadius: "10px", cursor: "pointer", fontWeight: "700", fontSize: "15px" }}>
                 {insightsLoading ? "Loading..." : "📊 Load My Insights"}
               </button>
             ) : (
@@ -1481,9 +1481,9 @@ const requestPinReset = async () => {
 
                 {/* Budget Alert */}
                 {insights.budgetAlert && (
-                  <div style={{ background: "rgba(249,115,22,0.10)", border: "1px solid #f97316", borderRadius: "12px", padding: "14px 16px", display: "flex", alignItems: "center", gap: "10px" }}>
+                  <div style={{ background: "rgba(255,194,26,0.10)", border: "1px solid var(--brand-yellow)", borderRadius: "12px", padding: "14px 16px", display: "flex", alignItems: "center", gap: "10px" }}>
                     <span style={{ fontSize: "20px" }}>⚠️</span>
-                    <p style={{ color: "#f97316", fontWeight: "700", fontSize: "13px", margin: 0 }}>You have used {insights.budgetProgress}% of your ₦{Number(insights.budget).toLocaleString()} monthly budget!</p>
+                    <p style={{ color: "var(--cta-color)", fontWeight: "700", fontSize: "13px", margin: 0 }}>You have used {insights.budgetProgress}% of your ₦{Number(insights.budget).toLocaleString()} monthly budget!</p>
                   </div>
                 )}
 
@@ -1491,7 +1491,7 @@ const requestPinReset = async () => {
                 <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "12px" }}>
                   <div style={{ background: "var(--bg-card)", border: "1px solid var(--border-color)", borderRadius: "12px", padding: "16px", textAlign: "center" }}>
                     <p style={{ color: "var(--text-muted)", fontSize: "11px", margin: "0 0 6px", textTransform: "uppercase" }}>This Month</p>
-                    <p style={{ color: "#f97316", fontWeight: "900", fontSize: "20px", margin: "0 0 4px" }}>₦{Number(insights.thisMonth).toLocaleString()}</p>
+                    <p style={{ color: "var(--cta-color)", fontWeight: "900", fontSize: "20px", margin: "0 0 4px" }}>₦{Number(insights.thisMonth).toLocaleString()}</p>
                     <p style={{ color: insights.change >= 0 ? "#dc2626" : "#34d399", fontSize: "11px", margin: 0 }}>{insights.change >= 0 ? "▲" : "▼"} {Math.abs(insights.change)}% vs last month</p>
                   </div>
                   <div style={{ background: "var(--bg-card)", border: "1px solid var(--border-color)", borderRadius: "12px", padding: "16px", textAlign: "center" }}>
@@ -1505,7 +1505,7 @@ const requestPinReset = async () => {
                 <div style={{ background: "var(--bg-card)", border: "1px solid var(--border-color)", borderRadius: "12px", padding: "16px" }}>
                   <div style={{ display: "flex", justifyContent: "space-between", marginBottom: "10px" }}>
                     <p style={{ color: "var(--text-primary)", fontWeight: "700", fontSize: "14px", margin: 0 }}>Monthly Budget</p>
-                    <p style={{ color: "#f97316", fontWeight: "700", fontSize: "13px", margin: 0 }}>{insights.budgetProgress}%</p>
+                    <p style={{ color: "var(--cta-color)", fontWeight: "700", fontSize: "13px", margin: 0 }}>{insights.budgetProgress}%</p>
                   </div>
                   {insights.budget > 0 ? (
                     <div style={{ background: "var(--bg-secondary)", borderRadius: "6px", height: "8px", marginBottom: "10px" }}>
@@ -1535,10 +1535,10 @@ const requestPinReset = async () => {
                         <div key={cat} style={{ marginBottom: "10px" }}>
                           <div style={{ display: "flex", justifyContent: "space-between", marginBottom: "4px" }}>
                             <p style={{ color: "var(--text-primary)", fontSize: "13px", margin: 0 }}>{cat}</p>
-                            <p style={{ color: "#f97316", fontWeight: "700", fontSize: "13px", margin: 0 }}>₦{amt.toLocaleString()} ({pct}%)</p>
+                            <p style={{ color: "var(--cta-color)", fontWeight: "700", fontSize: "13px", margin: 0 }}>₦{amt.toLocaleString()} ({pct}%)</p>
                           </div>
                           <div style={{ background: "var(--bg-secondary)", borderRadius: "4px", height: "6px" }}>
-                            <div style={{ width: `${pct}%`, height: "6px", borderRadius: "4px", background: "linear-gradient(135deg, #f97316, #dc2626)" }} />
+                            <div style={{ width: `${pct}%`, height: "6px", borderRadius: "4px", background: "var(--cta-primary)" }} />
                           </div>
                         </div>
                       );
@@ -1555,7 +1555,7 @@ const requestPinReset = async () => {
                       const h = Math.max((m.total / max) * 70, 4);
                       return (
                         <div key={i} style={{ flex: 1, display: "flex", flexDirection: "column", alignItems: "center", gap: "4px" }}>
-                          <div style={{ width: "100%", height: `${h}px`, background: i === 5 ? "linear-gradient(135deg, #f97316, #dc2626)" : "var(--border-color)", borderRadius: "4px 4px 0 0" }} />
+                          <div style={{ width: "100%", height: `${h}px`, background: i === 5 ? "var(--cta-primary)" : "var(--border-color)", borderRadius: "4px 4px 0 0" }} />
                           <p style={{ color: "var(--text-muted)", fontSize: "9px", margin: 0, textAlign: "center" }}>{m.month.split(" ")[0]}</p>
                         </div>
                       );
@@ -1641,27 +1641,27 @@ const requestPinReset = async () => {
         {tab === "Airtime" && (
           <div>
             <h2 style={{ color: "var(--text-primary)", marginBottom: "16px" }}>Buy Airtime</h2>
-        <div style={{ background: "rgba(249,115,22,0.10)", border: "1px solid #f97316", borderRadius: "12px", padding: "16px", marginBottom: "16px", textAlign: "center" }}>
+        <div style={{ background: "rgba(255,194,26,0.10)", border: "1px solid var(--brand-yellow)", borderRadius: "12px", padding: "16px", marginBottom: "16px", textAlign: "center" }}>
           <p style={{ fontSize: "24px", margin: "0 0 8px" }}>🔧</p>
-          <p style={{ color: "#f97316", fontWeight: "700", margin: "0 0 4px" }}>Coming Soon</p>
+          <p style={{ color: "var(--cta-color)", fontWeight: "700", margin: "0 0 4px" }}>Coming Soon</p>
           <p style={{ color: "var(--text-muted)", fontSize: "13px", margin: 0 }}>This service is being activated. Check back soon!</p>
         </div>
 
             <div style={{ background: "var(--bg-card)", border: "1px solid var(--border-color)", borderRadius: "12px", padding: "20px" }}>
               <div style={{ display: "grid", gridTemplateColumns: "repeat(2, 1fr)", gap: "10px", marginBottom: "16px" }}>
                 {["MTN", "Airtel", "Glo", "9mobile"].map(n => (
-                  <button key={n} onClick={() => setAirtimeForm({...airtimeForm, network: n})} style={{ padding: "12px", borderRadius: "10px", border: `2px solid ${airtimeForm.network === n ? "#f97316" : "var(--border-color)"}`, background: airtimeForm.network === n ? "rgba(249,115,22,0.10)" : "var(--bg-secondary)", color: airtimeForm.network === n ? "#f97316" : "var(--text-muted)", fontWeight: "700", cursor: "pointer" }}>{n}</button>
+                  <button key={n} onClick={() => setAirtimeForm({...airtimeForm, network: n})} style={{ padding: "12px", borderRadius: "10px", border: `2px solid ${airtimeForm.network === n ? "var(--brand-yellow)" : "var(--border-color)"}`, background: airtimeForm.network === n ? "rgba(255,194,26,0.10)" : "var(--bg-secondary)", color: airtimeForm.network === n ? "var(--cta-color)" : "var(--text-muted)", fontWeight: "700", cursor: "pointer" }}>{n}</button>
                 ))}
               </div>
               <input placeholder="Phone number (e.g. 08012345678)" value={airtimeForm.phone} onChange={e => setAirtimeForm({...airtimeForm, phone: e.target.value})} style={inp} />
               <div style={{ display: "flex", gap: "8px", marginBottom: "12px", flexWrap: "wrap" }}>
                 {[100, 200, 500, 1000].map(a => (
-                  <button key={a} onClick={() => setAirtimeForm({...airtimeForm, amount: String(a)})} style={{ padding: "8px 16px", borderRadius: "8px", border: `1px solid ${airtimeForm.amount === String(a) ? "#f97316" : "var(--border-color)"}`, background: airtimeForm.amount === String(a) ? "rgba(249,115,22,0.10)" : "var(--bg-secondary)", color: airtimeForm.amount === String(a) ? "#f97316" : "var(--text-muted)", cursor: "pointer", fontWeight: "600", fontSize: "13px" }}>₦{a}</button>
+                  <button key={a} onClick={() => setAirtimeForm({...airtimeForm, amount: String(a)})} style={{ padding: "8px 16px", borderRadius: "8px", border: `1px solid ${airtimeForm.amount === String(a) ? "var(--brand-yellow)" : "var(--border-color)"}`, background: airtimeForm.amount === String(a) ? "rgba(255,194,26,0.10)" : "var(--bg-secondary)", color: airtimeForm.amount === String(a) ? "var(--cta-color)" : "var(--text-muted)", cursor: "pointer", fontWeight: "600", fontSize: "13px" }}>₦{a}</button>
                 ))}
               </div>
               <input placeholder="Or enter custom amount" type="number" value={airtimeForm.amount} onChange={e => setAirtimeForm({...airtimeForm, amount: e.target.value})} style={inp} />
               <p style={{ color: "var(--text-muted)", fontSize: "12px", margin: "0 0 16px" }}>Available: ₦{(dashboard?.balance || 0).toLocaleString()}</p>
-              <button onClick={() => requirePin(buyAirtime)} disabled={airtimeLoading} style={{ width: "100%", padding: "14px", background: "linear-gradient(135deg, #f97316, #dc2626)", color: "#ffffff", border: "none", borderRadius: "10px", cursor: "pointer", fontWeight: "700", fontSize: "15px" }}>
+              <button onClick={() => requirePin(buyAirtime)} disabled={airtimeLoading} style={{ width: "100%", padding: "14px", background: "var(--cta-primary)", color: "#171717", border: "none", borderRadius: "10px", cursor: "pointer", fontWeight: "700", fontSize: "15px" }}>
                 {airtimeLoading ? "Processing..." : `Buy ₦${Number(airtimeForm.amount || 0).toLocaleString()} Airtime`}
               </button>
             </div>
@@ -1672,9 +1672,9 @@ const requestPinReset = async () => {
         {tab === "Data" && (
           <div>
             <h2 style={{ color: "var(--text-primary)", marginBottom: "16px" }}>Buy Data Bundle</h2>
-        <div style={{ background: "rgba(249,115,22,0.10)", border: "1px solid #f97316", borderRadius: "12px", padding: "16px", marginBottom: "16px", textAlign: "center" }}>
+        <div style={{ background: "rgba(255,194,26,0.10)", border: "1px solid var(--brand-yellow)", borderRadius: "12px", padding: "16px", marginBottom: "16px", textAlign: "center" }}>
           <p style={{ fontSize: "24px", margin: "0 0 8px" }}>🔧</p>
-          <p style={{ color: "#f97316", fontWeight: "700", margin: "0 0 4px" }}>Coming Soon</p>
+          <p style={{ color: "var(--cta-color)", fontWeight: "700", margin: "0 0 4px" }}>Coming Soon</p>
           <p style={{ color: "var(--text-muted)", fontSize: "13px", margin: 0 }}>This service is being activated. Check back soon!</p>
         </div>
 
@@ -1682,7 +1682,7 @@ const requestPinReset = async () => {
               <div style={{ display: "grid", gridTemplateColumns: "repeat(2, 1fr)", gap: "10px", marginBottom: "16px" }}>
                 {["MTN", "Airtel", "Glo", "9mobile"].map(n => (
                   <button key={n} onClick={() => { setDataForm({...dataForm, network: n, planId: "", planName: "", amount: ""}); fetchDataPlans(n); }}
-                    style={{ padding: "12px", borderRadius: "10px", border: `2px solid ${dataForm.network === n ? "#f97316" : "var(--border-color)"}`, background: dataForm.network === n ? "rgba(249,115,22,0.10)" : "var(--bg-secondary)", color: dataForm.network === n ? "#f97316" : "var(--text-muted)", fontWeight: "700", cursor: "pointer" }}>{n}</button>
+                    style={{ padding: "12px", borderRadius: "10px", border: `2px solid ${dataForm.network === n ? "var(--brand-yellow)" : "var(--border-color)"}`, background: dataForm.network === n ? "rgba(255,194,26,0.10)" : "var(--bg-secondary)", color: dataForm.network === n ? "var(--cta-color)" : "var(--text-muted)", fontWeight: "700", cursor: "pointer" }}>{n}</button>
                 ))}
               </div>
               <input placeholder="Phone number (e.g. 08012345678)" value={dataForm.phone} onChange={e => setDataForm({...dataForm, phone: e.target.value})} style={inp} />
@@ -1691,8 +1691,8 @@ const requestPinReset = async () => {
                 <div style={{ maxHeight: "200px", overflowY: "auto", marginBottom: "12px", border: "1px solid var(--border-color)", borderRadius: "10px" }}>
                   {dataPlans.map((plan, i) => (
                     <div key={i} onClick={() => setDataForm({...dataForm, planId: plan.id || plan.code || String(i), planName: plan.name || plan.description, amount: String(plan.price || plan.amount)})}
-                      style={{ padding: "12px 16px", borderBottom: "1px solid var(--border-light)", cursor: "pointer", background: dataForm.planId === (plan.id || plan.code || String(i)) ? "rgba(249,115,22,0.10)" : "transparent", display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-                      <span style={{ color: dataForm.planId === (plan.id || plan.code || String(i)) ? "#c2410c" : "var(--text-primary)", fontSize: "13px" }}>{plan.name || plan.description}</span>
+                      style={{ padding: "12px 16px", borderBottom: "1px solid var(--border-light)", cursor: "pointer", background: dataForm.planId === (plan.id || plan.code || String(i)) ? "rgba(255,194,26,0.10)" : "transparent", display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+                      <span style={{ color: dataForm.planId === (plan.id || plan.code || String(i)) ? "#765000" : "var(--text-primary)", fontSize: "13px" }}>{plan.name || plan.description}</span>
                       <span style={{ color: "var(--text-secondary)", fontWeight: "700", fontSize: "13px" }}>₦{(plan.price || plan.amount || 0).toLocaleString()}</span>
                     </div>
                   ))}
@@ -1704,7 +1704,7 @@ const requestPinReset = async () => {
                 </div>
               )}
               <p style={{ color: "var(--text-muted)", fontSize: "12px", margin: "0 0 16px" }}>Available: ₦{(dashboard?.balance || 0).toLocaleString()}</p>
-              <button onClick={() => requirePin(buyData)} disabled={dataLoading || !dataForm.planId} style={{ width: "100%", padding: "14px", background: dataForm.planId ? "linear-gradient(135deg, #f97316, #dc2626)" : "var(--border-color)", color: dataForm.planId ? "#ffffff" : "var(--text-muted)", border: "none", borderRadius: "10px", cursor: dataForm.planId ? "pointer" : "not-allowed", fontWeight: "700", fontSize: "15px" }}>
+              <button onClick={() => requirePin(buyData)} disabled={dataLoading || !dataForm.planId} style={{ width: "100%", padding: "14px", background: dataForm.planId ? "var(--cta-primary)" : "var(--border-color)", color: dataForm.planId ? "#ffffff" : "var(--text-muted)", border: "none", borderRadius: "10px", cursor: dataForm.planId ? "pointer" : "not-allowed", fontWeight: "700", fontSize: "15px" }}>
                 {dataLoading ? "Processing..." : dataForm.planName ? `Buy ${dataForm.planName}` : "Select a plan"}
               </button>
             </div>
@@ -1715,9 +1715,9 @@ const requestPinReset = async () => {
         {tab === "Electricity" && (
           <div>
             <h2 style={{ color: "var(--text-primary)", marginBottom: "16px" }}>⚡ Electricity Payment</h2>
-        <div style={{ background: "rgba(249,115,22,0.10)", border: "1px solid #f97316", borderRadius: "12px", padding: "16px", marginBottom: "16px", textAlign: "center" }}>
+        <div style={{ background: "rgba(255,194,26,0.10)", border: "1px solid var(--brand-yellow)", borderRadius: "12px", padding: "16px", marginBottom: "16px", textAlign: "center" }}>
           <p style={{ fontSize: "24px", margin: "0 0 8px" }}>🔧</p>
-          <p style={{ color: "#f97316", fontWeight: "700", margin: "0 0 4px" }}>Coming Soon</p>
+          <p style={{ color: "var(--cta-color)", fontWeight: "700", margin: "0 0 4px" }}>Coming Soon</p>
           <p style={{ color: "var(--text-muted)", fontSize: "13px", margin: 0 }}>This service is being activated. Check back soon!</p>
         </div>
 
@@ -1726,17 +1726,17 @@ const requestPinReset = async () => {
               <div style={{ display: "grid", gridTemplateColumns: "repeat(2, 1fr)", gap: "8px", marginBottom: "16px", width: "100%" }}>
                 {["IKEDC", "EKEDC", "AEDC", "PHEDC", "KAEDCO", "IBEDC", "KEDCO", "EEDC"].map(d => (
                   <button key={d} onClick={() => { setElecForm({...elecForm, disco: d}); setElecVerified(false); }}
-                    style={{ padding: "10px 6px", borderRadius: "8px", border: `2px solid ${elecForm.disco === d ? "#f97316" : "var(--border-color)"}`, background: elecForm.disco === d ? "rgba(249,115,22,0.10)" : "var(--bg-secondary)", color: elecForm.disco === d ? "#f97316" : "var(--text-muted)", fontWeight: "700", cursor: "pointer", fontSize: "11px", textAlign: "center", width: "100%" }}>{d}</button>
+                    style={{ padding: "10px 6px", borderRadius: "8px", border: `2px solid ${elecForm.disco === d ? "var(--brand-yellow)" : "var(--border-color)"}`, background: elecForm.disco === d ? "rgba(255,194,26,0.10)" : "var(--bg-secondary)", color: elecForm.disco === d ? "var(--cta-color)" : "var(--text-muted)", fontWeight: "700", cursor: "pointer", fontSize: "11px", textAlign: "center", width: "100%" }}>{d}</button>
                 ))}
               </div>
               <div style={{ display: "flex", gap: "8px", marginBottom: "16px" }}>
                 {["prepaid", "postpaid"].map(t => (
-                  <button key={t} onClick={() => setElecForm({...elecForm, meterType: t, customerName: ""})} style={{ flex: 1, padding: "10px", borderRadius: "8px", border: `2px solid ${elecForm.meterType === t ? "#f97316" : "var(--border-color)"}`, background: elecForm.meterType === t ? "rgba(249,115,22,0.10)" : "var(--bg-secondary)", color: elecForm.meterType === t ? "#f97316" : "var(--text-muted)", fontWeight: "700", cursor: "pointer", textTransform: "capitalize" }}>{t}</button>
+                  <button key={t} onClick={() => setElecForm({...elecForm, meterType: t, customerName: ""})} style={{ flex: 1, padding: "10px", borderRadius: "8px", border: `2px solid ${elecForm.meterType === t ? "var(--brand-yellow)" : "var(--border-color)"}`, background: elecForm.meterType === t ? "rgba(255,194,26,0.10)" : "var(--bg-secondary)", color: elecForm.meterType === t ? "var(--cta-color)" : "var(--text-muted)", fontWeight: "700", cursor: "pointer", textTransform: "capitalize" }}>{t}</button>
                 ))}
               </div>
               <input placeholder="Meter number" value={elecForm.meterNumber} onChange={e => { setElecForm({...elecForm, meterNumber: e.target.value}); setElecVerified(false); }} style={inp} />
               {!elecVerified ? (
-                <button onClick={verifyMeter} disabled={elecVerifying} style={{ width: "100%", padding: "12px", background: "var(--bg-secondary)", border: "1px solid #f97316", color: "var(--text-primary)", borderRadius: "10px", cursor: "pointer", fontWeight: "700", marginBottom: "12px" }}>
+                <button onClick={verifyMeter} disabled={elecVerifying} style={{ width: "100%", padding: "12px", background: "var(--bg-secondary)", border: "1px solid var(--brand-yellow)", color: "var(--text-primary)", borderRadius: "10px", cursor: "pointer", fontWeight: "700", marginBottom: "12px" }}>
                   {elecVerifying ? "Verifying..." : "Verify Meter"}
                 </button>
               ) : (
@@ -1746,12 +1746,12 @@ const requestPinReset = async () => {
               )}
               <div style={{ display: "flex", gap: "8px", marginBottom: "12px", flexWrap: "wrap" }}>
                 {[500, 1000, 2000, 5000].map(a => (
-                  <button key={a} onClick={() => setElecForm({...elecForm, amount: String(a)})} style={{ padding: "8px 16px", borderRadius: "8px", border: `1px solid ${elecForm.amount === String(a) ? "#f97316" : "var(--border-color)"}`, background: elecForm.amount === String(a) ? "rgba(249,115,22,0.10)" : "var(--bg-secondary)", color: elecForm.amount === String(a) ? "#f97316" : "var(--text-muted)", cursor: "pointer", fontWeight: "600", fontSize: "13px" }}>₦{a.toLocaleString()}</button>
+                  <button key={a} onClick={() => setElecForm({...elecForm, amount: String(a)})} style={{ padding: "8px 16px", borderRadius: "8px", border: `1px solid ${elecForm.amount === String(a) ? "var(--brand-yellow)" : "var(--border-color)"}`, background: elecForm.amount === String(a) ? "rgba(255,194,26,0.10)" : "var(--bg-secondary)", color: elecForm.amount === String(a) ? "var(--cta-color)" : "var(--text-muted)", cursor: "pointer", fontWeight: "600", fontSize: "13px" }}>₦{a.toLocaleString()}</button>
                 ))}
               </div>
               <input placeholder="Or enter custom amount (min N500)" type="number" value={elecForm.amount} onChange={e => setElecForm({...elecForm, amount: e.target.value})} style={inp} />
               <p style={{ color: "var(--text-muted)", fontSize: "12px", margin: "0 0 16px" }}>Available: ₦{(dashboard?.balance || 0).toLocaleString()}</p>
-              <button onClick={() => requirePin(payElectricity)} disabled={elecLoading || !elecVerified} style={{ width: "100%", padding: "14px", background: elecVerified ? "linear-gradient(135deg, #f97316, #dc2626)" : "var(--border-color)", color: elecVerified ? "#ffffff" : "var(--text-muted)", border: "none", borderRadius: "10px", cursor: elecVerified ? "pointer" : "not-allowed", fontWeight: "700", fontSize: "15px" }}>
+              <button onClick={() => requirePin(payElectricity)} disabled={elecLoading || !elecVerified} style={{ width: "100%", padding: "14px", background: elecVerified ? "var(--cta-primary)" : "var(--border-color)", color: elecVerified ? "#ffffff" : "var(--text-muted)", border: "none", borderRadius: "10px", cursor: elecVerified ? "pointer" : "not-allowed", fontWeight: "700", fontSize: "15px" }}>
                 {elecLoading ? "Processing..." : `Pay ₦${Number(elecForm.amount || 0).toLocaleString()} Electricity`}
               </button>
             </div>
@@ -1767,12 +1767,12 @@ const requestPinReset = async () => {
               <div style={{ display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: "8px", marginBottom: "16px" }}>
                 {["DSTV", "GOTV", "STARTIMES"].map(p => (
                   <button key={p} onClick={() => { setCtvForm({...ctvForm, provider: p, planId: "", planName: "", amount: "", customerName: ""}); setCtvVerified(false); fetchCtvPlans(p); }}
-                    style={{ padding: "12px 6px", borderRadius: "8px", border: `2px solid ${ctvForm.provider === p ? "#f97316" : "var(--border-color)"}`, background: ctvForm.provider === p ? "rgba(249,115,22,0.10)" : "var(--bg-secondary)", color: ctvForm.provider === p ? "#f97316" : "var(--text-muted)", fontWeight: "700", cursor: "pointer", fontSize: "12px", textAlign: "center" }}>{p}</button>
+                    style={{ padding: "12px 6px", borderRadius: "8px", border: `2px solid ${ctvForm.provider === p ? "var(--brand-yellow)" : "var(--border-color)"}`, background: ctvForm.provider === p ? "rgba(255,194,26,0.10)" : "var(--bg-secondary)", color: ctvForm.provider === p ? "var(--cta-color)" : "var(--text-muted)", fontWeight: "700", cursor: "pointer", fontSize: "12px", textAlign: "center" }}>{p}</button>
                 ))}
               </div>
               <input placeholder="Smartcard / IUC number" value={ctvForm.smartcardNumber} onChange={e => { setCtvForm({...ctvForm, smartcardNumber: e.target.value}); setCtvVerified(false); }} style={inp} />
               {!ctvVerified ? (
-                <button onClick={verifySmartcard} disabled={ctvVerifying} style={{ width: "100%", padding: "12px", background: "var(--bg-secondary)", border: "1px solid #f97316", color: "var(--text-primary)", borderRadius: "10px", cursor: "pointer", fontWeight: "700", marginBottom: "12px" }}>
+                <button onClick={verifySmartcard} disabled={ctvVerifying} style={{ width: "100%", padding: "12px", background: "var(--bg-secondary)", border: "1px solid var(--brand-yellow)", color: "var(--text-primary)", borderRadius: "10px", cursor: "pointer", fontWeight: "700", marginBottom: "12px" }}>
                   {ctvVerifying ? "Verifying..." : "Verify Smartcard"}
                 </button>
               ) : (
@@ -1785,8 +1785,8 @@ const requestPinReset = async () => {
                 <div style={{ maxHeight: "200px", overflowY: "auto", marginBottom: "12px", border: "1px solid var(--border-color)", borderRadius: "10px" }}>
                   {ctvPlans.map((plan, i) => (
                     <div key={i} onClick={() => setCtvForm({...ctvForm, planId: plan.id || plan.code || String(i), planName: plan.name || plan.description, amount: String(plan.price || plan.amount)})}
-                      style={{ padding: "12px 16px", borderBottom: "1px solid var(--border-light)", cursor: "pointer", background: ctvForm.planId === (plan.id || plan.code || String(i)) ? "rgba(249,115,22,0.10)" : "transparent", display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-                      <span style={{ color: ctvForm.planId === (plan.id || plan.code || String(i)) ? "#c2410c" : "var(--text-primary)", fontSize: "13px" }}>{plan.name || plan.description}</span>
+                      style={{ padding: "12px 16px", borderBottom: "1px solid var(--border-light)", cursor: "pointer", background: ctvForm.planId === (plan.id || plan.code || String(i)) ? "rgba(255,194,26,0.10)" : "transparent", display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+                      <span style={{ color: ctvForm.planId === (plan.id || plan.code || String(i)) ? "#765000" : "var(--text-primary)", fontSize: "13px" }}>{plan.name || plan.description}</span>
                       <span style={{ color: "var(--text-secondary)", fontWeight: "700", fontSize: "13px" }}>₦{(plan.price || plan.amount || 0).toLocaleString()}</span>
                     </div>
                   ))}
@@ -1798,7 +1798,7 @@ const requestPinReset = async () => {
                 </div>
               )}
               <p style={{ color: "var(--text-muted)", fontSize: "12px", margin: "0 0 16px" }}>Available: ₦{(dashboard?.balance || 0).toLocaleString()}</p>
-              <button onClick={() => requirePin(payCableTV)} disabled={ctvLoading || !ctvVerified || !ctvForm.planId} style={{ width: "100%", padding: "14px", background: (ctvVerified && ctvForm.planId) ? "linear-gradient(135deg, #f97316, #dc2626)" : "var(--border-color)", color: (ctvVerified && ctvForm.planId) ? "#ffffff" : "var(--text-muted)", border: "none", borderRadius: "10px", cursor: (ctvVerified && ctvForm.planId) ? "pointer" : "not-allowed", fontWeight: "700", fontSize: "15px" }}>
+              <button onClick={() => requirePin(payCableTV)} disabled={ctvLoading || !ctvVerified || !ctvForm.planId} style={{ width: "100%", padding: "14px", background: (ctvVerified && ctvForm.planId) ? "var(--cta-primary)" : "var(--border-color)", color: (ctvVerified && ctvForm.planId) ? "#ffffff" : "var(--text-muted)", border: "none", borderRadius: "10px", cursor: (ctvVerified && ctvForm.planId) ? "pointer" : "not-allowed", fontWeight: "700", fontSize: "15px" }}>
                 {ctvLoading ? "Processing..." : ctvForm.planName ? `Subscribe — ₦${Number(ctvForm.amount || 0).toLocaleString()}` : "Select a package"}
               </button>
             </div>
@@ -1809,9 +1809,9 @@ const requestPinReset = async () => {
         {tab === "Betting" && (
           <div>
             <h2 style={{ color: "var(--text-primary)", marginBottom: "16px" }}>🎯 Fund Betting Wallet</h2>
-        <div style={{ background: "rgba(249,115,22,0.10)", border: "1px solid #f97316", borderRadius: "12px", padding: "16px", marginBottom: "16px", textAlign: "center" }}>
+        <div style={{ background: "rgba(255,194,26,0.10)", border: "1px solid var(--brand-yellow)", borderRadius: "12px", padding: "16px", marginBottom: "16px", textAlign: "center" }}>
           <p style={{ fontSize: "24px", margin: "0 0 8px" }}>🔧</p>
-          <p style={{ color: "#f97316", fontWeight: "700", margin: "0 0 4px" }}>Coming Soon</p>
+          <p style={{ color: "var(--cta-color)", fontWeight: "700", margin: "0 0 4px" }}>Coming Soon</p>
           <p style={{ color: "var(--text-muted)", fontSize: "13px", margin: 0 }}>This service is being activated. Check back soon!</p>
         </div>
 
@@ -1820,18 +1820,18 @@ const requestPinReset = async () => {
               <div style={{ display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: "8px", marginBottom: "16px" }}>
                 {[{ id: "bet9ja", name: "Bet9ja", icon: "🎯" }, { id: "sportybet", name: "SportyBet", icon: "⚽" }, { id: "1xbet", name: "1xBet", icon: "🏆" }].map(p => (
                   <button key={p.id} onClick={() => setBetForm({...betForm, platform: p.id})}
-                    style={{ padding: "12px 6px", borderRadius: "8px", border: `2px solid ${betForm.platform === p.id ? "#f97316" : "var(--border-color)"}`, background: betForm.platform === p.id ? "rgba(249,115,22,0.10)" : "var(--bg-secondary)", color: betForm.platform === p.id ? "#f97316" : "var(--text-muted)", fontWeight: "700", cursor: "pointer", fontSize: "11px", textAlign: "center" }}>{p.icon} {p.name}</button>
+                    style={{ padding: "12px 6px", borderRadius: "8px", border: `2px solid ${betForm.platform === p.id ? "var(--brand-yellow)" : "var(--border-color)"}`, background: betForm.platform === p.id ? "rgba(255,194,26,0.10)" : "var(--bg-secondary)", color: betForm.platform === p.id ? "var(--cta-color)" : "var(--text-muted)", fontWeight: "700", cursor: "pointer", fontSize: "11px", textAlign: "center" }}>{p.icon} {p.name}</button>
                 ))}
               </div>
               <input placeholder="Your Betting User ID / Username" value={betForm.bettingId} onChange={e => setBetForm({...betForm, bettingId: e.target.value})} style={inp} />
               <div style={{ display: "flex", gap: "8px", marginBottom: "12px", flexWrap: "wrap" }}>
                 {[500, 1000, 2000, 5000].map(a => (
-                  <button key={a} onClick={() => setBetForm({...betForm, amount: String(a)})} style={{ padding: "8px 16px", borderRadius: "8px", border: `1px solid ${betForm.amount === String(a) ? "#f97316" : "var(--border-color)"}`, background: betForm.amount === String(a) ? "rgba(249,115,22,0.10)" : "var(--bg-secondary)", color: betForm.amount === String(a) ? "#f97316" : "var(--text-muted)", cursor: "pointer", fontWeight: "600", fontSize: "13px" }}>N{a.toLocaleString()}</button>
+                  <button key={a} onClick={() => setBetForm({...betForm, amount: String(a)})} style={{ padding: "8px 16px", borderRadius: "8px", border: `1px solid ${betForm.amount === String(a) ? "var(--brand-yellow)" : "var(--border-color)"}`, background: betForm.amount === String(a) ? "rgba(255,194,26,0.10)" : "var(--bg-secondary)", color: betForm.amount === String(a) ? "var(--cta-color)" : "var(--text-muted)", cursor: "pointer", fontWeight: "600", fontSize: "13px" }}>N{a.toLocaleString()}</button>
                 ))}
               </div>
               <input placeholder="Or enter custom amount (min N100)" type="number" value={betForm.amount} onChange={e => setBetForm({...betForm, amount: e.target.value})} style={inp} />
               <p style={{ color: "var(--text-muted)", fontSize: "12px", margin: "0 0 16px" }}>Available: N{(dashboard?.balance || 0).toLocaleString()}</p>
-              <button onClick={() => requirePin(fundBetting)} disabled={betLoading} style={{ width: "100%", padding: "14px", background: "linear-gradient(135deg, #f97316, #dc2626)", color: "#ffffff", border: "none", borderRadius: "10px", cursor: "pointer", fontWeight: "700", fontSize: "15px" }}>
+              <button onClick={() => requirePin(fundBetting)} disabled={betLoading} style={{ width: "100%", padding: "14px", background: "var(--cta-primary)", color: "#171717", border: "none", borderRadius: "10px", cursor: "pointer", fontWeight: "700", fontSize: "15px" }}>
                 {betLoading ? "Processing..." : `Fund N${Number(betForm.amount || 0).toLocaleString()} to ${betForm.platform || "Betting"} Wallet`}
               </button>
             </div>
@@ -1882,7 +1882,7 @@ const requestPinReset = async () => {
               </button>
             </div>
             {pinError && <p style={{ color:"#f87171",fontSize:"12px",marginBottom:"8px",fontWeight:"600" }}>{pinError}</p>}
-            <button onClick={confirmPin} disabled={pinLoading||pinInput.length!==4} style={{ width:"100%",padding:"12px",background:pinInput.length===4&&!pinLoading?"linear-gradient(135deg,#f97316,#dc2626)":"var(--bg-secondary)",color:pinInput.length===4&&!pinLoading?"#ffffff":"var(--text-muted)",border:"none",borderRadius:"10px",cursor:pinInput.length===4&&!pinLoading?"pointer":"not-allowed",fontWeight:"700",marginBottom:"10px",transition:"background 0.2s" }}>
+            <button onClick={confirmPin} disabled={pinLoading||pinInput.length!==4} style={{ width:"100%",padding:"12px",background:pinInput.length===4&&!pinLoading?"var(--cta-primary)":"var(--bg-secondary)",color:pinInput.length===4&&!pinLoading?"#ffffff":"var(--text-muted)",border:"none",borderRadius:"10px",cursor:pinInput.length===4&&!pinLoading?"pointer":"not-allowed",fontWeight:"700",marginBottom:"10px",transition:"background 0.2s" }}>
               {pinLoading ? "Verifying..." : "Confirm"}
             </button>
             <button onClick={requestPinReset} style={{ background:"none",border:"none",color:"#3b82f6",cursor:"pointer",fontSize:"13px",marginBottom:"10px",display:"block",width:"100%" }}>Forgot Wallet PIN?</button>
@@ -1906,7 +1906,7 @@ const requestPinReset = async () => {
               style={{ ...inp, textAlign: "center", fontSize: "24px", letterSpacing: "8px", marginBottom: "12px" }} />
             <input type="password" inputMode="numeric" autoComplete="new-password" maxLength={4} placeholder="Confirm 4-digit PIN" value={confirmNewPin} onChange={e => setConfirmNewPin(e.target.value.replace(/[^0-9]/g, ""))}
               style={{ ...inp, textAlign: "center", fontSize: "24px", letterSpacing: "8px", marginBottom: "16px", borderColor: confirmNewPin.length === 4 ? (confirmNewPin === newPin ? "#22c55e" : "#ef4444") : undefined }} />
-            <button onClick={setWalletPin} style={{ width: "100%", padding: "12px", background: "linear-gradient(135deg, #f97316, #dc2626)", color: "#ffffff", border: "none", borderRadius: "10px", cursor: "pointer", fontWeight: "700", marginBottom: "10px" }}>
+            <button onClick={setWalletPin} style={{ width: "100%", padding: "12px", background: "var(--cta-primary)", color: "#171717", border: "none", borderRadius: "10px", cursor: "pointer", fontWeight: "700", marginBottom: "10px" }}>
               Set PIN
             </button>
             <button onClick={() => setShowSetPin(false)} style={{ background: "none", border: "none", color: "var(--text-muted)", cursor: "pointer", fontSize: "13px" }}>Cancel</button>
@@ -1939,7 +1939,7 @@ const requestPinReset = async () => {
                 {confirmChangePin===changePin ? "✅ PINs match" : "❌ PINs do not match"}
               </p>
             )}
-            <button onClick={changeWalletPin} disabled={changeLoading||confirmChangePin!==changePin||changePin.length!==4} style={{width:"100%",padding:"12px",border:"none",borderRadius:"10px",background:(confirmChangePin===changePin&&changePin.length===4&&!changeLoading)?"linear-gradient(135deg,#f97316,#dc2626)":"var(--bg-secondary)",color:(confirmChangePin===changePin&&changePin.length===4&&!changeLoading)?"#ffffff":"var(--text-muted)",fontWeight:"700",cursor:(confirmChangePin===changePin&&changePin.length===4&&!changeLoading)?"pointer":"not-allowed",transition:"background 0.2s"}}>
+            <button onClick={changeWalletPin} disabled={changeLoading||confirmChangePin!==changePin||changePin.length!==4} style={{width:"100%",padding:"12px",border:"none",borderRadius:"10px",background:(confirmChangePin===changePin&&changePin.length===4&&!changeLoading)?"var(--cta-primary)":"var(--bg-secondary)",color:(confirmChangePin===changePin&&changePin.length===4&&!changeLoading)?"#ffffff":"var(--text-muted)",fontWeight:"700",cursor:(confirmChangePin===changePin&&changePin.length===4&&!changeLoading)?"pointer":"not-allowed",transition:"background 0.2s"}}>
               {changeLoading ? "Updating..." : "Change PIN"}
             </button>
             <button onClick={()=>{setShowChangePin(false);setOldPin("");setChangePin("");setConfirmChangePin("");}} style={{marginTop:"10px",width:"100%",background:"none",border:"none",cursor:"pointer",color:"var(--text-muted)",fontSize:"14px"}}>

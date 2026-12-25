@@ -28,7 +28,7 @@ export default function SellerDashboard() {
   const [images, setImages] = useState([]);
   const [uploading, setUploading] = useState(false);
   const [msg, setMsg] = useState("");
-  const [storefront, setStorefront] = useState({ storeDescription: "", storeBanner: "", storeLogo: "", storeColor: "#f97316" });
+  const [storefront, setStorefront] = useState({ storeDescription: "", storeBanner: "", storeLogo: "", storeColor: "#ffc21a" });
   const [newPayout, setNewPayout] = useState({ amount: "", bankName: "", accountNumber: "", accountName: "" });
   const [selectedDispute, setSelectedDispute] = useState(null);
   const [disputeReply, setDisputeReply] = useState("");
@@ -70,7 +70,7 @@ export default function SellerDashboard() {
         storeDescription: dashRes.data.seller?.storeDescription || "",
         storeBanner: dashRes.data.seller?.storeBanner || "",
         storeLogo: dashRes.data.seller?.storeLogo || "",
-        storeColor: dashRes.data.seller?.storeColor || "#f97316",
+        storeColor: dashRes.data.seller?.storeColor || "#ffc21a",
       });
     } catch (err) {
       if (err.response?.status === 401) navigate("/seller/login");
@@ -206,7 +206,7 @@ export default function SellerDashboard() {
   const TABS = ["Overview", "Analytics", "Orders", "Products", "Storefront", "Wallet", "Payouts", "Disputes", "Messages", "Promote"];
 
   const statCards = [
-    { label: "Revenue", value: `N${(analytics?.revenue || 0).toLocaleString()}`, color: "#f97316" },
+    { label: "Revenue", value: `N${(analytics?.revenue || 0).toLocaleString()}`, color: "var(--cta-color)" },
     { label: "Net (after commission)", value: `N${(analytics?.netRevenue || 0).toLocaleString()}`, color: "#22c55e" },
     { label: "Orders", value: analytics?.totalOrders || 0, color: "#3b82f6" },
     { label: "Products", value: analytics?.totalProducts || 0, color: "#a855f7" },
@@ -221,7 +221,7 @@ export default function SellerDashboard() {
         <div style={{ display: "flex", alignItems: "center", gap: "12px" }}>
           {data?.seller?.storeLogo && <img src={data.seller.storeLogo} style={{ width: "40px", height: "40px", borderRadius: "8px", objectFit: "cover" }} />}
           <div>
-            <h1 style={{ color: "#f97316", fontSize: "20px", fontWeight: "900", margin: 0 }}>{seller.storeName}</h1>
+            <h1 style={{ color: "var(--cta-color)", fontSize: "20px", fontWeight: "900", margin: 0 }}>{seller.storeName}</h1>
             <div style={{ display: "flex", alignItems: "center", gap: "6px" }}>
               {data?.seller?.verified && <span style={{ background: "#1d4ed8", color: "#ffffff", fontSize: "10px", fontWeight: "700", padding: "2px 8px", borderRadius: "999px" }}>VERIFIED</span>}
               <p style={{ color: "var(--text-muted)", fontSize: "12px", margin: 0 }}>{seller.email}</p>
@@ -237,7 +237,7 @@ export default function SellerDashboard() {
       {/* TABS */}
       <div style={{ display: "flex", gap: "6px", marginBottom: "20px", overflowX: "auto", paddingBottom: "4px" }}>
         {TABS.map(t => (
-          <button key={t} onClick={() => setTab(t)} style={{ padding: "8px 14px", borderRadius: "8px", border: "none", cursor: "pointer", fontWeight: "600", fontSize: "13px", whiteSpace: "nowrap", background: tab === t ? "linear-gradient(135deg, #f97316, #dc2626)" : "var(--bg-secondary)", color: tab === t ? "#fff" : "var(--text-secondary)" }}>{t}</button>
+          <button key={t} onClick={() => setTab(t)} style={{ padding: "8px 14px", borderRadius: "8px", border: "none", cursor: "pointer", fontWeight: "600", fontSize: "13px", whiteSpace: "nowrap", background: tab === t ? "var(--cta-primary)" : "var(--bg-secondary)", color: tab === t ? "#171717" : "var(--text-secondary)" }}>{t}</button>
         ))}
       </div>
 
@@ -260,7 +260,7 @@ export default function SellerDashboard() {
               analytics.topProducts.map((p, i) => (
                 <div key={i} style={{ display: "flex", justifyContent: "space-between", padding: "8px 0", borderBottom: "1px solid var(--border-light)" }}>
                   <span style={{ color: "var(--text-primary)", fontSize: "14px" }}>{p.name}</span>
-                  <span style={{ color: "#f97316", fontWeight: "700", fontSize: "14px" }}>N{p.revenue.toLocaleString()}</span>
+                  <span style={{ color: "var(--cta-color)", fontWeight: "700", fontSize: "14px" }}>N{p.revenue.toLocaleString()}</span>
                 </div>
               ))
             )}
@@ -287,7 +287,7 @@ export default function SellerDashboard() {
         <div>
           <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "16px" }}>
             <h2 style={{ color: "var(--text-primary)", margin: 0 }}>📊 Seller Analytics</h2>
-            <button onClick={fetchEnhanced} disabled={enhancedLoading} style={{ padding: "8px 16px", background: "linear-gradient(135deg, #f97316, #dc2626)", color: "#fff", border: "none", borderRadius: "8px", cursor: "pointer", fontWeight: "700", fontSize: "12px" }}>
+            <button onClick={fetchEnhanced} disabled={enhancedLoading} style={{ padding: "8px 16px", background: "var(--cta-primary)", color: "#171717", border: "none", borderRadius: "8px", cursor: "pointer", fontWeight: "700", fontSize: "12px" }}>
               {enhancedLoading ? "Loading..." : "🔄 Load Full Analytics"}
             </button>
           </div>
@@ -295,7 +295,7 @@ export default function SellerDashboard() {
           {/* KPI CARDS */}
           <div style={{ display: "grid", gridTemplateColumns: "repeat(2, 1fr)", gap: "10px", marginBottom: "16px" }}>
             {[
-              { label: "Total Revenue", value: `₦${(enhanced?.totalRevenue || analytics?.revenue || 0).toLocaleString()}`, color: "#f97316" },
+              { label: "Total Revenue", value: `₦${(enhanced?.totalRevenue || analytics?.revenue || 0).toLocaleString()}`, color: "var(--cta-color)" },
               { label: "Total Orders", value: enhanced?.totalOrders || analytics?.totalOrders || 0, color: "#3b82f6" },
               { label: "Avg Order Value", value: `₦${(enhanced?.avgOrderValue || 0).toLocaleString()}`, color: "#22c55e" },
               { label: "Repeat Buyers", value: `${enhanced?.repeatRate || 0}%`, color: "#a855f7" },
@@ -309,12 +309,12 @@ export default function SellerDashboard() {
 
           {enhanced && (<>
             {/* Revenue Forecast */}
-            <div style={{ background: "var(--bg-secondary)", border: "1px solid #f97316", borderRadius: "12px", padding: "16px", marginBottom: "16px", display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+            <div style={{ background: "var(--bg-secondary)", border: "1px solid var(--brand-yellow)", borderRadius: "12px", padding: "16px", marginBottom: "16px", display: "flex", justifyContent: "space-between", alignItems: "center" }}>
               <div>
-                <p style={{ color: "#f97316", fontWeight: "700", fontSize: "13px", margin: "0 0 4px" }}>📈 Revenue Forecast (Next 7 days)</p>
+                <p style={{ color: "var(--cta-color)", fontWeight: "700", fontSize: "13px", margin: "0 0 4px" }}>📈 Revenue Forecast (Next 7 days)</p>
                 <p style={{ color: "var(--text-muted)", fontSize: "12px", margin: 0 }}>Based on your last 4 weeks trend</p>
               </div>
-              <p style={{ color: "#f97316", fontWeight: "900", fontSize: "24px", margin: 0 }}>₦{enhanced.forecastNextWeek.toLocaleString()}</p>
+              <p style={{ color: "var(--cta-color)", fontWeight: "900", fontSize: "24px", margin: 0 }}>₦{enhanced.forecastNextWeek.toLocaleString()}</p>
             </div>
 
             {/* Low Stock Alerts */}
@@ -335,7 +335,7 @@ export default function SellerDashboard() {
               <p style={{ color: "var(--text-primary)", fontWeight: "700", fontSize: "14px", margin: "0 0 12px" }}>🔽 Conversion Funnel</p>
               {[
                 { label: "👁 Product Views", value: enhanced.funnel?.views || 0, color: "#3b82f6" },
-                { label: "�� Add to Cart", value: enhanced.funnel?.carts || 0, color: "#f97316" },
+                { label: "�� Add to Cart", value: enhanced.funnel?.carts || 0, color: "var(--cta-color)" },
                 { label: "✅ Purchases", value: enhanced.funnel?.purchases || 0, color: "#22c55e" },
               ].map((s, i) => {
                 const max = enhanced.funnel?.views || 1;
@@ -363,7 +363,7 @@ export default function SellerDashboard() {
                   const h = Math.max((w.revenue / max) * 70, 4);
                   return (
                     <div key={i} style={{ flex: 1, display: "flex", flexDirection: "column", alignItems: "center", gap: "4px" }}>
-                      <div style={{ width: "100%", height: `${h}px`, background: i === 6 ? "linear-gradient(135deg, #f97316, #dc2626)" : "var(--border-color)", borderRadius: "4px 4px 0 0" }} />
+                      <div style={{ width: "100%", height: `${h}px`, background: i === 6 ? "var(--cta-primary)" : "var(--border-color)", borderRadius: "4px 4px 0 0" }} />
                       <p style={{ color: "var(--text-muted)", fontSize: "9px", margin: 0 }}>{w.week}</p>
                     </div>
                   );
@@ -380,7 +380,7 @@ export default function SellerDashboard() {
                   const max = Math.max(...enhanced.peakHours.map(x => x.orders), 1);
                   const height = Math.max((h.orders / max) * 50, 2);
                   return (
-                    <div key={i} style={{ flex: 1, height: `${height}px`, background: i === enhanced.peakHour ? "#f97316" : "var(--border-color)", borderRadius: "2px 2px 0 0", title: `${h.hour}: ${h.orders} orders` }} />
+                    <div key={i} style={{ flex: 1, height: `${height}px`, background: i === enhanced.peakHour ? "var(--brand-yellow)" : "var(--border-color)", borderRadius: "2px 2px 0 0", title: `${h.hour}: ${h.orders} orders` }} />
                   );
                 })}
               </div>
@@ -415,10 +415,10 @@ export default function SellerDashboard() {
                   <div key={i} style={{ marginBottom: "12px" }}>
                     <div style={{ display: "flex", justifyContent: "space-between", marginBottom: "4px" }}>
                       <span style={{ color: "var(--text-primary)", fontSize: "13px" }}>{p.name}</span>
-                      <span style={{ color: "#f97316", fontWeight: "700", fontSize: "13px" }}>₦{p.revenue.toLocaleString()}</span>
+                      <span style={{ color: "var(--cta-color)", fontWeight: "700", fontSize: "13px" }}>₦{p.revenue.toLocaleString()}</span>
                     </div>
                     <div style={{ background: "var(--border-color)", borderRadius: "4px", height: "6px" }}>
-                      <div style={{ background: "linear-gradient(135deg, #f97316, #dc2626)", borderRadius: "4px", height: "6px", width: `${pct}%` }} />
+                      <div style={{ background: "var(--cta-primary)", borderRadius: "4px", height: "6px", width: `${pct}%` }} />
                     </div>
                     <span style={{ color: "var(--text-muted)", fontSize: "11px" }}>{p.units} units sold</span>
                   </div>
@@ -458,7 +458,7 @@ export default function SellerDashboard() {
                       </p>
                     </div>
                     <div style={{ textAlign: "right" }}>
-                      <strong style={{ color: "#f97316" }}>
+                      <strong style={{ color: "var(--cta-color)" }}>
                         ₦{Number(order.sellerAmount || 0).toLocaleString()}
                       </strong>
                       <p style={{ color: "var(--text-muted)", fontSize: "12px", margin: "5px 0" }}>
@@ -555,13 +555,13 @@ export default function SellerDashboard() {
         <div>
           <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "16px" }}>
             <h2 style={{ color: "var(--text-primary)", margin: 0 }}>My Products</h2>
-            <button onClick={() => setShowAddProduct(!showAddProduct)} style={{ padding: "10px 20px", background: "linear-gradient(135deg, #f97316, #dc2626)", color: "#fff", border: "none", borderRadius: "10px", cursor: "pointer", fontWeight: "700" }}>
+            <button onClick={() => setShowAddProduct(!showAddProduct)} style={{ padding: "10px 20px", background: "var(--cta-primary)", color: "#171717", border: "none", borderRadius: "10px", cursor: "pointer", fontWeight: "700" }}>
               {showAddProduct ? "Cancel" : "+ Add Product"}
             </button>
           </div>
           {showAddProduct && (
             <div style={{ background: "var(--bg-card)", border: "1px solid var(--border-color)", borderRadius: "12px", padding: "20px", marginBottom: "20px" }}>
-              <h3 style={{ color: "#f97316", marginBottom: "16px" }}>Add New Product</h3>
+              <h3 style={{ color: "var(--cta-color)", marginBottom: "16px" }}>Add New Product</h3>
               <input placeholder="Product Name *" value={newProduct.name} onChange={e => setNewProduct({...newProduct, name: e.target.value})} style={inp} />
               <input placeholder="Price (N) *" type="number" value={newProduct.price} onChange={e => setNewProduct({...newProduct, price: e.target.value})} style={inp} />
               <input placeholder="Stock *" type="number" value={newProduct.stock} onChange={e => setNewProduct({...newProduct, stock: e.target.value})} style={inp} />
@@ -604,7 +604,7 @@ export default function SellerDashboard() {
                 {variants.map((v, i) => (
                   <div key={i} style={{ background: "var(--bg-secondary)", border: "1px solid var(--border-color)", borderRadius: "10px", padding: "14px", marginBottom: "10px" }}>
                     <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "10px" }}>
-                      <p style={{ color: "#f97316", fontWeight: "700", fontSize: "13px", margin: 0 }}>Variant {i + 1}</p>
+                      <p style={{ color: "var(--cta-color)", fontWeight: "700", fontSize: "13px", margin: 0 }}>Variant {i + 1}</p>
                       {variants.length > 1 && <button onClick={() => removeVariant(i)} style={{ background: "#dc2626", border: "none", color: "#fff", borderRadius: "6px", padding: "4px 10px", cursor: "pointer", fontSize: "11px" }}>Remove</button>}
                     </div>
                     <input placeholder="Variant name (e.g. 128GB Black)" value={v.name} onChange={e => updateVariant(i, "name", e.target.value)} style={{ ...inp, marginBottom: "8px" }} />
@@ -637,7 +637,7 @@ export default function SellerDashboard() {
                 ))}
               </div>
 
-              <button onClick={addProduct} style={{ width: "100%", padding: "12px", background: "linear-gradient(135deg, #f97316, #dc2626)", color: "#fff", border: "none", borderRadius: "10px", cursor: "pointer", fontWeight: "700", fontSize: "15px" }}>Add Product</button>
+              <button onClick={addProduct} style={{ width: "100%", padding: "12px", background: "var(--cta-primary)", color: "#171717", border: "none", borderRadius: "10px", cursor: "pointer", fontWeight: "700", fontSize: "15px" }}>Add Product</button>
             </div>
           )}
           <div style={{ display: "flex", flexDirection: "column", gap: "12px" }}>
@@ -648,7 +648,7 @@ export default function SellerDashboard() {
                 <img src={p.images?.[0] || "https://placehold.co/60x60?text=No+Image"} style={{ width: "60px", height: "60px", objectFit: "cover", borderRadius: "8px", flexShrink: 0 }} />
                 <div style={{ flex: 1 }}>
                   <p style={{ color: "var(--text-primary)", fontWeight: "700", margin: "0 0 2px" }}>{p.name}</p>
-                  <p style={{ color: "#f97316", fontWeight: "700", margin: "0 0 2px" }}>N{p.price?.toLocaleString()}</p>
+                  <p style={{ color: "var(--cta-color)", fontWeight: "700", margin: "0 0 2px" }}>N{p.price?.toLocaleString()}</p>
                   <p style={{ color: "var(--text-muted)", fontSize: "12px", margin: 0 }}>Stock: {p.stock} | Rating: {p.rating || 0}</p>
                 </div>
                 {FEATURES.devicePassport && (<button onClick={() => setPassportFor(p)} style={{ background: "transparent", color: "var(--text-primary)", border: "1px solid var(--border-color)", borderRadius: "8px", padding: "8px 12px", cursor: "pointer", fontSize: "13px", fontWeight: "600", flexShrink: 0 }}>Passport</button>)}
@@ -668,10 +668,10 @@ export default function SellerDashboard() {
         <div>
           <h2 style={{ color: "var(--text-primary)", marginBottom: "16px" }}>Customize Your Storefront</h2>
           <div style={{ background: "var(--bg-card)", border: "1px solid var(--border-color)", borderRadius: "12px", padding: "20px", marginBottom: "16px" }}>
-            <div style={{ background: storefront.storeColor || "#f97316", borderRadius: "12px", padding: "24px", marginBottom: "20px", textAlign: "center" }}>
+            <div style={{ background: storefront.storeColor || "#ffc21a", borderRadius: "12px", padding: "24px", marginBottom: "20px", textAlign: "center" }}>
               {storefront.storeLogo && <img src={storefront.storeLogo} style={{ width: "60px", height: "60px", borderRadius: "50%", objectFit: "cover", marginBottom: "8px" }} />}
-              <h2 style={{ color: "var(--text-primary)", margin: 0 }}>{seller.storeName}</h2>
-              <p style={{ color: "rgba(255,255,255,0.8)", fontSize: "14px" }}>{storefront.storeDescription || "Add your store description"}</p>
+              <h2 style={{ color: "#171717", margin: 0 }}>{seller.storeName}</h2>
+              <p style={{ color: "rgba(23,23,23,0.78)", fontSize: "14px" }}>{storefront.storeDescription || "Add your store description"}</p>
             </div>
             <input placeholder="Store Logo URL" value={storefront.storeLogo} onChange={e => setStorefront({...storefront, storeLogo: e.target.value})} style={inp} />
             <input placeholder="Store Banner URL" value={storefront.storeBanner} onChange={e => setStorefront({...storefront, storeBanner: e.target.value})} style={inp} />
@@ -680,9 +680,9 @@ export default function SellerDashboard() {
               <input type="color" value={storefront.storeColor} onChange={e => setStorefront({...storefront, storeColor: e.target.value})} style={{ width: "60px", height: "40px", border: "none", borderRadius: "8px", cursor: "pointer" }} />
             </div>
             <textarea placeholder="Store Description" value={storefront.storeDescription} onChange={e => setStorefront({...storefront, storeDescription: e.target.value})} style={{ ...inp, height: "100px", resize: "vertical" }} />
-            <button onClick={saveStorefront} style={{ width: "100%", padding: "12px", background: "linear-gradient(135deg, #f97316, #dc2626)", color: "#fff", border: "none", borderRadius: "10px", cursor: "pointer", fontWeight: "700" }}>Save Storefront</button>
+            <button onClick={saveStorefront} style={{ width: "100%", padding: "12px", background: "var(--cta-primary)", color: "#171717", border: "none", borderRadius: "10px", cursor: "pointer", fontWeight: "700" }}>Save Storefront</button>
             <p style={{ color: "var(--text-muted)", fontSize: "13px", marginTop: "12px", textAlign: "center" }}>
-              Your store: <a href={`/store/${seller.id}`} style={{ color: "#f97316" }}>View Storefront</a>
+              Your store: <a href={`/store/${seller.id}`} style={{ color: "var(--cta-color)" }}>View Storefront</a>
             </p>
           </div>
         </div>
@@ -701,7 +701,7 @@ export default function SellerDashboard() {
                 const banksRes = await axios.get(`${API}/api/pay/banks`);
                 setBanks(banksRes.data || []);
               } catch { setMsg("Failed to load wallet"); }
-            }} style={{ padding: "12px 24px", background: "linear-gradient(135deg,#f97316,#dc2626)", color: "var(--text-primary)", border: "none", borderRadius: "10px", cursor: "pointer", fontWeight: "700", marginBottom: "16px" }}>
+            }} style={{ padding: "12px 24px", background: "var(--cta-primary)", color: "var(--text-primary)", border: "none", borderRadius: "10px", cursor: "pointer", fontWeight: "700", marginBottom: "16px" }}>
               Load Wallet
             </button>
           ) : (
@@ -709,7 +709,7 @@ export default function SellerDashboard() {
               <div style={{ display: "grid", gridTemplateColumns: "repeat(3,1fr)", gap: "10px", marginBottom: "20px" }}>
                 {[
                   { label: "Available Balance", value: `N${(sellerWallet.balance||0).toLocaleString()}`, color: "#22c55e" },
-                  { label: "Total Earnings", value: `N${(sellerWallet.totalEarnings||0).toLocaleString()}`, color: "#f97316" },
+                  { label: "Total Earnings", value: `N${(sellerWallet.totalEarnings||0).toLocaleString()}`, color: "var(--cta-color)" },
                   { label: "Total Withdrawn", value: `N${(sellerWallet.totalWithdrawn||0).toLocaleString()}`, color: "#3b82f6" },
                 ].map((k,i) => (
                   <div key={i} style={{ background: "var(--bg-card)", border: "1px solid var(--border-color)", borderRadius: "12px", padding: "16px" }}>
@@ -769,7 +769,7 @@ export default function SellerDashboard() {
                     setWithdrawForm({ amount: "", bankCode: "", accountNumber: "", accountName: "", bankName: "" });
                   } catch (err) { setMsg(err.response?.data?.error || "Withdrawal failed"); }
                   finally { setWithdrawLoading(false); }
-                }} disabled={withdrawLoading || !withdrawForm.accountName} style={{ width: "100%", padding: "14px", background: withdrawForm.accountName ? "linear-gradient(135deg,#f97316,#dc2626)" : "#333", color: "var(--text-primary)", border: "none", borderRadius: "10px", cursor: withdrawForm.accountName ? "pointer" : "not-allowed", fontWeight: "700" }}>
+                }} disabled={withdrawLoading || !withdrawForm.accountName} style={{ width: "100%", padding: "14px", background: withdrawForm.accountName ? "var(--cta-primary)" : "#333", color: "var(--text-primary)", border: "none", borderRadius: "10px", cursor: withdrawForm.accountName ? "pointer" : "not-allowed", fontWeight: "700" }}>
                   {withdrawLoading ? "Processing..." : `Withdraw N${Number(withdrawForm.amount||0).toLocaleString()}`}
                 </button>
               </div>
@@ -797,7 +797,7 @@ export default function SellerDashboard() {
 
           {/* Bank Details Section */}
           <div style={{ background: "var(--bg-card)", border: "1px solid var(--border-color)", borderRadius: "12px", padding: "20px", marginBottom: "20px" }}>
-            <h3 style={{ color: "#f97316", marginBottom: "4px", fontSize: "16px" }}>🏦 Payout Bank Account</h3>
+            <h3 style={{ color: "var(--cta-color)", marginBottom: "4px", fontSize: "16px" }}>🏦 Payout Bank Account</h3>
             <p style={{ color: "var(--text-muted)", fontSize: "13px", marginBottom: "16px" }}>This account receives your automatic weekly payouts every Friday.</p>
             {bankDetails?.accountName ? (
               <div style={{ background: "rgba(34,197,94,0.10)", border: "1px solid #22c55e33", borderRadius: "10px", padding: "16px", marginBottom: "16px" }}>
@@ -904,7 +904,7 @@ export default function SellerDashboard() {
 
           {/* Payout Request Section */}
           <div style={{ background: "var(--bg-card)", border: "1px solid var(--border-color)", borderRadius: "12px", padding: "20px", marginBottom: "20px" }}>
-            <h3 style={{ color: "#f97316", marginBottom: "4px", fontSize: "16px" }}>Request Manual Payout</h3>
+            <h3 style={{ color: "var(--cta-color)", marginBottom: "4px", fontSize: "16px" }}>Request Manual Payout</h3>
             <p style={{ color: "var(--text-muted)", fontSize: "13px", marginBottom: "12px" }}>Available: ₦{(analytics?.netRevenue || 0).toLocaleString()} · Auto-payout runs every Friday</p>
             <input placeholder="Amount (₦)" type="number" value={newPayout.amount} onChange={e => setNewPayout({...newPayout, amount: e.target.value})} style={inp} />
             {bankDetails?.accountName ? (
@@ -927,7 +927,7 @@ export default function SellerDashboard() {
                 setNewPayout({ amount: "", bankName: "", accountNumber: "", accountName: "" });
                 setMsg("✅ Payout request submitted!");
               } catch (err) { setMsg(err.response?.data?.error || "Failed to request payout"); }
-            }} disabled={!bankDetails?.accountName} style={{ width: "100%", padding: "12px", background: bankDetails?.accountName ? "linear-gradient(135deg,#f97316,#dc2626)" : "#333", color: "#fff", border: "none", borderRadius: "10px", cursor: bankDetails?.accountName ? "pointer" : "not-allowed", fontWeight: "700" }}>
+            }} disabled={!bankDetails?.accountName} style={{ width: "100%", padding: "12px", background: bankDetails?.accountName ? "var(--cta-primary)" : "#333", color: "#171717", border: "none", borderRadius: "10px", cursor: bankDetails?.accountName ? "pointer" : "not-allowed", fontWeight: "700" }}>
               Request Payout
             </button>
             {msg && <p style={{ color: msg.startsWith("✅") ? "#22c55e" : "#ef4444", fontSize: "13px", marginTop: "10px" }}>{msg}</p>}
@@ -966,7 +966,7 @@ export default function SellerDashboard() {
               </div>
               <div style={{ display: "flex", flexDirection: "column", gap: "10px", marginBottom: "16px" }}>
                 {selectedDispute.messages.map((m, i) => (
-                  <div key={i} style={{ alignSelf: m.senderType === "seller" ? "flex-end" : "flex-start", background: m.senderType === "seller" ? "rgba(249,115,22,0.10)" : "var(--bg-secondary)", border: `1px solid ${m.senderType === "seller" ? "#f97316" : "#333"}`, borderRadius: "10px", padding: "12px", maxWidth: "80%" }}>
+                  <div key={i} style={{ alignSelf: m.senderType === "seller" ? "flex-end" : "flex-start", background: m.senderType === "seller" ? "rgba(255,194,26,0.10)" : "var(--bg-secondary)", border: `1px solid ${m.senderType === "seller" ? "var(--brand-yellow)" : "#333"}`, borderRadius: "10px", padding: "12px", maxWidth: "80%" }}>
                     <p style={{ color: "var(--text-muted)", fontSize: "11px", margin: "0 0 4px" }}>{m.sender}</p>
                     <p style={{ color: "var(--text-primary)", fontSize: "14px", margin: 0 }}>{m.message}</p>
                   </div>
@@ -974,7 +974,7 @@ export default function SellerDashboard() {
               </div>
               <div style={{ display: "flex", gap: "8px" }}>
                 <input value={disputeReply} onChange={e => setDisputeReply(e.target.value)} placeholder="Type your response..." style={{ ...inp, marginBottom: 0, flex: 1 }} />
-                <button onClick={replyDispute} style={{ padding: "12px 20px", background: "linear-gradient(135deg, #f97316, #dc2626)", color: "#fff", border: "none", borderRadius: "10px", cursor: "pointer", fontWeight: "700" }}>Send</button>
+                <button onClick={replyDispute} style={{ padding: "12px 20px", background: "var(--cta-primary)", color: "#171717", border: "none", borderRadius: "10px", cursor: "pointer", fontWeight: "700" }}>Send</button>
               </div>
             </div>
           ) : (
@@ -1000,8 +1000,8 @@ export default function SellerDashboard() {
           <p style={{ color: "var(--text-muted)", fontSize: "13px", marginBottom: "16px" }}>Sponsored products appear first in AI search results — ₦2,000/week per product</p>
 
           {/* How it works */}
-          <div style={{ background: "var(--bg-secondary)", border: "1px solid #f97316", borderRadius: "12px", padding: "16px", marginBottom: "16px" }}>
-            <p style={{ color: "#f97316", fontWeight: "700", fontSize: "14px", margin: "0 0 10px" }}>How Sponsored Listings Work</p>
+          <div style={{ background: "var(--bg-secondary)", border: "1px solid var(--brand-yellow)", borderRadius: "12px", padding: "16px", marginBottom: "16px" }}>
+            <p style={{ color: "var(--cta-color)", fontWeight: "700", fontSize: "14px", margin: "0 0 10px" }}>How Sponsored Listings Work</p>
             <div style={{ display: "flex", flexDirection: "column", gap: "6px" }}>
               {["🔍 Your product appears at the TOP of AI search results", "📢 Marked with a 'Sponsored' badge for visibility", "⏱ Runs for exactly 7 days from activation", "💰 ₦2,000 deducted from your seller wallet"].map((tip, i) => (
                 <p key={i} style={{ color: "var(--text-muted)", fontSize: "13px", margin: 0 }}>{tip}</p>
@@ -1034,7 +1034,7 @@ export default function SellerDashboard() {
                         setSponsored(sRes.data || []);
                       } catch (err) { setMsg(err.response?.data?.error || "Failed to sponsor"); }
                       finally { setSponsoredLoading(false); }
-                    }} disabled={sponsoredLoading} style={{ padding: "8px 14px", background: "linear-gradient(135deg, #f97316, #dc2626)", color: "#fff", border: "none", borderRadius: "8px", cursor: "pointer", fontWeight: "700", fontSize: "12px", flexShrink: 0 }}>
+                    }} disabled={sponsoredLoading} style={{ padding: "8px 14px", background: "var(--cta-primary)", color: "#171717", border: "none", borderRadius: "8px", cursor: "pointer", fontWeight: "700", fontSize: "12px", flexShrink: 0 }}>
                       📢 Sponsor — ₦2,000
                     </button>
                   </div>
@@ -1056,10 +1056,10 @@ export default function SellerDashboard() {
               sponsored.map((s, i) => {
                 const daysLeft = Math.ceil((new Date(s.expiresAt) - new Date()) / (1000*60*60*24));
                 return (
-                  <div key={i} style={{ background: "var(--bg-secondary)", border: `1px solid ${s.status === "active" ? "#f97316" : "#333"}`, borderRadius: "10px", padding: "14px", marginBottom: "8px" }}>
+                  <div key={i} style={{ background: "var(--bg-secondary)", border: `1px solid ${s.status === "active" ? "var(--brand-yellow)" : "#333"}`, borderRadius: "10px", padding: "14px", marginBottom: "8px" }}>
                     <div style={{ display: "flex", justifyContent: "space-between", marginBottom: "4px" }}>
                       <p style={{ color: "var(--text-primary)", fontWeight: "700", fontSize: "13px", margin: 0 }}>{s.productName}</p>
-                      <span style={{ background: s.status === "active" ? "rgba(249,115,22,0.10)" : "var(--bg-secondary)", color: s.status === "active" ? "#c2410c" : "var(--text-secondary)", padding: "2px 10px", borderRadius: "20px", fontSize: "11px", fontWeight: "700" }}>{s.status === "active" ? `${daysLeft}d left` : "EXPIRED"}</span>
+                      <span style={{ background: s.status === "active" ? "rgba(255,194,26,0.10)" : "var(--bg-secondary)", color: s.status === "active" ? "#765000" : "var(--text-secondary)", padding: "2px 10px", borderRadius: "20px", fontSize: "11px", fontWeight: "700" }}>{s.status === "active" ? `${daysLeft}d left` : "EXPIRED"}</span>
                     </div>
                     <p style={{ color: "var(--text-muted)", fontSize: "11px", margin: 0 }}>Expires: {new Date(s.expiresAt).toLocaleDateString("en-NG")}</p>
                   </div>
@@ -1082,7 +1082,7 @@ export default function SellerDashboard() {
               </div>
               <div style={{ display: "flex", flexDirection: "column", gap: "10px", marginBottom: "16px" }}>
                 {selectedThread.messages.map((m, i) => (
-                  <div key={i} style={{ alignSelf: m.senderType === "seller" ? "flex-end" : "flex-start", background: m.senderType === "seller" ? "rgba(249,115,22,0.10)" : "var(--bg-secondary)", border: `1px solid ${m.senderType === "seller" ? "#f97316" : "#333"}`, borderRadius: "10px", padding: "12px", maxWidth: "80%" }}>
+                  <div key={i} style={{ alignSelf: m.senderType === "seller" ? "flex-end" : "flex-start", background: m.senderType === "seller" ? "rgba(255,194,26,0.10)" : "var(--bg-secondary)", border: `1px solid ${m.senderType === "seller" ? "var(--brand-yellow)" : "#333"}`, borderRadius: "10px", padding: "12px", maxWidth: "80%" }}>
                     <p style={{ color: "var(--text-muted)", fontSize: "11px", margin: "0 0 4px" }}>{m.sender}</p>
                     <p style={{ color: "var(--text-primary)", fontSize: "14px", margin: 0 }}>{m.message}</p>
                   </div>
@@ -1090,7 +1090,7 @@ export default function SellerDashboard() {
               </div>
               <div style={{ display: "flex", gap: "8px" }}>
                 <input value={msgReply} onChange={e => setMsgReply(e.target.value)} placeholder="Type your reply..." style={{ ...inp, marginBottom: 0, flex: 1 }} />
-                <button onClick={replyMessage} style={{ padding: "12px 20px", background: "linear-gradient(135deg, #f97316, #dc2626)", color: "#fff", border: "none", borderRadius: "10px", cursor: "pointer", fontWeight: "700" }}>Send</button>
+                <button onClick={replyMessage} style={{ padding: "12px 20px", background: "var(--cta-primary)", color: "#171717", border: "none", borderRadius: "10px", cursor: "pointer", fontWeight: "700" }}>Send</button>
               </div>
             </div>
           ) : (
