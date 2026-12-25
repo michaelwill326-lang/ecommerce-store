@@ -322,6 +322,83 @@ export default function Home() {
           </section>
         )}
 
+        {/* PHONE VERIFICATION PROMO */}
+        <section style={{
+          margin: "24px 0",
+          padding: "24px",
+          borderRadius: "18px",
+          background: "var(--bg-card)",
+          border: "1px solid var(--border-color)",
+          boxShadow: "0 8px 28px var(--shadow)",
+          display: "flex",
+          alignItems: "center",
+          justifyContent: "space-between",
+          gap: "20px",
+          flexWrap: "wrap"
+        }}>
+          <div style={{ flex: "1 1 260px" }}>
+            <span style={{
+              color: "var(--cta-color)",
+              fontSize: "11px",
+              fontWeight: "800",
+              letterSpacing: "1px"
+            }}>
+              BUY WITH CONFIDENCE
+            </span>
+
+            <h2 style={{
+              color: "var(--text-primary)",
+              fontSize: "clamp(19px, 3vw, 25px)",
+              fontWeight: "900",
+              margin: "8px 0"
+            }}>
+              🔍 Check before you buy.
+            </h2>
+
+            <p style={{
+              color: "var(--text-secondary)",
+              fontSize: "13px",
+              lineHeight: 1.7,
+              margin: "0 0 14px"
+            }}>
+              Don't take chances with your next phone. Use IMEI lookup
+              or photo analysis to help check a device before purchasing.
+            </p>
+
+            <div style={{ display: "flex", gap: "8px", flexWrap: "wrap" }}>
+              {["IMEI Lookup", "📷 Photo Analysis", "🛡️ Device Verification"].map(item => (
+                <span key={item} style={{
+                  padding: "6px 10px",
+                  borderRadius: "999px",
+                  background: "var(--bg-secondary)",
+                  border: "1px solid var(--border-color)",
+                  color: "var(--text-secondary)",
+                  fontSize: "11px",
+                  fontWeight: "700"
+                }}>
+                  {item}
+                </span>
+              ))}
+            </div>
+          </div>
+
+          <Link to="/phone-checker" style={{
+            display: "inline-flex",
+            alignItems: "center",
+            justifyContent: "center",
+            padding: "13px 22px",
+            borderRadius: "12px",
+            background: "var(--cta-color)",
+            color: "var(--cta-text)",
+            textDecoration: "none",
+            fontWeight: "800",
+            fontSize: "13px",
+            whiteSpace: "nowrap"
+          }}>
+            Check a Device →
+          </Link>
+        </section>
+
         {/* 💳 TECHMART PAY PROMO */}
         {FEATURES.payPromo && (
         <div style={{ margin:"0 0 20px", position:"relative", overflow:"hidden", borderRadius:"18px", background:"var(--bg-card)", border:"1px solid var(--border-color)", boxShadow:"0 8px 32px var(--shadow)" }}>
