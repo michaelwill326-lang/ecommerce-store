@@ -94,7 +94,10 @@ function Field({ id, label, value, onChange, max, placeholder }) {
   );
 }
 
-export function PassportEditorView({ form, setForm, onSave, onClose, saving, loading, message, error, productName }) {
+export function PassportEditorView({
+  form, setForm, onSave, onClose, saving, loading, message, error, productName,
+  imei, setImei, imeiLoading, runImeiCheck, imeiCheckResult, imeiError, productId
+}) {
   const set = (key, value) => setForm({ ...form, [key]: value });
   const setRepair = (i, key, value) => set("repairs", form.repairs.map((r, k) => (k === i ? { ...r, [key]: value } : r)));
   const setFault = (i, value) => set("knownFaults", form.knownFaults.map((f, k) => (k === i ? value : f)));
@@ -299,6 +302,23 @@ export default function PassportEditor({ productId, productName, token, onClose 
   };
 
   return (
-    <PassportEditorView form={form} setForm={setForm} onSave={save} onClose={onClose} saving={saving} loading={loading} message={message} error={error} productName={productName} />
+    <PassportEditorView
+      form={form}
+      setForm={setForm}
+      onSave={save}
+      onClose={onClose}
+      saving={saving}
+      loading={loading}
+      message={message}
+      error={error}
+      productName={productName}
+      imei={imei}
+      setImei={setImei}
+      imeiLoading={imeiLoading}
+      runImeiCheck={runImeiCheck}
+      imeiCheckResult={imeiCheckResult}
+      imeiError={imeiError}
+      productId={productId}
+    />
   );
 }
