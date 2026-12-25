@@ -292,8 +292,10 @@ export default function Navbar() {
         {!isMobile && (
           <div style={styles.desktopLinks}>
             <Link to="/" style={linkStyle("/")}>Home</Link>
+            <Link to="/shop" style={linkStyle("/shop")}>Marketplace</Link>
             <Link to="/tracking" style={linkStyle("/tracking")}>Orders</Link>
             <Link to="/phone-checker" style={linkStyle("/phone-checker")}><Icon name="phone" size={16} /> Phone Check</Link>
+            <Link to="/buyer-protection" style={linkStyle("/buyer-protection")}>Buyer Protection</Link>
             <Link to="/pay" style={{ ...linkStyle("/pay"), color: "/pay" === location.pathname ? "var(--brand-accent-text)" : "var(--text-secondary)", fontWeight: "700" }}>Pay</Link>
 
             {user?.role === "admin" && (
@@ -393,6 +395,9 @@ export default function Navbar() {
           <Link to="/" style={styles.mobileLink} onClick={() => setMenuOpen(false)}>
             <Icon name="home" size={18} /> Home
           </Link>
+          <Link to="/shop" style={styles.mobileLink} onClick={() => setMenuOpen(false)}>
+            <Icon name="store" size={18} /> Marketplace
+          </Link>
 
           <Link to="/tracking" style={styles.mobileLink} onClick={() => setMenuOpen(false)}>
             <Icon name="package" size={18} /> My Orders
@@ -400,6 +405,9 @@ export default function Navbar() {
 
           <Link to="/phone-checker" style={styles.mobileLink} onClick={() => setMenuOpen(false)}>
             <Icon name="phone" size={18} /> Phone Checker
+          </Link>
+          <Link to="/buyer-protection" style={styles.mobileLink} onClick={() => setMenuOpen(false)}>
+            <Icon name="shield" size={18} /> Buyer Protection
           </Link>
 
           <Link to="/wishlist" style={styles.mobileLink} onClick={() => setMenuOpen(false)}>
