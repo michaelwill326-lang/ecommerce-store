@@ -119,15 +119,17 @@ export default function Home() {
     })).filter(group => group.count > 0);
   }, [categoryProducts]);
 
-  // Latest real listings created within the last seven days
+  // Latest real listings created within the last three months
   const listedThisWeek = useMemo(() => {
-    const now = Date.now();
-    const weekAgo = now - 7 * 24 * 60 * 60 * 1000;
+    const now = new Date();
+    const threeMonthsAgo = new Date(now);
+    threeMonthsAgo.setMonth(threeMonthsAgo.getMonth() - 3);
 
     return categoryProducts
       .filter(product => {
-        const createdAt = new Date(product.createdAt).getTime();
-        return Number.isFinite(createdAt) && createdAt >= weekAgo && createdAt <= now;
+        const createdAt = new Date(product.createdAt);
+        return Number.isFinite(createdAt.getTime()) &&
+          createdAt >= threeMonthsAgo && createdAt <= now;
       })
       .sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt))
       .slice(0, 6);
@@ -310,7 +312,7 @@ export default function Home() {
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: "12px", flexWrap: "wrap" }}>
               <div>
                 <span style={{ color: "var(--text-muted)", fontSize: "11px", fontWeight: "800", letterSpacing: "1px" }}>FRESH ON TECHMART</span>
-                <h2 className="tm-title" style={{ marginTop: "5px" }}>✨ Listed this week</h2>
+                <h2 className="tm-title" style={{ marginTop: "5px" }}>✨ Listed in the last 3 months</h2>
               </div>
               <span style={{ color: "var(--text-muted)", fontSize: "12px" }}>Recently added products</span>
             </div>
