@@ -38,7 +38,7 @@ const styles = {
   ratingText: { color: "var(--text-muted)", fontSize: "14px" },
   price: { color: "var(--cta-color)", fontSize: "28px", fontWeight: "800" },
   stockText: { fontSize: "14px", fontWeight: "600" },
-  description: { color: "var(--text-secondary)", fontSize: "14px", lineHeight: "1.6", marginTop: "4px" },
+  description: { color: "var(--text-primary)", fontSize: "14px", lineHeight: "1.75", marginTop: "4px", opacity: 0.92 },
   divider: { borderTop: "1px solid var(--border-light)", margin: "8px 0" },
   label: { color: "var(--text-secondary)", fontSize: "13px", fontWeight: "600", textTransform: "uppercase", letterSpacing: "0.5px" },
   qtyRow: { display: "flex", alignItems: "center", gap: "16px" },

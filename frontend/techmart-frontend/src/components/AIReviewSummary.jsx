@@ -19,13 +19,13 @@ export default function AIReviewSummary({ productId }) {
   if (!summary?.summary) return null;
 
   return (
-    <div style={{ background: "linear-gradient(135deg, #0a0a1a, #1a0a1a)", border: "1px solid #3b82f6", borderRadius: "12px", padding: "16px", marginBottom: "20px" }}>
+    <div style={{ background: "var(--bg-card)", border: "1px solid var(--border-color)", borderRadius: "12px", padding: "16px", marginBottom: "20px" }}>
       <div style={{ display: "flex", alignItems: "center", gap: "8px", marginBottom: "10px" }}>
         <span style={{ fontSize: "16px" }}>🤖</span>
-        <p style={{ color: "#3b82f6", fontWeight: "700", fontSize: "13px", margin: 0 }}>AI Review Summary</p>
-        <p style={{ color: "var(--text-muted)", fontSize: "12px", margin: 0 }}>({summary.reviewCount} reviews · {summary.avgRating} avg)</p>
+        <p style={{ color: "var(--brand-accent-text)", fontWeight: "700", fontSize: "13px", margin: 0 }}>AI Review Summary</p>
+        <p style={{ color: "var(--text-secondary)", fontSize: "12px", margin: 0 }}>({summary.reviewCount} reviews · {summary.avgRating} avg)</p>
       </div>
-      <p style={{ color: "var(--text-primary)", fontSize: "14px", lineHeight: "1.6", margin: 0 }}>{summary.summary}</p>
+      <p style={{ color: "var(--text-primary)", fontSize: "14px", lineHeight: "1.75", margin: 0 }}>{summary.summary}</p>
     </div>
   );
 }
