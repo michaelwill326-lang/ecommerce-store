@@ -135,8 +135,8 @@ export default function ChatPage() {
 
         .techmart-chat-user {
           align-self: flex-end;
-          background: linear-gradient(135deg, #f97316, #dc2626);
-          color: #fff;
+          background: var(--cta-primary);
+          color: var(--cta-text);
           border-radius: 16px 16px 4px 16px;
         }
 
@@ -152,7 +152,7 @@ export default function ChatPage() {
           background: var(--bg-card);
           color: var(--text-primary);
           border: 1px solid var(--border-color);
-          border-left: 3px solid #f97316;
+          border-left: 3px solid var(--brand-yellow);
         }
 
         .techmart-chat-balance {
@@ -178,7 +178,7 @@ export default function ChatPage() {
           width: 8px;
           height: 8px;
           border-radius: 50%;
-          background: #f97316;
+          background: var(--brand-yellow);
           animation: techmart-chat-bounce 1s infinite ease-in-out;
         }
 
@@ -222,8 +222,8 @@ export default function ChatPage() {
           padding: 12px 21px;
           border: none;
           border-radius: 999px;
-          background: linear-gradient(135deg, #f97316, #dc2626);
-          color: white;
+          background: var(--cta-primary);
+          color: var(--cta-text);
           font-weight: 700;
           font-size: 15px;
           cursor: pointer;
@@ -283,8 +283,8 @@ export default function ChatPage() {
           justifyContent: "space-between",
           alignItems: "center",
           padding: "14px 16px",
-          background: "linear-gradient(135deg, #f97316, #dc2626)",
-          color: "#fff",
+          background: "var(--cta-primary)",
+          color: "var(--cta-text)",
           flexShrink: 0,
         }}>
           <div style={{ display: "flex", alignItems: "center", gap: 11 }}>
@@ -326,7 +326,7 @@ export default function ChatPage() {
               }`}
             >
               {msg.sender === "product" && (
-                <div style={{ fontSize: 11, color: "#f97316", fontWeight: 800, marginBottom: 4 }}>
+                <div style={{ fontSize: 11, color: "var(--brand-accent-text)", fontWeight: 800, marginBottom: 4 }}>
                   PRODUCT RECOMMENDATION
                 </div>
               )}
