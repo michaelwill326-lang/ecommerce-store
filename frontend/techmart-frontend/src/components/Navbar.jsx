@@ -51,8 +51,8 @@ const styles = {
     width: "32px",
     height: "32px",
     borderRadius: "50%",
-    background: "var(--cta-color)",
-    color: "#ffffff",
+    background: "var(--brand-yellow)",
+    color: "var(--brand-ink)",
     fontSize: "14px",
     fontWeight: "800",
     display: "flex",
@@ -77,8 +77,8 @@ const styles = {
   },
   signupBtn: {
     padding: "8px 18px",
-    background: "var(--cta-color)",
-    color: "#ffffff",
+    background: "var(--brand-yellow)",
+    color: "var(--brand-ink)",
     border: "none",
     borderRadius: "8px",
     cursor: "pointer",
@@ -99,8 +99,8 @@ const styles = {
     position: "absolute",
     top: "-6px",
     right: "-6px",
-    background: "var(--cta-color)",
-    color: "var(--text-primary)",
+    background: "var(--brand-yellow)",
+    color: "var(--brand-ink)",
     borderRadius: "50%",
     fontSize: "10px",
     fontWeight: "700",
@@ -164,8 +164,8 @@ const styles = {
     gap: "10px",
   },
   mobileBadge: {
-    background: "var(--cta-color)",
-    color: "var(--text-primary)",
+    background: "var(--brand-yellow)",
+    color: "var(--brand-ink)",
     borderRadius: "999px",
     fontSize: "11px",
     fontWeight: "700",
@@ -257,7 +257,7 @@ export default function Navbar() {
   };
 
   const linkStyle = (path) => ({
-    color: location.pathname === path ? "var(--cta-color)" : "#aaa",
+    color: location.pathname === path ? "var(--brand-accent-text)" : "var(--text-secondary)",
     textDecoration: "none",
     fontSize: "14px",
     fontWeight: "500",
@@ -294,13 +294,13 @@ export default function Navbar() {
             <Link to="/" style={linkStyle("/")}>Home</Link>
             <Link to="/tracking" style={linkStyle("/tracking")}>Orders</Link>
             <Link to="/phone-checker" style={linkStyle("/phone-checker")}><Icon name="phone" size={16} /> Phone Check</Link>
-            <Link to="/pay" style={{ ...linkStyle("/pay"), color: "/pay" === location.pathname ? "var(--cta-color)" : "var(--brand-purple)", fontWeight: "700" }}>Pay</Link>
+            <Link to="/pay" style={{ ...linkStyle("/pay"), color: "/pay" === location.pathname ? "var(--brand-accent-text)" : "var(--text-secondary)", fontWeight: "700" }}>Pay</Link>
 
             {user?.role === "admin" && (
               <Link to="/admin" style={linkStyle("/admin")}>Admin</Link>
             )}
             {user?.role === "seller" && (
-              <button onClick={toggleMode} style={{ padding: "8px 14px", background: "var(--cta-color)", color: "#fff", border: "none", borderRadius: "8px", cursor: "pointer", fontWeight: "700", fontSize: "13px" }}>
+              <button onClick={toggleMode} style={{ padding: "8px 14px", background: "var(--brand-yellow)", color: "var(--brand-ink)", border: "none", borderRadius: "8px", cursor: "pointer", fontWeight: "700", fontSize: "13px" }}>
                 {sellerMode ? <><Icon name="bag" size={16} /> Shop as Buyer</> : <><Icon name="store" size={16} /> Manage Store</>}
               </button>
             )}
@@ -309,7 +309,7 @@ export default function Navbar() {
               <div style={{
                 ...styles.cartWrap,
                 background: location.pathname === "/wishlist" ? "#1a1a1a" : "transparent",
-                border: location.pathname === "/wishlist" ? "1px solid var(--cta-color)" : "1px solid #333",
+                border: location.pathname === "/wishlist" ? "1px solid var(--brand-yellow)" : "1px solid #333",
               }}>
                 <Icon name="heart" size={18} />
                 {wishlistCount > 0 && (
@@ -326,7 +326,7 @@ export default function Navbar() {
                   </div>
                 </Link>
                 <Link to="/account" style={{ textDecoration: "none" }}>
-                  <span style={{ ...styles.userName, color: "var(--cta-color)" }}>Hi, {user.name?.split(" ")[0]}</span>
+                  <span style={{ ...styles.userName, color: "var(--brand-accent-text)" }}>Hi, {user.name?.split(" ")[0]}</span>
                 </Link>
                 <button onClick={handleLogout} style={styles.logoutBtn}>
                   Logout
@@ -348,7 +348,7 @@ export default function Navbar() {
               <div style={{
                 ...styles.cartWrap,
                 background: location.pathname === "/cart" ? "#1a1a1a" : "transparent",
-                border: location.pathname === "/cart" ? "1px solid var(--cta-color)" : "1px solid #333",
+                border: location.pathname === "/cart" ? "1px solid var(--brand-yellow)" : "1px solid #333",
               }}>
                 <Icon name="cart" size={18} />
                 {cartCount > 0 && (
@@ -413,7 +413,7 @@ export default function Navbar() {
               <span style={styles.mobileBadge}>{cartCount}</span>
             )}
           </Link>
-          <Link to="/pay" style={{...styles.mobileLink, color: "var(--cta-color)", fontWeight: "700"}} onClick={() => setMenuOpen(false)}>
+          <Link to="/pay" style={{...styles.mobileLink, color: "var(--brand-accent-text)", fontWeight: "700"}} onClick={() => setMenuOpen(false)}>
             <Icon name="card" size={18} /> TechMart Pay
           </Link>
 
@@ -427,7 +427,7 @@ export default function Navbar() {
             </Link>
           )}
           {user?.role === "seller" && (
-            <button onClick={() => { toggleMode(); setMenuOpen(false); }} style={{ width: "100%", padding: "12px 16px", background: "var(--cta-color)", color: "#fff", border: "none", borderRadius: "10px", cursor: "pointer", fontWeight: "700", fontSize: "14px", marginBottom: "8px", textAlign: "left" }}>
+            <button onClick={() => { toggleMode(); setMenuOpen(false); }} style={{ width: "100%", padding: "12px 16px", background: "var(--brand-yellow)", color: "var(--brand-ink)", border: "none", borderRadius: "10px", cursor: "pointer", fontWeight: "700", fontSize: "14px", marginBottom: "8px", textAlign: "left" }}>
               {sellerMode ? <><Icon name="bag" size={16} /> Shop as Buyer</> : <><Icon name="store" size={16} /> Manage Store</>}
             </button>
           )}

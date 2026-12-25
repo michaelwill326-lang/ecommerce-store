@@ -316,6 +316,10 @@ html {
    THEME SYSTEM
 =========================== */
 :root, [data-theme="dark"] {
+  --brand-yellow: #ffc21a;
+  --brand-yellow-hover: #e6ad00;
+  --brand-ink: #171717;
+  --brand-accent-text: #ffc21a;
   --bg-primary: #0a0a0a;
   --bg-secondary: #111;
   --bg-card: #1a1a1a;
@@ -335,6 +339,10 @@ html {
 }
 
 [data-theme="light"] {
+  --brand-yellow: #ffc21a;
+  --brand-yellow-hover: #e6ad00;
+  --brand-ink: #171717;
+  --brand-accent-text: #946200;
   --bg-primary: #ffffff;
   --bg-secondary: #ffffff;
   --bg-card: #ffffff;
@@ -357,6 +365,10 @@ html {
 }
 
 [data-theme="ocean"] {
+  --brand-yellow: #ffc21a;
+  --brand-yellow-hover: #e6ad00;
+  --brand-ink: #171717;
+  --brand-accent-text: #ffc21a;
   --bg-primary: #0a1628;
   --bg-secondary: #0f2040;
   --bg-card: #142952;
@@ -376,6 +388,10 @@ html {
 }
 
 [data-theme="forest"] {
+  --brand-yellow: #ffc21a;
+  --brand-yellow-hover: #e6ad00;
+  --brand-ink: #171717;
+  --brand-accent-text: #ffc21a;
   --bg-primary: #0a1a0a;
   --bg-secondary: #0f2010;
   --bg-card: #142814;
@@ -395,6 +411,10 @@ html {
 }
 
 [data-theme="ember"] {
+  --brand-yellow: #ffc21a;
+  --brand-yellow-hover: #e6ad00;
+  --brand-ink: #171717;
+  --brand-accent-text: #ffc21a;
   --cta-text: #1c1917;
   --bg-primary: #1a0505;
   --bg-secondary: #2a0808;
@@ -414,6 +434,10 @@ html {
 }
 
 [data-theme="purple"] {
+  --brand-yellow: #ffc21a;
+  --brand-yellow-hover: #e6ad00;
+  --brand-ink: #171717;
+  --brand-accent-text: #ffc21a;
   --cta-text: #1f1235;
   --bg-primary: #0f0a1a;
   --bg-secondary: #1a1028;

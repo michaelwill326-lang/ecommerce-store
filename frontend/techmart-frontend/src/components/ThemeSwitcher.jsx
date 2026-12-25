@@ -2,12 +2,12 @@ import { useState, useEffect } from "react";
 import { ALLOWED_THEMES, getInitialTheme } from "../config/theme";
 
 const THEMES = [
-  { id: "dark", label: "🌙 Dark", bg: "#0a0a0a", cta: "#f97316" },
-  { id: "light", label: "🌞 Light", bg: "#ffffff", cta: "#c2410c" },
-  { id: "ocean", label: "🌊 Ocean", bg: "#0a1628", cta: "#06b6d4" },
-  { id: "forest", label: "🌿 Forest", bg: "#0a1a0a", cta: "#f59e0b" },
-  { id: "ember", label: "🔥 Ember", bg: "#1a0505", cta: "#f59e0b" },
-  { id: "purple", label: "💜 Purple", bg: "#0f0a1a", cta: "#a855f7" },
+  { id: "dark", label: "🌙 Dark", bg: "#0a0a0a", cta: "#ffc21a" },
+  { id: "light", label: "🌞 Light", bg: "#ffffff", cta: "#ffc21a" },
+  { id: "ocean", label: "🌊 Ocean", bg: "#0a1628", cta: "#ffc21a" },
+  { id: "forest", label: "🌿 Forest", bg: "#0a1a0a", cta: "#ffc21a" },
+  { id: "ember", label: "🔥 Ember", bg: "#1a0505", cta: "#ffc21a" },
+  { id: "purple", label: "💜 Purple", bg: "#0f0a1a", cta: "#ffc21a" },
 ];
 
 const VISIBLE_THEMES = THEMES.filter(t => ALLOWED_THEMES.includes(t.id));
