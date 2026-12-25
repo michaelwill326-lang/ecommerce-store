@@ -1,36 +1,209 @@
 import { Link, useNavigate } from "react-router-dom";
 import { useEffect } from "react";
+import {
+  ArrowRight,
+  ShieldCheck,
+  Smartphone,
+  Laptop,
+  Headphones,
+  Search,
+  Wallet,
+  Store,
+  CheckCircle2,
+} from "lucide-react";
+import heroImage from "../assets/hero.png";
+import "./Landing.css";
+
+const shortcuts = [
+  {
+    icon: Store,
+    title: "Marketplace",
+    description: "Discover phones, laptops and electronics from sellers across Nigeria.",
+    link: "/shop",
+    action: "Explore marketplace",
+  },
+  {
+    icon: Wallet,
+    title: "TechMart Pay",
+    description: "Access your TechMart wallet and payment services.",
+    link: "/pay",
+    action: "Explore TechMart Pay",
+  },
+  {
+    icon: Search,
+    title: "Phone Checker",
+    description: "Check supported phone photos and IMEI details before buying.",
+    link: "/phone-checker",
+    action: "Check a device",
+  },
+  {
+    icon: ShieldCheck,
+    title: "Buyer Protection",
+    description: "Learn about purchase protection, escrow and dispute support.",
+    link: "/buyer-protection",
+    action: "Learn about protection",
+  },
+];
+
+const categories = [
+  { icon: Smartphone, title: "Phones & Tablets", description: "Smartphones, tablets and more." },
+  { icon: Laptop, title: "Laptops & Computers", description: "Devices for work, study and play." },
+  { icon: Headphones, title: "Audio & Accessories", description: "Headphones and everyday essentials." },
+];
+
 export default function Landing() {
   const navigate = useNavigate();
+
   useEffect(() => {
-    if (sessionStorage.getItem("token")) navigate("/home", { replace: true });
-  }, []);
+    if (sessionStorage.getItem("token")) {
+      navigate("/home", { replace: true });
+    }
+  }, [navigate]);
+
   return (
-    <div style={{ minHeight:"100vh", background:"var(--bg-primary)", overflowX:"hidden" }}>
-      <div style={{ position:"relative", overflow:"hidden", background:"#ffffff", padding:"64px 24px 40px", textAlign:"center" }}>
-        <div style={{ position:"absolute", inset:0, opacity:0.03, pointerEvents:"none", backgroundImage:"url(data:image/svg+xml,%3Csvg%20xmlns=%27http://www.w3.org/2000/svg%27%20width=%27160%27%20height=%27160%27%3E%3Cfilter%20id=%27n%27%3E%3CfeTurbulence%20type=%27fractalNoise%27%20baseFrequency=%270.9%27%20numOctaves=%272%27%20stitchTiles=%27stitch%27/%3E%3C/filter%3E%3Crect%20width=%27100%25%27%20height=%27100%25%27%20filter=%27url%28%23n%29%27/%3E%3C/svg%3E)" }} />
-        <div style={{ position:"relative", zIndex:1, maxWidth:"720px", margin:"0 auto" }}>
-          <div style={{ display:"inline-flex", alignItems:"center", gap:"6px", padding:"6px 14px", borderRadius:"999px", background:"var(--brand-purple-light)", border:"1px solid var(--brand-purple-border)", color:"var(--cta-color)", fontSize:"11px", fontWeight:"700", letterSpacing:"0.6px", marginBottom:"24px" }}>🇳🇬 MADE FOR NIGERIA</div>
-          <h1 style={{ color:"#171717", fontSize:"clamp(32px,7vw,60px)", fontWeight:"700", lineHeight:1.1, margin:"0 0 20px" }}>Discover your next<br /><span style={{ color:"#c2410c", fontFamily:"'Instrument Serif', Georgia, serif", fontStyle:"italic", fontWeight:"400", fontSize:"1.1em" }}>favourite device.</span></h1>
-          <p style={{ color:"#52525b", fontSize:"16px", lineHeight:1.6, margin:"0 auto 36px", maxWidth:"560px" }}>Shop phones, laptops and everyday tech from sellers across Nigeria. Find your next device with confidence.</p>
-          <div style={{ display:"flex", gap:"12px", justifyContent:"center", flexWrap:"wrap" }}>
-            <Link to="/shop" style={{ display:"inline-flex", alignItems:"center", justifyContent:"center", boxSizing:"border-box", width:"220px", maxWidth:"100%", padding:"14px 24px", borderRadius:"14px", background:"var(--cta-color)", border:"1px solid var(--cta-color)", color:"#fff", textDecoration:"none", fontWeight:"600", fontSize:"15px" }}>Shop phones</Link>
-            <Link to="/signup" style={{ display:"inline-flex", alignItems:"center", justifyContent:"center", boxSizing:"border-box", width:"220px", maxWidth:"100%", padding:"14px 24px", borderRadius:"14px", background:"var(--brand-purple-light)", border:"1px solid var(--brand-purple-border)", color:"var(--brand-purple)", textDecoration:"none", fontWeight:"600", fontSize:"15px" }}>Create free account</Link>
+    <main className="tm-landing">
+      <section className="tm-landing-hero">
+        <div className="tm-landing-hero-inner">
+          <div className="tm-landing-hero-copy">
+            <span className="tm-landing-eyebrow">✦ MADE FOR NIGERIA</span>
+
+            <h1>
+              Find the tech
+              <br />
+              you love.
+              <span>Shop with confidence.</span>
+            </h1>
+
+            <p>
+              Discover phones, laptops and everyday electronics from
+              marketplace sellers across Nigeria. Your next device starts here.
+            </p>
+
+            <div className="tm-landing-actions">
+              <Link to="/shop" className="tm-landing-button tm-landing-button-dark">
+                Explore Marketplace <ArrowRight size={18} />
+              </Link>
+              <Link to="/signup" className="tm-landing-button tm-landing-button-light">
+                Create an account
+              </Link>
+            </div>
+
+            <div className="tm-landing-trust-note">
+              <CheckCircle2 size={17} />
+              Shopping, payments and device-checking tools in one place.
+            </div>
+          </div>
+
+          <div className="tm-landing-hero-visual">
+            <img src={heroImage} alt="Technology and devices available on TechMart" />
+            <div className="tm-landing-image-note">
+              <span className="tm-landing-image-note-icon">
+                <ShieldCheck size={21} />
+              </span>
+              <span>
+                <strong>Shop more confidently</strong>
+                <small>Explore TechMart buyer protection</small>
+              </span>
+            </div>
           </div>
         </div>
-      </div>
-      <div style={{ maxWidth:"1100px", margin:"0 auto", padding:"32px 24px 64px" }}>
-        <h2 style={{ color:"var(--text-primary)", fontSize:"clamp(22px,4vw,32px)", fontWeight:"900", textAlign:"center", margin:"0 0 48px" }}>Technology for everyday life.</h2>
-        <div style={{ display:"grid", gridTemplateColumns:"repeat(auto-fit,minmax(260px,1fr))", gap:"20px" }}>
-          {[{icon:"📱",title:"Phones & Tablets",desc:"Explore smartphones and tablets for different needs and budgets."},{icon:"💻",title:"Laptops & Computers",desc:"Find laptops, desktops and accessories for work, study and play."},{icon:"🎧",title:"Audio & Accessories",desc:"Discover headphones, chargers, power banks and everyday tech essentials."},{icon:"🛡️",title:"Shop With Confidence",desc:"Use available buyer-protection features to support a more confident purchase."},{icon:"🔍",title:"Phone Checker",desc:"Check supported device photos and IMEI details before making a purchase."},{icon:"🏪",title:"Seller Marketplace",desc:"Discover products offered by marketplace sellers across Nigeria."}].map(({icon,title,desc})=>(
-            <div key={title} style={{ background:"var(--bg-card)", border:"1px solid var(--border-color)", borderRadius:"16px", padding:"24px" }}>
-              <div style={{ fontSize:"36px", marginBottom:"12px" }}>{icon}</div>
-              <h3 style={{ color:"var(--text-primary)", fontSize:"16px", fontWeight:"800", margin:"0 0 8px" }}>{title}</h3>
-              <p style={{ color:"var(--text-muted)", fontSize:"13px", lineHeight:1.6, margin:0 }}>{desc}</p>
-            </div>
-          ))}
+      </section>
+
+      <section className="tm-landing-shortcuts">
+        <div className="tm-landing-container">
+          <div className="tm-landing-section-heading">
+            <span className="tm-landing-label">THE TECHMART EXPERIENCE</span>
+            <h2>Everything you need, connected.</h2>
+            <p>More than a marketplace. Tools and services to support your tech journey.</p>
+          </div>
+
+          <div className="tm-landing-shortcut-grid">
+            {shortcuts.map(({ icon: Icon, title, description, link, action }) => (
+              <Link to={link} className="tm-landing-shortcut" key={title}>
+                <span className="tm-landing-shortcut-icon">
+                  <Icon size={25} />
+                </span>
+                <h3>{title}</h3>
+                <p>{description}</p>
+                <span className="tm-landing-card-link">
+                  {action} <ArrowRight size={16} />
+                </span>
+              </Link>
+            ))}
+          </div>
         </div>
-      </div>
-    </div>
+      </section>
+
+      <section className="tm-landing-protection">
+        <div className="tm-landing-container tm-landing-protection-inner">
+          <div className="tm-landing-protection-icon">
+            <ShieldCheck size={38} />
+          </div>
+          <div className="tm-landing-protection-copy">
+            <span className="tm-landing-label">BUY WITH MORE CONFIDENCE</span>
+            <h2>Know how your purchase is protected.</h2>
+            <p>
+              TechMart provides buyer-protection features, including escrow
+              support for eligible orders and a dispute process when problems
+              arise. Explore the protection details before placing an order.
+            </p>
+            <Link to="/buyer-protection" className="tm-landing-text-link">
+              Understand buyer protection <ArrowRight size={17} />
+            </Link>
+          </div>
+          <div className="tm-landing-protection-points">
+            <div><CheckCircle2 size={18} /> Purchase protection information</div>
+            <div><CheckCircle2 size={18} /> Order and escrow visibility</div>
+            <div><CheckCircle2 size={18} /> Dispute support</div>
+          </div>
+        </div>
+      </section>
+
+      <section className="tm-landing-categories">
+        <div className="tm-landing-container">
+          <div className="tm-landing-section-heading">
+            <span className="tm-landing-label">EXPLORE THE MARKETPLACE</span>
+            <h2>Technology for everyday life.</h2>
+            <p>Find devices and accessories for the things that matter to you.</p>
+          </div>
+
+          <div className="tm-landing-category-grid">
+            {categories.map(({ icon: Icon, title, description }) => (
+              <Link to="/shop" className="tm-landing-category" key={title}>
+                <span className="tm-landing-category-icon"><Icon size={30} /></span>
+                <span>
+                  <strong>{title}</strong>
+                  <small>{description}</small>
+                </span>
+                <ArrowRight size={19} />
+              </Link>
+            ))}
+          </div>
+
+          <div className="tm-landing-marketplace-cta">
+            <span>Ready to find your next device?</span>
+            <Link to="/shop" className="tm-landing-button tm-landing-button-dark">
+              Shop the marketplace <ArrowRight size={18} />
+            </Link>
+          </div>
+        </div>
+      </section>
+
+      <section className="tm-landing-seller">
+        <div className="tm-landing-container tm-landing-seller-inner">
+          <div>
+            <span className="tm-landing-label">FOR BUSINESSES AND SELLERS</span>
+            <h2>Bring your store to TechMart.</h2>
+            <p>
+              Reach customers looking for electronics and manage your selling
+              journey through TechMart's seller services.
+            </p>
+          </div>
+          <Link to="/seller/apply" className="tm-landing-button tm-landing-button-yellow">
+            Become a seller <ArrowRight size={18} />
+          </Link>
+        </div>
+      </section>
+    </main>
   );
 }
