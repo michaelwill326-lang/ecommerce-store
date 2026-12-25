@@ -119,6 +119,20 @@ export default function Home() {
     })).filter(group => group.count > 0);
   }, [categoryProducts]);
 
+  // Latest real listings created within the last seven days
+  const listedThisWeek = useMemo(() => {
+    const now = Date.now();
+    const weekAgo = now - 7 * 24 * 60 * 60 * 1000;
+
+    return categoryProducts
+      .filter(product => {
+        const createdAt = new Date(product.createdAt).getTime();
+        return Number.isFinite(createdAt) && createdAt >= weekAgo && createdAt <= now;
+      })
+      .sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt))
+      .slice(0, 6);
+  }, [categoryProducts]);
+
   const filtered = useMemo(() => {
     let result = [...products];
     if (sortBy === "price_asc") result.sort((a,b) => a.price - b.price);
@@ -290,6 +304,23 @@ export default function Home() {
         </section>
 
         <FlashSaleBanner />
+
+        {listedThisWeek.length > 0 && (
+          <section style={{ margin: "24px 0" }}>
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: "12px", flexWrap: "wrap" }}>
+              <div>
+                <span style={{ color: "var(--text-muted)", fontSize: "11px", fontWeight: "800", letterSpacing: "1px" }}>FRESH ON TECHMART</span>
+                <h2 className="tm-title" style={{ marginTop: "5px" }}>✨ Listed this week</h2>
+              </div>
+              <span style={{ color: "var(--text-muted)", fontSize: "12px" }}>Recently added products</span>
+            </div>
+            <div className="tm-grid">
+              {listedThisWeek.map(product => (
+                <ProductCard key={product._id} p={product} />
+              ))}
+            </div>
+          </section>
+        )}
 
         {/* 💳 TECHMART PAY PROMO */}
         {FEATURES.payPromo && (
