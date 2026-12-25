@@ -114,6 +114,15 @@ export default function Home() {
   return (
     <>
       <style>{`
+        .tm-market-hero{position:relative;overflow:hidden;margin:0 0 20px;padding:clamp(22px,4vw,38px);border:1px solid var(--border-color);border-radius:20px;background:linear-gradient(135deg,var(--bg-card),var(--bg-secondary));box-shadow:0 8px 28px var(--shadow)}
+        .tm-market-hero:after{content:"";position:absolute;width:230px;height:230px;right:-90px;top:-110px;border-radius:50%;background:rgba(255,194,26,.13);pointer-events:none}
+        .tm-market-kicker{display:inline-flex;padding:6px 11px;border-radius:999px;background:#ffc21a;color:#1b1a12;font-size:11px;font-weight:900;letter-spacing:.5px}
+        .tm-market-hero h1{max-width:680px;margin:16px 0 10px;color:var(--text-primary);font-size:clamp(27px,5vw,43px);line-height:1.12;font-weight:900;letter-spacing:-1.2px}
+        .tm-market-hero p{max-width:620px;margin:0;color:var(--text-secondary);font-size:14px;line-height:1.75}
+        .tm-market-links{position:relative;z-index:1;display:flex;flex-wrap:wrap;gap:10px;margin-top:22px}
+        .tm-market-link{display:inline-flex;align-items:center;justify-content:center;min-height:42px;padding:10px 16px;border:1px solid var(--border-color);border-radius:999px;background:var(--bg-card);color:var(--text-primary);text-decoration:none;font-size:13px;font-weight:800;transition:transform .2s,border-color .2s}
+        .tm-market-link:hover{transform:translateY(-2px);border-color:#ffc21a}
+        .tm-market-link.primary{background:#ffc21a;border-color:#ffc21a;color:#1b1a12}
         .tm-container{max-width:1200px;margin:0 auto;padding:22px 14px 40px;box-sizing:border-box;width:100%;min-height:70vh}
         .tm-search{width:100%;padding:12px 20px;border-radius:999px;border:1px solid var(--border-color);background:var(--bg-card);color:var(--text-primary);font-size:15px;outline:none;box-sizing:border-box}
         .tm-search::placeholder{color:var(--text-muted)}
@@ -131,6 +140,17 @@ export default function Home() {
         @media(min-width:1200px){.tm-grid{grid-template-columns:repeat(5,minmax(0,1fr));gap:20px}}
       `}</style>
       <div className="tm-container">
+        <section className="tm-market-hero" aria-label="TechMart marketplace introduction">
+          <span className="tm-market-kicker">✦ TECHMART MARKETPLACE</span>
+          <h1>Find the tech you love. Shop with confidence.</h1>
+          <p>Discover phones, laptops and electronics from sellers on TechMart. Explore our marketplace, check a device, and access secure digital payments in one place.</p>
+          <nav className="tm-market-links" aria-label="Explore TechMart">
+            <a className="tm-market-link primary" href="#tm-marketplace-products">Explore Marketplace ↓</a>
+            <Link className="tm-market-link" to="/phone-checker">📱 Phone Checker</Link>
+            <Link className="tm-market-link" to="/pay">💳 TechMart Pay</Link>
+          </nav>
+        </section>
+
         <FlashSaleBanner />
 
         {/* 💳 TECHMART PAY PROMO */}
@@ -231,7 +251,7 @@ export default function Home() {
                 <div className="tm-grid">{trending.map(p=><ProductCard key={p._id} p={p}/>)}</div>
               </section>
             )}
-            <section>
+            <section id="tm-marketplace-products">
               <h2 className="tm-title">🛍 All Products</h2>
               <div className="tm-grid">{paginatedProducts.map(p=><ProductCard key={p._id} p={p}/>)}</div>
               <div ref={loaderRef} style={{ padding: "20px", textAlign: "center" }}>
