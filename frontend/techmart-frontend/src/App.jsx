@@ -275,6 +275,7 @@ export default function App() {
         <Routes>
           <Route path="/" element={<Landing />} />
           <Route path="/home" element={<RequireAuth><Home /></RequireAuth>} />
+          <Route path="/marketplace" element={<Home />} />
           <Route path="/shop" element={<Home />} />
           <Route path="/login" element={<Login />} />
           <Route path="/signup" element={<Signup />} />

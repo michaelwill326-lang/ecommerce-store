@@ -19,7 +19,7 @@ const shortcuts = [
     icon: Store,
     title: "Marketplace",
     description: "Discover phones, laptops and electronics from sellers across Nigeria.",
-    link: "/shop",
+    link: "/marketplace",
     action: "Explore marketplace",
   },
   {
@@ -80,7 +80,7 @@ export default function Landing() {
             </p>
 
             <div className="tm-landing-actions">
-              <Link to="/shop" className="tm-landing-button tm-landing-button-dark">
+              <Link to="/marketplace" className="tm-landing-button tm-landing-button-dark">
                 Explore Marketplace <ArrowRight size={18} />
               </Link>
               <Link to="/signup" className="tm-landing-button tm-landing-button-light">
@@ -169,7 +169,7 @@ export default function Landing() {
 
           <div className="tm-landing-category-grid">
             {categories.map(({ icon: Icon, title, description }) => (
-              <Link to="/shop" className="tm-landing-category" key={title}>
+              <Link to="/marketplace" className="tm-landing-category" key={title}>
                 <span className="tm-landing-category-icon"><Icon size={30} /></span>
                 <span>
                   <strong>{title}</strong>
@@ -182,7 +182,7 @@ export default function Landing() {
 
           <div className="tm-landing-marketplace-cta">
             <span>Ready to find your next device?</span>
-            <Link to="/shop" className="tm-landing-button tm-landing-button-dark">
+            <Link to="/marketplace" className="tm-landing-button tm-landing-button-dark">
               Shop the marketplace <ArrowRight size={18} />
             </Link>
           </div>
