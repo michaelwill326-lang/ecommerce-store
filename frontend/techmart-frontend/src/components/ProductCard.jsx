@@ -170,6 +170,24 @@ export default function ProductCard({ p }) {
             <p className="tm-card-category">{p.category}</p>
           )}
 
+          {p.imeiClean === true && (
+            <span style={{
+              display: "inline-flex",
+              alignItems: "center",
+              gap: 5,
+              marginBottom: 8,
+              padding: "5px 9px",
+              borderRadius: 999,
+              background: "var(--bg-secondary)",
+              border: "1px solid #16a34a",
+              color: "#16a34a",
+              fontSize: 10,
+              fontWeight: 800
+            }}>
+              🛡 IMEI CLEAN
+            </span>
+          )}
+
           <p className="tm-card-name">{p.name}</p>
 
           {specs.length > 0 && (

@@ -1761,7 +1761,27 @@ app.get("/api/products", async (req, res) => {
       if (maxPrice) filter.price.$lte = Number(maxPrice);
     }
     const products = await Product.find(filter).sort({ createdAt: -1 });
-    res.json(products);
+
+    const verifiedPassports = await DevicePassport.find({
+      productId: { $in: products.map(product => product._id) },
+      published: true,
+      checks: {
+        $elemMatch: {
+          key: "blacklist",
+          status: "pass",
+          source: "provider_lookup"
+        }
+      }
+    }).select("productId").lean();
+
+    const imeiCleanIds = new Set(
+      verifiedPassports.map(passport => String(passport.productId))
+    );
+
+    res.json(products.map(product => ({
+      ...product.toObject(),
+      imeiClean: imeiCleanIds.has(String(product._id))
+    })));
   } catch (err) {
     console.error(err);
     res.status(500).json({ error: "Failed to fetch products" });
