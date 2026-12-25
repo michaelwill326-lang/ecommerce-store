@@ -116,6 +116,31 @@ export default function Home() {
       <style>{`
         .tm-market-hero{position:relative;overflow:hidden;margin:0 0 20px;padding:clamp(22px,4vw,38px);border:1px solid var(--border-color);border-radius:20px;background:linear-gradient(135deg,var(--bg-card),var(--bg-secondary));box-shadow:0 8px 28px var(--shadow)}
         .tm-market-hero:after{content:"";position:absolute;width:230px;height:230px;right:-90px;top:-110px;border-radius:50%;background:rgba(255,194,26,.13);pointer-events:none}
+        .tm-v2-hero{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(230px,.65fr);align-items:center;gap:28px;min-height:300px;padding:clamp(24px,4vw,46px);background:linear-gradient(125deg,var(--bg-card) 0%,var(--bg-secondary) 72%,rgba(255,194,26,.09) 100%)}
+        .tm-v2-hero-copy{position:relative;z-index:1}
+        .tm-v2-hero h1{max-width:680px;margin:17px 0 12px;color:var(--text-primary);font-size:clamp(32px,5vw,52px);line-height:1.08;font-weight:900;letter-spacing:-1.8px}
+        .tm-v2-hero-copy>p{max-width:620px;margin:0;color:var(--text-secondary);font-size:15px;line-height:1.8}
+        .tm-v2-hero-side{position:relative;z-index:1;min-height:215px;display:flex;flex-direction:column;justify-content:space-between;gap:18px;padding:22px;border:1px solid var(--border-color);border-radius:18px;background:var(--bg-primary);box-shadow:0 14px 35px var(--shadow)}
+        .tm-v2-hero-mark{position:absolute;right:17px;top:4px;color:var(--brand-yellow);font-size:112px;line-height:1;font-weight:900;opacity:.13}
+        .tm-v2-hero-note{position:relative;display:grid;gap:9px;max-width:260px}
+        .tm-v2-note-label,.tm-v2-eyebrow{color:var(--brand-accent-text);font-size:10px;font-weight:900;letter-spacing:1.2px}
+        .tm-v2-hero-note strong{color:var(--text-primary);font-size:22px;line-height:1.2}
+        .tm-v2-hero-note>span:last-child{color:var(--text-secondary);font-size:12px;line-height:1.6}
+        .tm-v2-hero-tags{display:flex;flex-wrap:wrap;gap:7px}
+        .tm-v2-hero-tags span{padding:7px 10px;border:1px solid var(--border-color);border-radius:999px;color:var(--text-secondary);font-size:11px;font-weight:700}
+        .tm-v2-trust{display:grid;grid-template-columns:minmax(190px,.85fr) minmax(0,2fr) auto;align-items:center;gap:22px;margin:0 0 22px;padding:22px;border:1px solid var(--border-color);border-radius:16px;background:var(--bg-card)}
+        .tm-v2-trust-heading h2{margin:7px 0;color:var(--text-primary);font-size:19px;line-height:1.25}
+        .tm-v2-trust-heading p{margin:0;color:var(--text-secondary);font-size:12px;line-height:1.65}
+        .tm-v2-trust-steps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+        .tm-v2-trust-step{display:flex;align-items:flex-start;gap:9px}
+        .tm-v2-step-number{display:grid;place-items:center;flex:0 0 30px;width:30px;height:30px;border-radius:9px;background:rgba(255,194,26,.16);color:var(--brand-accent-text);font-size:11px;font-weight:900}
+        .tm-v2-trust-step strong{display:block;margin:2px 0 5px;color:var(--text-primary);font-size:12px}
+        .tm-v2-trust-step p{margin:0;color:var(--text-secondary);font-size:11px;line-height:1.55}
+        .tm-v2-trust-link{display:inline-flex;align-items:center;gap:7px;color:var(--brand-accent-text);font-size:12px;font-weight:800;text-decoration:none;white-space:nowrap}
+        .tm-v2-trust-link:hover{text-decoration:underline}
+        @media(max-width:900px){.tm-v2-trust{grid-template-columns:1fr}.tm-v2-trust-steps{gap:18px}.tm-v2-trust-link{justify-self:start}}
+        @media(max-width:620px){.tm-v2-hero{grid-template-columns:1fr;gap:20px;min-height:0;padding:24px 20px}.tm-v2-hero h1{font-size:34px;letter-spacing:-1.1px}.tm-v2-hero-copy>p{font-size:13px}.tm-v2-hero-side{min-height:155px;padding:17px}.tm-v2-hero-mark{font-size:90px}.tm-v2-trust{padding:18px;gap:18px}.tm-v2-trust-steps{grid-template-columns:1fr;gap:15px}.tm-v2-trust-step p{font-size:12px}}
+
         .tm-market-kicker{display:inline-flex;padding:6px 11px;border-radius:999px;background:#ffc21a;color:#1b1a12;font-size:11px;font-weight:900;letter-spacing:.5px}
         .tm-market-hero h1{max-width:680px;margin:16px 0 10px;color:var(--text-primary);font-size:clamp(27px,5vw,43px);line-height:1.12;font-weight:900;letter-spacing:-1.2px}
         .tm-market-hero p{max-width:620px;margin:0;color:var(--text-secondary);font-size:14px;line-height:1.75}
@@ -140,15 +165,51 @@ export default function Home() {
         @media(min-width:1200px){.tm-grid{grid-template-columns:repeat(5,minmax(0,1fr));gap:20px}}
       `}</style>
       <div className="tm-container">
-        <section className="tm-market-hero" aria-label="TechMart marketplace introduction">
-          <span className="tm-market-kicker">✦ TECHMART MARKETPLACE</span>
-          <h1>Find the tech you love. Shop with confidence.</h1>
-          <p>Discover phones, laptops and electronics from sellers on TechMart. Explore our marketplace, check a device, and access secure digital payments in one place.</p>
-          <nav className="tm-market-links" aria-label="Explore TechMart">
-            <a className="tm-market-link primary" href="#tm-marketplace-products">Explore Marketplace ↓</a>
-            <Link className="tm-market-link" to="/phone-checker">📱 Phone Checker</Link>
-            <Link className="tm-market-link" to="/pay">💳 TechMart Pay</Link>
-          </nav>
+        <section className="tm-market-hero tm-v2-hero" aria-label="TechMart marketplace introduction">
+          <div className="tm-v2-hero-copy">
+            <span className="tm-market-kicker">✦ NIGERIA'S TECH MARKETPLACE</span>
+            <h1>Find your next device. Buy with confidence.</h1>
+            <p>Shop phones, laptops and electronics from sellers across Nigeria. Check devices, discover trusted stores and use TechMart Pay for a more protected buying experience.</p>
+            <nav className="tm-market-links" aria-label="Explore TechMart">
+              <a className="tm-market-link primary" href="#tm-marketplace-products">Explore Marketplace <span aria-hidden="true">→</span></a>
+              <Link className="tm-market-link" to="/phone-checker">Check a device</Link>
+              <Link className="tm-market-link" to="/pay">Explore TechMart Pay</Link>
+            </nav>
+          </div>
+          <div className="tm-v2-hero-side" aria-label="Shop with confidence">
+            <div className="tm-v2-hero-mark" aria-hidden="true">T</div>
+            <div className="tm-v2-hero-note">
+              <span className="tm-v2-note-label">SHOP SMARTER</span>
+              <strong>Your next device starts here.</strong>
+              <span>Explore devices. Check before you buy. Stay in control.</span>
+            </div>
+            <div className="tm-v2-hero-tags">
+              <span>Phones</span><span>Laptops</span><span>Electronics</span>
+            </div>
+          </div>
+        </section>
+
+        <section className="tm-v2-trust" aria-label="How buyer protection works">
+          <div className="tm-v2-trust-heading">
+            <span className="tm-v2-eyebrow">BUY WITH MORE CONFIDENCE</span>
+            <h2>Know what happens to your money.</h2>
+            <p>For orders covered by TechMart's escrow process, payment stays held while you receive and inspect your device.</p>
+          </div>
+          <div className="tm-v2-trust-steps">
+            <article className="tm-v2-trust-step">
+              <span className="tm-v2-step-number">01</span>
+              <div><strong>Pay securely</strong><p>Your eligible order payment enters the escrow process.</p></div>
+            </article>
+            <article className="tm-v2-trust-step">
+              <span className="tm-v2-step-number">02</span>
+              <div><strong>Receive and inspect</strong><p>Check the device and make sure it matches your order.</p></div>
+            </article>
+            <article className="tm-v2-trust-step">
+              <span className="tm-v2-step-number">03</span>
+              <div><strong>Confirm or report</strong><p>Confirm when satisfied, or raise a dispute if there is a problem.</p></div>
+            </article>
+          </div>
+          <Link className="tm-v2-trust-link" to="/pay">Discover TechMart Pay <span aria-hidden="true">→</span></Link>
         </section>
 
         <FlashSaleBanner />
