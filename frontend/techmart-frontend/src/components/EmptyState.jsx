@@ -5,7 +5,7 @@ export default function EmptyState({ icon, title, subtitle, action, onAction }) 
       <p style={{ color: "var(--text-primary)", fontWeight: "700", fontSize: "16px", margin: 0 }}>{title || "Nothing here yet"}</p>
       {subtitle && <p style={{ color: "var(--text-muted)", fontSize: "13px", margin: 0, maxWidth: "260px", lineHeight: "1.5" }}>{subtitle}</p>}
       {action && onAction && (
-        <button onClick={onAction} style={{ marginTop: "8px", padding: "10px 24px", background: "linear-gradient(135deg, #f97316, #dc2626)", color: "#fff", border: "none", borderRadius: "10px", cursor: "pointer", fontWeight: "700", fontSize: "14px" }}>
+        <button onClick={onAction} style={{ marginTop: "8px", padding: "10px 24px", background: "var(--cta-primary)", color: "#171717", border: "none", borderRadius: "10px", cursor: "pointer", fontWeight: "700", fontSize: "14px" }}>
           {action}
         </button>
       )}
