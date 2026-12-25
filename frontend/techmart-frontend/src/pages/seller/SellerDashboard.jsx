@@ -645,9 +645,17 @@ export default function SellerDashboard() {
               <EmptyState icon="📦" title="No products yet" subtitle="Add your first product to start selling on TechMart" action="+ Add Product" onAction={() => setShowAddProduct(true)} />
             ) : (data?.products || []).map(p => (
               <div key={p._id} style={{ background: "var(--bg-card)", border: "1px solid var(--border-color)", borderRadius: "12px", padding: "16px", display: "flex", gap: "16px", alignItems: "center" }}>
-                <img src={p.images?.[0] || "https://placehold.co/60x60?text=No+Image"} style={{ width: "60px", height: "60px", objectFit: "cover", borderRadius: "8px", flexShrink: 0 }} />
+                <img
+                  src={p.images?.[0] || "https://placehold.co/60x60?text=No+Image"}
+                  alt={p.name || "Product"}
+                  onClick={() => navigate(`/product/${p._id}`)}
+                  style={{ width: "60px", height: "60px", objectFit: "cover", borderRadius: "8px", flexShrink: 0, cursor: "pointer" }}
+                />
                 <div style={{ flex: 1 }}>
-                  <p style={{ color: "var(--text-primary)", fontWeight: "700", margin: "0 0 2px" }}>{p.name}</p>
+                  <p
+                    onClick={() => navigate(`/product/${p._id}`)}
+                    style={{ color: "var(--text-primary)", fontWeight: "700", margin: "0 0 2px", cursor: "pointer" }}
+                  >{p.name}</p>
                   <p style={{ color: "var(--cta-color)", fontWeight: "700", margin: "0 0 2px" }}>N{p.price?.toLocaleString()}</p>
                   <p style={{ color: "var(--text-muted)", fontSize: "12px", margin: 0 }}>Stock: {p.stock} | Rating: {p.rating || 0}</p>
                 </div>

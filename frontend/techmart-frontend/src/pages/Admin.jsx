@@ -23,15 +23,15 @@ const styles = {
   tabRow: { display: "flex", gap: "10px", marginBottom: "32px", flexWrap: "wrap" },
   tabBtn: { padding: "10px 20px", borderRadius: "10px", fontSize: "14px", fontWeight: "600", cursor: "pointer" },
   statsGrid: { display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(220px, 1fr))", gap: "16px", marginBottom: "32px" },
-  statCard: { background: "var(--bg-card)", border: "1px solid #2a2a2a", borderRadius: "16px", padding: "24px", display: "flex", alignItems: "center", gap: "16px" },
+  statCard: { background: "var(--bg-card)", border: "1px solid var(--border-color)", borderRadius: "16px", padding: "24px", display: "flex", alignItems: "center", gap: "16px" },
   statValue: { fontSize: "24px", fontWeight: "800", margin: 0 },
   statLabel: { color: "var(--text-muted)", fontSize: "13px", margin: 0 },
-  chartCard: { background: "var(--bg-card)", border: "1px solid #2a2a2a", borderRadius: "16px", padding: "24px", marginBottom: "24px" },
-  tableCard: { background: "var(--bg-card)", border: "1px solid #2a2a2a", borderRadius: "16px", padding: "24px", marginBottom: "24px", overflowX: "auto" },
+  chartCard: { background: "var(--bg-card)", border: "1px solid var(--border-color)", borderRadius: "16px", padding: "24px", marginBottom: "24px" },
+  tableCard: { background: "var(--bg-card)", border: "1px solid var(--border-color)", borderRadius: "16px", padding: "24px", marginBottom: "24px", overflowX: "auto" },
   sectionTitle: { color: "var(--text-primary)", fontSize: "18px", fontWeight: "700", margin: "0 0 20px" },
   table: { width: "100%", borderCollapse: "collapse" },
   th: { color: "var(--text-muted)", fontSize: "12px", fontWeight: "700", textTransform: "uppercase", letterSpacing: "1px", padding: "12px 16px", textAlign: "left", borderBottom: "1px solid var(--border-light)" },
-  tr: { borderBottom: "1px solid #1e1e1e" },
+  tr: { borderBottom: "1px solid var(--border-light)" },
   td: { color: "var(--text-primary)", fontSize: "14px", padding: "14px 16px" },
   badge: { color: "var(--text-primary)", padding: "4px 10px", borderRadius: "999px", fontSize: "12px", fontWeight: "600" },
   select: { background: "var(--bg-input)", border: "1px solid var(--border-color)", color: "var(--text-primary)", padding: "6px 10px", borderRadius: "8px", fontSize: "13px", cursor: "pointer" },
@@ -43,12 +43,12 @@ const styles = {
   previewWrap: { position: "relative", width: "120px", height: "120px", marginBottom: "12px", borderRadius: "12px", overflow: "hidden" },
   previewImg: { width: "100%", height: "100%", objectFit: "cover" },
   uploadingOverlay: { position: "absolute", top: 0, left: 0, right: 0, bottom: 0, background: "rgba(0,0,0,0.7)", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center" },
-  uploadBtn: { display: "inline-block", padding: "10px 20px", background: "var(--bg-card)", border: "1px solid #f97316", color: "#f97316", borderRadius: "8px", cursor: "pointer", fontSize: "14px", fontWeight: "600" },
-  orangeBtn: { padding: "10px 20px", background: "linear-gradient(135deg, #f97316, #dc2626)", color: "var(--text-primary)", border: "none", borderRadius: "8px", cursor: "pointer", fontWeight: "700", fontSize: "14px" },
+  uploadBtn: { display: "inline-block", padding: "10px 20px", background: "var(--bg-card)", border: "1px solid var(--brand-yellow)", color: "var(--brand-accent-text)", borderRadius: "8px", cursor: "pointer", fontSize: "14px", fontWeight: "600" },
+  orangeBtn: { padding: "10px 20px", background: "var(--cta-primary)", color: "var(--cta-text)", border: "none", borderRadius: "8px", cursor: "pointer", fontWeight: "700", fontSize: "14px" },
   editBtn: { padding: "6px 12px", background: "#1e3a5f", border: "1px solid #3b82f6", color: "#3b82f6", borderRadius: "6px", cursor: "pointer", fontSize: "12px" },
   deleteBtn: { padding: "6px 12px", background: "#3f0f0f", border: "1px solid #dc2626", color: "#dc2626", borderRadius: "6px", cursor: "pointer", fontSize: "12px" },
-  spinner: { width: "40px", height: "40px", border: "4px solid #333", borderTop: "4px solid #f97316", borderRadius: "50%", animation: "spin 0.8s linear infinite" },
-  avatar: { background: "linear-gradient(135deg, #f97316, #dc2626)", color: "var(--text-primary)", borderRadius: "50%", display: "flex", alignItems: "center", justifyContent: "center", fontWeight: "800" },
+  spinner: { width: "40px", height: "40px", border: "4px solid #333", borderTop: "4px solid var(--brand-yellow)", borderRadius: "50%", animation: "spin 0.8s linear infinite" },
+  avatar: { background: "var(--cta-primary)", color: "var(--cta-text)", borderRadius: "50%", display: "flex", alignItems: "center", justifyContent: "center", fontWeight: "800" },
 };
 
 export default function Admin() {
@@ -291,7 +291,7 @@ export default function Admin() {
 
   if (error) return (
     <div style={styles.centered}>
-      <p style={{ color: "#f97316" }}>⚠️ {error}</p>
+      <p style={{ color: "#f87171" }}>⚠️ {error}</p>
       <button onClick={fetchAll} style={styles.orangeBtn}>Retry</button>
     </div>
   );
@@ -316,9 +316,9 @@ export default function Admin() {
             onClick={() => setTab(t)}
             style={{
               ...styles.tabBtn,
-              background: tab === t ? "linear-gradient(135deg, #f97316, #dc2626)" : "#1a1a1a",
-              color: tab === t ? "#fff" : "#888",
-              border: tab === t ? "none" : "1px solid #333",
+              background: tab === t ? "var(--cta-primary)" : "var(--bg-card)",
+              color: tab === t ? "var(--cta-text)" : "var(--text-secondary)",
+              border: tab === t ? "none" : "1px solid var(--border-color)",
             }}
           >
             {t === "Dashboard" && "📊 "}
@@ -344,7 +344,7 @@ export default function Admin() {
               { label: "Total Revenue", value: `₦${analytics?.totalRevenue?.toLocaleString() || 0}`, icon: "💰", color: "#22c55e" },
               { label: "Total Orders", value: analytics?.totalOrders || 0, icon: "📦", color: "#3b82f6" },
               { label: "Total Users", value: analytics?.totalUsers || 0, icon: "👥", color: "#8b5cf6" },
-              { label: "Total Products", value: products.length, icon: "🛍️", color: "#f97316" },
+              { label: "Total Products", value: products.length, icon: "🛍️", color: "var(--brand-accent-text)" },
             ].map((s) => (
               <div key={s.label} style={styles.statCard}>
                 <span style={{ fontSize: "32px" }}>{s.icon}</span>
@@ -369,7 +369,7 @@ export default function Admin() {
                     labelStyle={{ color: "var(--text-primary)" }}
                     formatter={(v) => [`₦${v.toLocaleString()}`, "Revenue"]}
                   />
-                  <Line type="monotone" dataKey="revenue" stroke="#f97316" strokeWidth={2} dot={{ fill: "#f97316" }} />
+                  <Line type="monotone" dataKey="revenue" stroke="var(--brand-accent-text)" strokeWidth={2} dot={{ fill: "var(--brand-accent-text)" }} />
                 </LineChart>
               </ResponsiveContainer>
             </div>
@@ -729,7 +729,7 @@ ${url}`, "success");
           {payouts.length === 0 ? <p style={{ color: "var(--text-muted)" }}>No payout requests yet.</p> : (
             <div style={{ display: "flex", flexDirection: "column", gap: "12px" }}>
               {payouts.map(p => (
-                <div key={p._id} style={{ background: "var(--bg-card)", border: "1px solid #2a2a2a", borderRadius: "12px", padding: "16px" }}>
+                <div key={p._id} style={{ background: "var(--bg-card)", border: "1px solid var(--border-color)", borderRadius: "12px", padding: "16px" }}>
                   <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", flexWrap: "wrap", gap: "12px" }}>
                     <div>
                       <p style={{ color: "var(--text-primary)", fontWeight: "700", fontSize: "16px", margin: "0 0 4px" }}>N{p.amount.toLocaleString()} — {p.storeName}</p>
@@ -886,7 +886,7 @@ ${url}`, "success");
           {selectedDispute ? (
             <div>
               <button onClick={() => setSelectedDispute(null)} style={{ background: "var(--bg-card)", border: "1px solid var(--border-color)", color: "var(--text-primary)", padding: "8px 16px", borderRadius: "8px", cursor: "pointer", marginBottom: "16px" }}>Back</button>
-              <div style={{ background: "var(--bg-card)", border: "1px solid #2a2a2a", borderRadius: "12px", padding: "16px", marginBottom: "16px" }}>
+              <div style={{ background: "var(--bg-card)", border: "1px solid var(--border-color)", borderRadius: "12px", padding: "16px", marginBottom: "16px" }}>
                 <h3 style={{ color: "var(--text-primary)", margin: "0 0 8px" }}>{selectedDispute.subject}</h3>
                 <p style={{ color: "var(--text-muted)", fontSize: "13px", margin: "0 0 4px" }}>Customer: {selectedDispute.customerEmail}</p>
                 <p style={{ color: "var(--text-muted)", fontSize: "13px", margin: 0 }}>Seller: {selectedDispute.sellerName}</p>
@@ -915,13 +915,13 @@ ${url}`, "success");
                   const res = await axios.post(`${API}/api/admin/disputes/${selectedDispute._id}/reply`, { message: disputeReply }, { headers });
                   setSelectedDispute(res.data.data);
                   setDisputeReply("");
-                }} style={{ padding: "10px 20px", background: "linear-gradient(135deg, #f97316, #dc2626)", color: "var(--text-primary)", border: "none", borderRadius: "8px", cursor: "pointer", fontWeight: "700" }}>Send</button>
+                }} style={{ padding: "10px 20px", background: "var(--cta-primary)", color: "var(--cta-text)", border: "none", borderRadius: "8px", cursor: "pointer", fontWeight: "700" }}>Send</button>
               </div>
             </div>
           ) : (
             <div style={{ display: "flex", flexDirection: "column", gap: "12px" }}>
               {disputes.length === 0 ? <p style={{ color: "var(--text-muted)" }}>No disputes yet.</p> : disputes.map(d => (
-                <div key={d._id} onClick={() => setSelectedDispute(d)} style={{ background: "var(--bg-card)", border: "1px solid #2a2a2a", borderRadius: "12px", padding: "16px", cursor: "pointer" }}>
+                <div key={d._id} onClick={() => setSelectedDispute(d)} style={{ background: "var(--bg-card)", border: "1px solid var(--border-color)", borderRadius: "12px", padding: "16px", cursor: "pointer" }}>
                   <div style={{ display: "flex", justifyContent: "space-between" }}>
                     <p style={{ color: "var(--text-primary)", fontWeight: "700", margin: "0 0 4px" }}>{d.subject}</p>
                     <span style={{ padding: "2px 8px", borderRadius: "999px", fontSize: "11px", fontWeight: "700", background: d.status === "resolved" ? "#0a2a1a" : "#2a1a0a", color: d.status === "resolved" ? "#22c55e" : "#fbbf24" }}>{d.status}</span>
@@ -936,8 +936,8 @@ ${url}`, "success");
       {tab === "Flash Sales" && (
         <div>
           <h2 style={{ color: "var(--text-primary)", marginBottom: "20px" }}>Flash Sales</h2>
-          <div style={{ background: "var(--bg-card)", border: "1px solid #2a2a2a", borderRadius: "12px", padding: "20px", marginBottom: "24px" }}>
-            <h3 style={{ color: "#f97316", marginBottom: "16px" }}>Create Flash Sale</h3>
+          <div style={{ background: "var(--bg-card)", border: "1px solid var(--border-color)", borderRadius: "12px", padding: "20px", marginBottom: "24px" }}>
+            <h3 style={{ color: "var(--brand-accent-text)", marginBottom: "16px" }}>Create Flash Sale</h3>
             {flashMsg && <p style={{ color: flashMsg.includes("success") ? "#22c55e" : "#f87171", marginBottom: "12px" }}>{flashMsg}</p>}
             <div style={{ display: "flex", flexWrap: "wrap", gap: "12px", marginBottom: "16px" }}>
               <select value={newFlash.productId} onChange={e => setNewFlash({...newFlash, productId: e.target.value})}
@@ -968,8 +968,8 @@ ${url}`, "success");
               } catch (err) { setFlashMsg(err.response?.data?.error || "Failed to create flash sale"); }
             }} style={styles.orangeBtn}>Create Flash Sale</button>
           </div>
-          <div style={{ background: "var(--bg-card)", border: "1px solid #2a2a2a", borderRadius: "12px", padding: "20px" }}>
-            <h3 style={{ color: "#f97316", marginBottom: "16px" }}>Active & Upcoming Sales</h3>
+          <div style={{ background: "var(--bg-card)", border: "1px solid var(--border-color)", borderRadius: "12px", padding: "20px" }}>
+            <h3 style={{ color: "var(--brand-accent-text)", marginBottom: "16px" }}>Active & Upcoming Sales</h3>
             {flashSales.length === 0 ? <p style={{ color: "var(--text-muted)" }}>No flash sales yet.</p> : (
               <div style={{ display: "flex", flexDirection: "column", gap: "12px" }}>
                 {flashSales.map(s => {
@@ -1016,8 +1016,8 @@ ${url}`, "success");
           <p style={{ color: "var(--text-muted)", marginBottom: "20px" }}>Total in circulation: <span style={{ color: "#f97316", fontWeight: "700" }}>₦{(wallets.totalInCirculation || 0).toLocaleString()}</span></p>
 
           {/* Manual Credit/Debit */}
-          <div style={{ background: "var(--bg-card)", border: "1px solid #2a2a2a", borderRadius: "12px", padding: "20px", marginBottom: "24px" }}>
-            <h3 style={{ color: "#f97316", marginBottom: "16px" }}>Manual Wallet Adjustment</h3>
+          <div style={{ background: "var(--bg-card)", border: "1px solid var(--border-color)", borderRadius: "12px", padding: "20px", marginBottom: "24px" }}>
+            <h3 style={{ color: "var(--brand-accent-text)", marginBottom: "16px" }}>Manual Wallet Adjustment</h3>
             {walletMsg && <p style={{ color: walletMsg.includes("success") ? "#22c55e" : "#f87171", marginBottom: "12px" }}>{walletMsg}</p>}
             <div style={{ display: "flex", flexWrap: "wrap", gap: "12px", marginBottom: "12px" }}>
               <select value={walletAction.userId} onChange={e => setWalletAction({...walletAction, userId: e.target.value})}
@@ -1050,8 +1050,8 @@ ${url}`, "success");
           </div>
 
           {/* Wallet List */}
-          <div style={{ background: "var(--bg-card)", border: "1px solid #2a2a2a", borderRadius: "12px", padding: "20px" }}>
-            <h3 style={{ color: "#f97316", marginBottom: "16px" }}>Customer Wallets</h3>
+          <div style={{ background: "var(--bg-card)", border: "1px solid var(--border-color)", borderRadius: "12px", padding: "20px" }}>
+            <h3 style={{ color: "var(--brand-accent-text)", marginBottom: "16px" }}>Customer Wallets</h3>
             {wallets.users.length === 0 ? <p style={{ color: "var(--text-muted)" }}>No wallets with balance yet.</p> : (
               <table style={styles.table}>
                 <thead><tr>
@@ -1065,7 +1065,7 @@ ${url}`, "success");
                     <tr key={u._id}>
                       <td style={styles.td}>{u.name}</td>
                       <td style={styles.td}>{u.email}</td>
-                      <td style={styles.td}><strong style={{ color: "#f97316" }}>₦{u.walletBalance.toLocaleString()}</strong></td>
+                      <td style={styles.td}><strong style={{ color: "var(--brand-accent-text)" }}>₦{u.walletBalance.toLocaleString()}</strong></td>
                       <td style={styles.td}>{u.walletTransactions?.length || 0}</td>
                     </tr>
                   ))}
@@ -1083,7 +1083,7 @@ ${url}`, "success");
           ) : (
             <div style={{ display: "flex", flexDirection: "column", gap: "16px" }}>
               {sellers.map(s => (
-                <div key={s._id} style={{ background: "var(--bg-card)", border: "1px solid #2a2a2a", borderRadius: "12px", padding: "20px" }}>
+                <div key={s._id} style={{ background: "var(--bg-card)", border: "1px solid var(--border-color)", borderRadius: "12px", padding: "20px" }}>
                   <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", flexWrap: "wrap", gap: "12px" }}>
                     <div>
                       <p style={{ color: "var(--text-primary)", fontWeight: "700", fontSize: "16px", margin: "0 0 4px" }}>{s.storeName}</p>
@@ -1257,7 +1257,7 @@ ${url}`, "success");
           <h2 style={{ color: "var(--text-primary)", marginBottom: "20px" }}>Coupon Codes</h2>
           {/* Create Coupon Form */}
           <div style={{ background: "var(--bg-card)", borderRadius: "12px", padding: "20px", marginBottom: "24px" }}>
-            <h3 style={{ color: "#f97316", marginBottom: "16px" }}>Create New Coupon</h3>
+            <h3 style={{ color: "var(--brand-accent-text)", marginBottom: "16px" }}>Create New Coupon</h3>
             {couponMsg && <p style={{ color: couponMsg.startsWith("Error") ? "red" : "green", marginBottom: "12px" }}>{couponMsg}</p>}
             <div style={{ display: "flex", flexWrap: "wrap", gap: "12px", marginBottom: "16px" }}>
               <input placeholder="Code (e.g. WELCOME10)" value={newCoupon.code}
@@ -1291,7 +1291,7 @@ ${url}`, "success");
           </div>
           {/* Coupons Table */}
           <div style={{ background: "var(--bg-card)", borderRadius: "12px", padding: "20px" }}>
-            <h3 style={{ color: "#f97316", marginBottom: "16px" }}>Active Coupons</h3>
+            <h3 style={{ color: "var(--brand-accent-text)", marginBottom: "16px" }}>Active Coupons</h3>
             {coupons.length === 0 ? <p style={{ color: "var(--text-muted)" }}>No coupons yet.</p> : (
               <table style={styles.table}>
                 <thead><tr>
@@ -1305,7 +1305,7 @@ ${url}`, "success");
                 <tbody>
                   {coupons.map(c => (
                     <tr key={c._id}>
-                      <td style={styles.td}><strong style={{ color: "#f97316" }}>{c.code}</strong></td>
+                      <td style={styles.td}><strong style={{ color: "var(--brand-accent-text)" }}>{c.code}</strong></td>
                       <td style={styles.td}>{c.type === "percent" ? "%" : "₦"}</td>
                       <td style={styles.td}>{c.type === "percent" ? `${c.value}%` : `₦${c.value.toLocaleString()}`}</td>
                       <td style={styles.td}>₦{(c.minOrder || 0).toLocaleString()}</td>
@@ -1336,7 +1336,7 @@ ${url}`, "success");
                 setWebhookLogs(res.data || []);
               } catch { showToast("Failed to load webhook logs", "error"); }
               finally { setWebhookLoading(false); }
-            }} style={{ padding: "10px 20px", background: "linear-gradient(135deg, #f97316, #dc2626)", color: "#fff", border: "none", borderRadius: "10px", cursor: "pointer", fontWeight: "700" }}>
+            }} style={{ padding: "10px 20px", background: "var(--cta-primary)", color: "var(--cta-text)", border: "none", borderRadius: "10px", cursor: "pointer", fontWeight: "700" }}>
               {webhookLoading ? "Loading..." : "🔄 Load Webhook Logs"}
             </button>
             <button onClick={async () => {
@@ -1349,10 +1349,10 @@ ${url}`, "success");
             </button>
           </div>
           {webhookLogs.length > 0 && (
-            <div style={{ background: "var(--bg-card)", border: "1px solid #2a2a2a", borderRadius: "12px", overflow: "hidden" }}>
+            <div style={{ background: "var(--bg-card)", border: "1px solid var(--border-color)", borderRadius: "12px", overflow: "hidden" }}>
               <table style={{ width: "100%", borderCollapse: "collapse" }}>
                 <thead>
-                  <tr style={{ background: "#1a1a1a" }}>
+                  <tr style={{ background: "var(--bg-secondary)" }}>
                     {["Reference", "Event", "Status", "Time"].map(h => (
                       <th key={h} style={{ padding: "12px 16px", color: "var(--text-muted)", fontSize: "12px", fontWeight: "700", textAlign: "left" }}>{h}</th>
                     ))}
@@ -1360,11 +1360,11 @@ ${url}`, "success");
                 </thead>
                 <tbody>
                   {webhookLogs.map((log, i) => (
-                    <tr key={i} style={{ borderTop: "1px solid #2a2a2a" }}>
+                    <tr key={i} style={{ borderTop: "1px solid var(--border-light)" }}>
                       <td style={{ padding: "10px 16px", color: "var(--text-primary)", fontSize: "12px", fontFamily: "monospace" }}>{log.reference}</td>
                       <td style={{ padding: "10px 16px", color: "#3b82f6", fontSize: "12px" }}>{log.event}</td>
                       <td style={{ padding: "10px 16px" }}>
-                        <span style={{ background: log.status === "processed" ? "#0a2a1a" : log.status === "failed" ? "#2a0a0a" : "#1a1a1a", color: log.status === "processed" ? "#22c55e" : log.status === "failed" ? "#dc2626" : "#888", padding: "2px 8px", borderRadius: "6px", fontSize: "11px", fontWeight: "700" }}>{log.status.toUpperCase()}</span>
+                        <span style={{ background: log.status === "processed" ? "#0a2a1a" : log.status === "failed" ? "#2a0a0a" : "var(--bg-secondary)", color: log.status === "processed" ? "#22c55e" : log.status === "failed" ? "#dc2626" : "var(--text-muted)", padding: "2px 8px", borderRadius: "6px", fontSize: "11px", fontWeight: "700" }}>{log.status.toUpperCase()}</span>
                       </td>
                       <td style={{ padding: "10px 16px", color: "var(--text-muted)", fontSize: "12px" }}>{new Date(log.processedAt).toLocaleString("en-NG")}</td>
                     </tr>
@@ -1401,7 +1401,7 @@ ${url}`, "success");
                   showToast("Failed to refresh system health", "error");
                 }
               }}
-              style={{ padding: "10px 20px", background: "linear-gradient(135deg, #f97316, #dc2626)", color: "#fff", border: "none", borderRadius: "10px", cursor: "pointer", fontWeight: "700" }}
+              style={{ padding: "10px 20px", background: "var(--cta-primary)", color: "var(--cta-text)", border: "none", borderRadius: "10px", cursor: "pointer", fontWeight: "700" }}
             >
               🔄 Refresh
             </button>
@@ -1555,34 +1555,34 @@ ${url}`, "success");
               setHeatmap(res.data);
             } catch (e) { showToast("Failed to load intelligence data", "error"); }
             finally { setIntelLoading(false); }
-          }} style={{ padding: "10px 20px", background: "linear-gradient(135deg, #f97316, #dc2626)", color: "#fff", border: "none", borderRadius: "10px", cursor: "pointer", fontWeight: "700", marginBottom: "20px" }}>
+          }} style={{ padding: "10px 20px", background: "var(--cta-primary)", color: "var(--cta-text)", border: "none", borderRadius: "10px", cursor: "pointer", fontWeight: "700", marginBottom: "20px" }}>
             {intelLoading ? "Loading..." : "🔄 Load Intelligence Data"}
           </button>
           {heatmap && (
             <div style={{ display: "flex", flexDirection: "column", gap: "20px" }}>
-              <div style={{ background: "var(--bg-card)", border: "1px solid #2a2a2a", borderRadius: "12px", padding: "20px" }}>
-                <h3 style={{ color: "#f97316", marginBottom: "16px" }}>🔥 Trending Products (Last 7 Days)</h3>
+              <div style={{ background: "var(--bg-card)", border: "1px solid var(--border-color)", borderRadius: "12px", padding: "20px" }}>
+                <h3 style={{ color: "var(--brand-accent-text)", marginBottom: "16px" }}>🔥 Trending Products (Last 7 Days)</h3>
                 {heatmap.trending.length === 0 ? <p style={{ color: "var(--text-muted)" }}>No data yet — data builds up as users browse</p> : (
                   <div style={{ display: "flex", flexDirection: "column", gap: "10px" }}>
                     {heatmap.trending.map((p, i) => (
-                      <div key={i} style={{ display: "flex", alignItems: "center", gap: "12px", padding: "10px", background: "#111", borderRadius: "8px" }}>
-                        <span style={{ color: "#f97316", fontWeight: "900", fontSize: "16px", width: "24px" }}>#{i+1}</span>
+                      <div key={i} style={{ display: "flex", alignItems: "center", gap: "12px", padding: "10px", background: "var(--bg-secondary)", borderRadius: "8px" }}>
+                        <span style={{ color: "var(--brand-accent-text)", fontWeight: "900", fontSize: "16px", width: "24px" }}>#{i+1}</span>
                         <div style={{ flex: 1 }}>
                           <p style={{ color: "var(--text-primary)", fontWeight: "700", fontSize: "13px", margin: "0 0 2px" }}>{p.productName || "Unknown"}</p>
                           <p style={{ color: "var(--text-muted)", fontSize: "11px", margin: 0 }}>{p.category || "Uncategorized"}</p>
                         </div>
                         <div style={{ display: "flex", gap: "10px", fontSize: "12px" }}>
                           <span style={{ color: "#888" }}>👁 {p.views}</span>
-                          <span style={{ color: "#f97316" }}>🛒 {p.addToCarts}</span>
+                          <span style={{ color: "var(--brand-accent-text)" }}>🛒 {p.addToCarts}</span>
                           <span style={{ color: "#22c55e" }}>✅ {p.purchases}</span>
-                          <span style={{ color: "#fff", fontWeight: "700", background: "#222", padding: "2px 8px", borderRadius: "6px" }}>Score: {p.score}</span>
+                          <span style={{ color: "var(--text-primary)", fontWeight: "700", background: "var(--bg-primary)", padding: "2px 8px", borderRadius: "6px" }}>Score: {p.score}</span>
                         </div>
                       </div>
                     ))}
                   </div>
                 )}
               </div>
-              <div style={{ background: "var(--bg-card)", border: "1px solid #2a2a2a", borderRadius: "12px", padding: "20px" }}>
+              <div style={{ background: "var(--bg-card)", border: "1px solid var(--border-color)", borderRadius: "12px", padding: "20px" }}>
                 <h3 style={{ color: "#3b82f6", marginBottom: "16px" }}>🔍 Top Search Queries</h3>
                 {heatmap.searches.length === 0 ? <p style={{ color: "var(--text-muted)" }}>No searches tracked yet</p> : (
                   <div style={{ display: "flex", flexWrap: "wrap", gap: "8px" }}>
@@ -1662,9 +1662,9 @@ ${url}`, "success");
                   onClick={() => setReviewTab(t)}
                   style={{
                     padding: "8px 18px", borderRadius: "8px", fontSize: "13px", fontWeight: "600", cursor: "pointer",
-                    background: reviewTab === t ? "linear-gradient(135deg, #f97316, #dc2626)" : "#1a1a1a",
-                    color: reviewTab === t ? "#fff" : "#888",
-                    border: reviewTab === t ? "none" : "1px solid #333",
+                    background: reviewTab === t ? "var(--cta-primary)" : "var(--bg-card)",
+                    color: reviewTab === t ? "var(--cta-text)" : "var(--text-secondary)",
+                    border: reviewTab === t ? "none" : "1px solid var(--border-color)",
                   }}
                 >
                   {t === "pending" ? `⏳ Pending (${pendingReviews.length})` : `⚑ Flagged (${flaggedReviews.length})`}
