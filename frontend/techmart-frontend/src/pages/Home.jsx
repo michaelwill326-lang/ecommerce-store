@@ -8,6 +8,13 @@ import { ProductGridSkeleton } from "../components/Skeleton";
 const CATEGORIES = ["All", "Phones", "Laptops", "Tablets", "Audio", "Accessories", "Computers", "Wearables", "Printers"];
 // The backend matches categories by substring, so send the singular stem
 const CATEGORY_VALUES = { Phones: "Phone", Laptops: "Laptop", Tablets: "Tablet", Computers: "Computer", Wearables: "Wearable", Printers: "Printer" };
+const normalizeCategory = (value) => {
+  const normalized = String(value || "").trim().toLowerCase();
+  if (normalized === "phone" || normalized === "phones") return "phones";
+  if (normalized === "tablet" || normalized === "tablets") return "tablets";
+  return normalized;
+};
+
 const SORT_OPTIONS = [
   { label: "Newest", value: "newest" },
   { label: "Price: Low to High", value: "price_asc" },
@@ -17,6 +24,7 @@ const SORT_OPTIONS = [
 
 export default function Home() {
   const [products, setProducts] = useState([]);
+  const [categoryProducts, setCategoryProducts] = useState([]);
   const [trending, setTrending] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
@@ -76,6 +84,40 @@ export default function Home() {
       })
       .catch(err => { setError(err.message); setLoading(false); });
   }, [debouncedSearch, category, minPrice, maxPrice]);
+
+  useEffect(() => {
+    fetch(`${import.meta.env.VITE_API_URL || "https://techmart-backend-ecbi.onrender.com"}/api/products`)
+      .then(res => {
+        if (!res.ok) throw new Error("Category listing request failed");
+        return res.json();
+      })
+      .then(data => {
+        const list = Array.isArray(data) ? data : Array.isArray(data.products) ? data.products : [];
+        setCategoryProducts(list);
+      })
+      .catch(err => console.error("Category counts unavailable:", err.message));
+  }, []);
+
+  const categoryCards = useMemo(() => {
+    const groups = [
+      { label: "Phones", icon: "📱" },
+      { label: "Laptops", icon: "💻" },
+      { label: "Tablets", icon: "▭" },
+      { label: "Audio", icon: "🎧" },
+      { label: "Accessories", icon: "🔌" },
+      { label: "Computers", icon: "🖥️" },
+      { label: "Wearables", icon: "⌚" },
+      { label: "Printers", icon: "🖨️" },
+    ];
+
+    return groups.map(group => ({
+      ...group,
+      value: group.label,
+      count: categoryProducts.filter(
+        product => normalizeCategory(product.category) === normalizeCategory(group.label)
+      ).length,
+    })).filter(group => group.count > 0);
+  }, [categoryProducts]);
 
   const filtered = useMemo(() => {
     let result = [...products];
@@ -138,6 +180,17 @@ export default function Home() {
         .tm-v2-trust-step p{margin:0;color:var(--text-secondary);font-size:11px;line-height:1.55}
         .tm-v2-trust-link{display:inline-flex;align-items:center;gap:7px;color:var(--brand-accent-text);font-size:12px;font-weight:800;text-decoration:none;white-space:nowrap}
         .tm-v2-trust-link:hover{text-decoration:underline}
+        .tm-v2-categories{margin:0 0 22px}
+        .tm-v2-categories-heading{display:flex;align-items:end;justify-content:space-between;gap:12px;margin-bottom:12px}
+        .tm-v2-categories-heading .tm-title{margin:6px 0 0}
+        .tm-v2-categories-total{color:var(--text-muted);font-size:11px}
+        .tm-v2-category-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+        .tm-v2-category-card{display:grid;grid-template-columns:40px minmax(0,1fr);grid-template-rows:auto auto;align-items:center;column-gap:11px;text-align:left;min-width:0;padding:13px;border:1px solid var(--border-color);border-radius:14px;background:var(--bg-card);color:var(--text-primary);cursor:pointer;transition:transform .18s,border-color .18s}
+        .tm-v2-category-card:hover,.tm-v2-category-card.active{border-color:var(--cta-color);transform:translateY(-2px)}
+        .tm-v2-category-icon{grid-row:1/3;display:grid;place-items:center;width:40px;height:40px;border-radius:12px;background:var(--bg-secondary);font-size:21px}
+        .tm-v2-category-name{font-size:13px;font-weight:800}
+        .tm-v2-category-count{margin-top:3px;color:var(--text-muted);font-size:11px}
+        @media(min-width:600px){.tm-v2-category-grid{grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}}
         @media(max-width:900px){.tm-v2-trust{grid-template-columns:1fr}.tm-v2-trust-steps{gap:18px}.tm-v2-trust-link{justify-self:start}}
         @media(max-width:620px){.tm-v2-hero{grid-template-columns:1fr;gap:20px;min-height:0;padding:24px 20px}.tm-v2-hero h1{font-size:34px;letter-spacing:-1.1px}.tm-v2-hero-copy>p{font-size:13px}.tm-v2-hero-side{min-height:155px;padding:17px}.tm-v2-hero-mark{font-size:90px}.tm-v2-trust{padding:18px;gap:18px}.tm-v2-trust-steps{grid-template-columns:1fr;gap:15px}.tm-v2-trust-step p{font-size:12px}}
 
@@ -210,6 +263,30 @@ export default function Home() {
             </article>
           </div>
           <Link className="tm-v2-trust-link" to="/pay">Discover TechMart Pay <span aria-hidden="true">→</span></Link>
+        </section>
+
+        <section className="tm-v2-categories" aria-label="Browse product categories">
+          <div className="tm-v2-categories-heading">
+            <div>
+              <span className="tm-v2-eyebrow">FIND WHAT YOU NEED</span>
+              <h2 className="tm-title">Browse by category</h2>
+            </div>
+            <span className="tm-v2-categories-total">{categoryCards.length} categories</span>
+          </div>
+          <div className="tm-v2-category-grid">
+            {categoryCards.map(cat => (
+              <button
+                type="button"
+                key={cat.label}
+                className={`tm-v2-category-card${category === cat.value ? " active" : ""}`}
+                onClick={() => { setCategory(cat.value); setPage(1); }}
+              >
+                <span className="tm-v2-category-icon" aria-hidden="true">{cat.icon}</span>
+                <span className="tm-v2-category-name">{cat.label}</span>
+                <span className="tm-v2-category-count">{cat.count} listings</span>
+              </button>
+            ))}
+          </div>
         </section>
 
         <FlashSaleBanner />
