@@ -1,4 +1,16 @@
 const crypto = require("crypto");
+const {
+  isValidIdempotencyKey,
+  buildCheckoutRequestHash
+} = require("./utils/checkoutIdempotency");
+
+const {
+  getPodOutstandingBalance,
+  validatePodPayment,
+  getPodCashbackEligibleAmount,
+  buildPodDeliveryAccounting
+} = require("./utils/podPaymentHelpers");
+
 require("dotenv").config();
 
 const express = require("express");
@@ -1250,9 +1262,7 @@ ${urls.join("")}
 });
 
 
-const Order = mongoose.model(
-  "Order",
-  new mongoose.Schema({
+const OrderSchema = new mongoose.Schema({
     email: String,
     items: Array,
     amount: Number,
@@ -1264,11 +1274,13 @@ const Order = mongoose.model(
     deliveryFee: { type: Number, default: 0 },
     walletDebit: { type: Number, default: 0 },
     discount: { type: Number, default: 0 },
+    cashbackEligibleAmount: { type: Number, default: 0 },
     deliveryZone: { type: String, default: "" },
     paymentMethod: { type: String, default: "Paystack" },
     depositPaid: { type: Number, default: 0 },
     depositReference: { type: String, default: "" },
     podPaymentReference: { type: String, default: "" },
+    podOutstandingBalance: { type: Number, default: null },
 
     // Separate delivery collections, courier expenses and refunds.
     // Historical orders remain unverified until reconciled.
@@ -1343,10 +1355,92 @@ confirmationEmailError: { type: String, default: "" },
     escrowReleasedAt: { type: Date, default: null },
     cancelledAt: { type: Date, default: null },
     cancelReason: { type: String, default: "" },
+    walletRefundedAmount: { type: Number, default: 0 },
+    walletRefundReference: { type: String, default: "" },
+    walletRefundedAt: { type: Date, default: null },
+
+    // Checkout idempotency: no defaults, so historical orders
+    // are excluded from the partial unique index.
+    checkoutIdempotencyKey: { type: String, select: false },
+    checkoutRequestHash: { type: String, select: false },
+    checkoutProductTotal: Number,
+    checkoutTotal: Number,
+
     buyerConfirmed: { type: Boolean, default: false },
     createdAt: { type: Date, default: Date.now }
-  })
+  });
+
+OrderSchema.index(
+  { email: 1, checkoutIdempotencyKey: 1 },
+  {
+    unique: true,
+    partialFilterExpression: {
+      checkoutIdempotencyKey: { $type: "string" }
+    }
+  }
 );
+
+const Order = mongoose.model("Order", OrderSchema);
+
+// Pending POD checkouts: trusted server-side snapshot awaiting deposit.
+const PendingPODCheckout = mongoose.model("PendingPODCheckout", new mongoose.Schema({
+  userId: { type: mongoose.Schema.Types.ObjectId, ref: "User", required: true },
+  email: { type: String, required: true, lowercase: true, trim: true },
+  reference: { type: String, required: true, unique: true, index: true },
+  walletReservationReference: { type: String, default: "" },
+  items: { type: Array, required: true },
+  originalSubtotal: { type: Number, required: true },
+  productTotal: { type: Number, required: true },
+  discount: { type: Number, default: 0 },
+  deliveryFee: { type: Number, default: 0 },
+  deliveryZone: { type: String, default: "" },
+  walletDebit: { type: Number, default: 0 },
+  outstandingProductBalance: { type: Number, required: true },
+  deliveryAddress: { type: String, required: true },
+  phone: { type: String, required: true },
+  couponCode: { type: String, default: "" },
+  status: {
+    type: String,
+    enum: ["pending", "processing", "completed", "failed", "expired", "manual_review"],
+    default: "pending"
+  },
+  expiresAt: { type: Date, required: true },
+  paystackTransactionId: { type: String, default: "" },
+  manualReviewReason: { type: String, default: "" },
+  paidAt: { type: Date, default: null },
+  createdAt: { type: Date, default: Date.now }
+}));
+
+
+// Persistent idempotency records for standard Paystack checkout.
+// The unique buyer/key pair prevents concurrent requests from
+// creating multiple orders or debiting the wallet twice.
+const PaystackCheckoutAttemptSchema = new mongoose.Schema({
+  email: { type: String, required: true, lowercase: true, trim: true },
+  idempotencyKey: { type: String, required: true },
+  requestHash: { type: String, required: true },
+  reference: { type: String, required: true, unique: true },
+  status: {
+    type: String,
+    enum: ["initializing", "initialized", "unknown", "completed", "failed"],
+    default: "initializing",
+    required: true
+  },
+  authorizationUrl: { type: String, default: "" },
+  createdAt: { type: Date, default: Date.now },
+  updatedAt: { type: Date, default: Date.now }
+});
+
+PaystackCheckoutAttemptSchema.index(
+  { email: 1, idempotencyKey: 1 },
+  { unique: true }
+);
+
+const PaystackCheckoutAttempt = mongoose.model(
+  "PaystackCheckoutAttempt",
+  PaystackCheckoutAttemptSchema
+);
+
 
 // Return Model
 const ReturnSchema = new mongoose.Schema({
@@ -2396,7 +2490,7 @@ const { upload: adminUploader, cloudinary: cloudinaryCloud } = require("./utils/
 
 
 // Wallet & Cashback Config
-const CASHBACK_PERCENT = 2; // 2% cashback on every order
+const CASHBACK_PERCENT = 1; // 1% cashback on qualifying payments
 
 
 
@@ -6711,172 +6805,541 @@ app.get("/api/orders/pod-eligibility", auth, async (req, res) => {
 
 // Initialize Paystack payment for delivery deposit
 app.post("/api/orders/pod-deposit", auth, async (req, res) => {
-  try {
-    const { deliveryFee, deliveryZone, cart, deliveryAddress, phone, couponCode, walletDebit } = req.body;
-    const { email } = req.user;
+  let pendingReference = "";
+  let walletReservationReference = "";
+  let paystackInitializationStarted = false;
+  let paystackDefinitiveRejection = false;
 
-    if (!deliveryFee || deliveryFee <= 0) {
-      return res.status(400).json({ error: "Please enter your delivery address first to calculate delivery fee" });
+  try {
+    const {
+      cart, deliveryAddress, phone, couponCode,
+      walletDebit: requestedWalletDebit
+    } = req.body;
+
+    const buyerId = req.user.id;
+    const email = String(req.user.email || "").trim().toLowerCase();
+    const address = String(deliveryAddress || "").trim();
+    const buyerPhone = String(phone || "").trim();
+
+    if (!email || !address || !buyerPhone || !Array.isArray(cart) ||
+        cart.length < 1 || cart.length > 50) {
+      return res.status(400).json({
+        error: "Please provide a valid cart, delivery address and phone number."
+      });
     }
 
-    // Check eligibility
     const completedOrders = await Order.countDocuments({
       email,
       status: { $in: ["Paid", "Delivered", "Shipped"] }
     });
+
     if (completedOrders === 0) {
-      return res.status(403).json({ error: "Pay on Delivery is only available for returning customers" });
+      return res.status(403).json({
+        error: "Pay on Delivery is only available for returning customers."
+      });
     }
 
-    const reference = "POD-DEP-" + Date.now();
+    const variantFields = [
+      "name", "color", "size", "storage", "ram",
+      "battery", "grade", "workingStatus", "condition"
+    ];
 
-    // Store pending POD order data in a temp reference
+    const session = await mongoose.startSession();
+    let pendingCheckout = null;
+
+    try {
+      await session.withTransaction(async () => {
+        const buyer = await User.findById(buyerId).session(session);
+        if (!buyer) {
+          const error = new Error("Buyer account not found.");
+          error.statusCode = 401;
+          throw error;
+        }
+
+        const validatedItems = [];
+        let subtotalCents = 0;
+
+        for (const item of cart) {
+          const productId = item.productId || item._id;
+          const quantity = Number(item.quantity ?? 1);
+
+          if (!productId || !mongoose.Types.ObjectId.isValid(productId)) {
+            throw new Error("A cart item has an invalid product ID.");
+          }
+
+          if (!Number.isSafeInteger(quantity) || quantity < 1 || quantity > 100) {
+            throw new Error("Invalid product quantity.");
+          }
+
+          const product = await Product.findById(productId)
+            .session(session)
+            .lean();
+
+          if (!product) {
+            const error = new Error("A product in your cart is no longer available.");
+            error.statusCode = 409;
+            throw error;
+          }
+
+          let variant = null;
+
+          if (product.variants?.length) {
+            const selected = item.selectedVariant;
+
+            if (!selected) {
+              throw new Error(`Please select a variant for "${product.name}".`);
+            }
+
+            const suppliedFields = variantFields.filter(field =>
+              selected[field] !== undefined &&
+              selected[field] !== null &&
+              String(selected[field]).trim() !== ""
+            );
+
+            variant = product.variants.find(candidate => {
+              if (selected._id) {
+                return String(candidate._id) === String(selected._id);
+              }
+
+              return suppliedFields.length > 0 &&
+                suppliedFields.every(field =>
+                  String(candidate[field] ?? "").trim() ===
+                  String(selected[field]).trim()
+                );
+            });
+
+            if (!variant) {
+              const error = new Error(`The selected variant for "${product.name}" is unavailable.`);
+              error.statusCode = 409;
+              throw error;
+            }
+          }
+
+          const unitPrice = variant && Number(variant.price) > 0
+            ? Number(variant.price)
+            : Number(product.price);
+
+          const availableStock = variant
+            ? Number(variant.stock)
+            : Number(product.stock);
+
+          if (!Number.isFinite(unitPrice) || unitPrice <= 0) {
+            throw new Error(`Invalid price for "${product.name}".`);
+          }
+
+          if (!Number.isFinite(availableStock) || availableStock < quantity) {
+            const error = new Error(`Sorry, "${product.name}" does not have enough stock.`);
+            error.statusCode = 409;
+            throw error;
+          }
+
+          subtotalCents += Math.round(unitPrice * quantity * 100);
+
+          validatedItems.push({
+            _id: String(product._id),
+            productId: String(product._id),
+            name: product.name,
+            price: unitPrice,
+            quantity,
+            image: product.images?.[0] || "",
+            images: product.images || [],
+            vendorId: product.vendorId || "",
+            vendorName: product.vendorName || "",
+            ...(variant ? {
+              selectedVariant: {
+                _id: String(variant._id),
+                ...Object.fromEntries(
+                  variantFields.map(field => [field, variant[field] ?? ""])
+                ),
+                price: unitPrice
+              }
+            } : {})
+          });
+        }
+
+        const originalSubtotal = subtotalCents / 100;
+        let discountCents = 0;
+        let appliedCoupon = "";
+
+        if (couponCode) {
+          const normalizedCode = String(couponCode).trim().toUpperCase();
+          const coupon = await Coupon.findOne({
+            code: normalizedCode,
+            active: true
+          }).session(session);
+
+          if (!coupon) throw new Error("This coupon is invalid or inactive.");
+
+          if (coupon.expiresAt && new Date() > new Date(coupon.expiresAt)) {
+            throw new Error("This coupon has expired.");
+          }
+
+          if (originalSubtotal < (Number(coupon.minOrder) || 0)) {
+            throw new Error("Your order does not meet this coupon's minimum spend.");
+          }
+
+          const value = Number(coupon.value);
+          if (!Number.isFinite(value) || value <= 0) {
+            throw new Error("This coupon has an invalid discount.");
+          }
+
+          const discount = coupon.type === "percent"
+            ? Math.round(value / 100 * originalSubtotal)
+            : value;
+
+          discountCents = Math.min(subtotalCents, Math.round(discount * 100));
+          appliedCoupon = normalizedCode;
+        }
+
+        let cumulativeGrossCents = 0;
+        let allocatedDiscountCents = 0;
+
+        validatedItems.forEach(item => {
+          const grossCents = Math.round(item.price * item.quantity * 100);
+          cumulativeGrossCents += grossCents;
+
+          const cumulativeDiscount = Math.floor(
+            discountCents * cumulativeGrossCents / subtotalCents
+          );
+
+          const lineDiscount = cumulativeDiscount - allocatedDiscountCents;
+          allocatedDiscountCents = cumulativeDiscount;
+          item.price = (grossCents - lineDiscount) / 100 / item.quantity;
+        });
+
+        const productTotal = (subtotalCents - discountCents) / 100;
+        const delivery = calculateDeliveryFee(address);
+        const deliveryFee = originalSubtotal >= FREE_DELIVERY_THRESHOLD
+          ? 0
+          : Number(delivery.fee);
+
+        if (!Number.isFinite(deliveryFee) || deliveryFee < 0) {
+          throw new Error("Unable to calculate delivery fee.");
+        }
+
+        const walletDebit = Number(requestedWalletDebit || 0);
+
+        if (!Number.isFinite(walletDebit) || walletDebit < 0 ||
+            walletDebit > productTotal) {
+          throw new Error("Invalid wallet contribution.");
+        }
+
+        const walletCents = Math.round(walletDebit * 100);
+        const productCents = Math.round(productTotal * 100);
+
+        if (walletCents > productCents) {
+          throw new Error("Wallet contribution exceeds the product balance.");
+        }
+
+        const normalizedWalletDebit = walletCents / 100;
+
+        if (normalizedWalletDebit > 0) {
+          const holdReference = `POD-WALLET-${crypto.randomUUID()}`;
+
+          const walletUpdate = await User.updateOne(
+            {
+              _id: buyer._id,
+              walletBalance: { $gte: normalizedWalletDebit }
+            },
+            {
+              $inc: { walletBalance: -normalizedWalletDebit },
+              $push: {
+                walletTransactions: {
+                  type: "debit",
+                  amount: normalizedWalletDebit,
+                  description: "POD checkout wallet reservation",
+                  reference: holdReference,
+                  channel: "pod",
+                  status: "pending",
+                  meta: { purpose: "pod_checkout_reservation" }
+                }
+              }
+            },
+            { session }
+          );
+
+          if (walletUpdate.modifiedCount !== 1) {
+            throw new Error("Insufficient wallet balance for this checkout.");
+          }
+
+          walletReservationReference = holdReference;
+        }
+
+        const reference = `POD-DEP-${crypto.randomUUID()}`;
+        pendingReference = reference;
+
+        pendingCheckout = new PendingPODCheckout({
+          userId: buyer._id,
+          email,
+          reference,
+          items: validatedItems,
+          originalSubtotal,
+          productTotal,
+          discount: discountCents / 100,
+          deliveryFee,
+          deliveryZone: delivery.zone || "",
+          walletDebit: normalizedWalletDebit,
+          outstandingProductBalance: productTotal - normalizedWalletDebit,
+          deliveryAddress: address,
+          phone: buyerPhone,
+          couponCode: appliedCoupon,
+          status: "pending",
+          expiresAt: new Date(Date.now() + 30 * 60 * 1000)
+        });
+
+        // Keep the wallet reservation reference on the pending record.
+        pendingCheckout.walletReservationReference = walletReservationReference;
+
+        await pendingCheckout.save({ session });
+      });
+    } finally {
+      await session.endSession();
+    }
+
+    if (!pendingCheckout) {
+      return res.status(500).json({ error: "Could not create pending POD checkout." });
+    }
+
+    // Free delivery needs no Paystack deposit. The webhook/order handoff
+    // will handle this separately; do not initialize a zero-value payment.
+    if (pendingCheckout.deliveryFee === 0) {
+      const freeDeliveryError = new Error(
+        "Free-delivery Pay on Delivery requires the no-deposit confirmation flow."
+      );
+      freeDeliveryError.statusCode = 400;
+      throw freeDeliveryError;
+    }
+
+    paystackInitializationStarted = true;
+
     const response = await axios.post(
       "https://api.paystack.co/transaction/initialize",
       {
         email,
-        amount: deliveryFee * 100,
-        reference,
-        callback_url: `${process.env.FRONTEND_URL}/success?pod=true&reference=${reference}`,
+        amount: Math.round(pendingCheckout.deliveryFee * 100),
+        reference: pendingCheckout.reference,
+        callback_url: `${process.env.FRONTEND_URL}/success?pod=true&reference=${pendingCheckout.reference}`,
         metadata: {
           isPodDeposit: true,
-          cart: JSON.stringify(cart),
-          deliveryAddress,
-          phone,
-          couponCode: couponCode || "",
-          walletDebit: walletDebit || 0,
-          deliveryFee,
-          deliveryZone: deliveryZone || "",
+          pendingPODReference: pendingCheckout.reference
         }
       },
-      { headers: { Authorization: `Bearer ${process.env.PAYSTACK_SECRET_KEY}` } }
+      {
+        headers: {
+          Authorization: `Bearer ${process.env.PAYSTACK_SECRET_KEY}`
+        }
+      }
     );
 
-    res.json({ url: response.data.data.authorization_url, reference });
+    if (response.data?.status === false) {
+      paystackDefinitiveRejection = true;
+      throw new Error("Paystack rejected the deposit initialization request.");
+    }
+
+    if (!response.data?.data?.authorization_url) {
+      throw new Error("Paystack did not return a valid payment link.");
+    }
+
+    return res.json({
+      url: response.data.data.authorization_url,
+      reference: pendingCheckout.reference
+    });
   } catch (err) {
     console.error("POD deposit error:", err.message);
-    res.status(500).json({ error: "Failed to initialize deposit payment" });
+
+    const definiteHttpRejection =
+      Boolean(err.response?.status) &&
+      err.response.status >= 400 &&
+      err.response.status < 500;
+
+    const outcomeUncertain =
+      paystackInitializationStarted &&
+      !paystackDefinitiveRejection &&
+      !definiteHttpRejection;
+
+    if (pendingReference) {
+      const session = await mongoose.startSession();
+
+      try {
+        await session.withTransaction(async () => {
+          const pending = await PendingPODCheckout.findOne({
+            reference: pendingReference,
+            status: "pending"
+          }).session(session);
+
+          if (!pending) return;
+
+          if (outcomeUncertain) {
+            pending.status = "manual_review";
+            pending.manualReviewReason =
+              "Paystack initialization outcome is uncertain. Verify the reference before releasing the wallet reservation.";
+            await pending.save({ session });
+            return;
+          }
+
+          if (pending.walletDebit > 0) {
+            const buyer = await User.findById(pending.userId).session(session);
+
+            if (buyer) {
+              const reservation = (buyer.walletTransactions || []).find(t =>
+                t.reference === pending.walletReservationReference &&
+                t.status === "pending"
+              );
+
+              if (reservation) {
+                buyer.walletBalance =
+                  Number(buyer.walletBalance || 0) +
+                  Number(reservation.amount || 0);
+                reservation.status = "reversed";
+                await buyer.save({ session });
+              }
+            }
+          }
+
+          pending.status = "failed";
+          await pending.save({ session });
+        });
+      } catch (releaseError) {
+        console.error(
+          "POD wallet reservation handling failed:",
+          releaseError.message
+        );
+      } finally {
+        await session.endSession();
+      }
+    }
+
+    return res.status(err.statusCode || 500).json({
+      error: outcomeUncertain
+        ? "Payment initialization may have succeeded. Please contact support while the payment reference is verified."
+        : err.statusCode
+          ? err.message
+          : "Failed to initialize deposit payment."
+    });
   }
 });
 
-
-// Send Paystack payment link for POD order (admin)
+// Send Paystack payment link for the outstanding POD product balance.
 app.post("/api/admin/orders/:id/send-payment-link", adminOnly, async (req, res) => {
-  try {
-    const order = await Order.findById(req.params.id);
-    if (!order) return res.status(404).json({ error: "Order not found" });
-    if (order.status !== "Pay on Delivery") return res.status(400).json({ error: "Order is not a POD order" });
+  let reservedReference = "";
 
-    const reference = "POD-PAY-" + Date.now();
+  try {
+    const order = await Order.findOne({
+      _id: req.params.id,
+      status: "Pay on Delivery"
+    });
+
+    if (!order) {
+      return res.status(404).json({ error: "Pay on Delivery order not found." });
+    }
+
+    const outstandingBalance = order.podOutstandingBalance != null && Number.isFinite(Number(order.podOutstandingBalance))
+      ? Number(order.podOutstandingBalance)
+      : Math.max(
+          0,
+          Number(order.amount || 0) - Number(order.depositPaid || 0)
+        );
+
+    if (!Number.isFinite(outstandingBalance) || outstandingBalance <= 0) {
+      return res.status(400).json({
+        error: "There is no outstanding product balance to collect."
+      });
+    }
+
+    if (order.podPaymentReference) {
+      return res.status(409).json({
+        error: "A payment reference already exists. Verify its Paystack status before issuing another link."
+      });
+    }
+
+    const reference = `POD-PAY-${crypto.randomUUID()}`;
+
+    const reservedOrder = await Order.findOneAndUpdate(
+      {
+        _id: order._id,
+        status: "Pay on Delivery",
+        podPaymentReference: { $in: ["", null] }
+      },
+      {
+        $set: { podPaymentReference: reference }
+      },
+      { new: true }
+    );
+
+    if (!reservedOrder) {
+      return res.status(409).json({
+        error: "A payment link is already being generated or has already been issued."
+      });
+    }
+
+    reservedReference = reference;
+
     const response = await axios.post(
       "https://api.paystack.co/transaction/initialize",
       {
         email: order.email,
-        amount: Math.round(order.amount * 100),
+        amount: Math.round(outstandingBalance * 100),
         reference,
         callback_url: `${process.env.FRONTEND_URL}/success?reference=${reference}`,
-        metadata: { orderId: order._id.toString(), isPodPayment: true }
+        metadata: {
+          orderId: order._id.toString(),
+          isPodPayment: true
+        }
       },
-      { headers: { Authorization: `Bearer ${process.env.PAYSTACK_SECRET_KEY}` } }
+      {
+        headers: {
+          Authorization: `Bearer ${process.env.PAYSTACK_SECRET_KEY}`
+        }
+      }
     );
 
-    const paymentUrl = response.data.data.authorization_url;
+    if (
+      response.data?.status !== true ||
+      !response.data?.data?.authorization_url
+    ) {
+      throw new Error("Paystack did not return a valid payment link.");
+    }
 
-    // Update order with payment reference
-    await Order.findByIdAndUpdate(req.params.id, { podPaymentReference: reference });
+    return res.json({
+      success: true,
+      paymentUrl: response.data.data.authorization_url,
+      reference,
+      amount: outstandingBalance
+    });
+  } catch (error) {
+    console.error("Send POD payment link error:", error.message);
 
-    res.json({ success: true, paymentUrl, reference });
-  } catch (err) {
-    console.error("Send payment link error:", err.message);
-    res.status(500).json({ error: "Failed to generate payment link" });
+    // Clear only when Paystack returned a definite HTTP failure.
+    // A network timeout is ambiguous: payment initialization may have succeeded.
+    if (reservedReference && error.response) {
+      await Order.updateOne(
+        {
+          _id: req.params.id,
+          status: "Pay on Delivery",
+          podPaymentReference: reservedReference
+        },
+        {
+          $set: { podPaymentReference: "" }
+        }
+      ).catch(clearError =>
+        console.error("Could not clear failed POD reference:", clearError.message)
+      );
+    }
+
+    return res.status(500).json({
+      error: "Could not confirm payment-link initialization. Check Paystack before retrying."
+    });
   }
 });
 
 /* ===========================
    PAY ON DELIVERY
 =========================== */
-app.post("/api/orders/pay-on-delivery", auth, async (req, res) => {
-  try {
-    const { cart, deliveryAddress, phone, couponCode, walletDebit, deliveryFee, deliveryZone } = req.body;
-    const { email } = req.user;
-
-    if (!cart || cart.length === 0) return res.status(400).json({ error: "Cart is empty" });
-    if (!deliveryAddress) return res.status(400).json({ error: "Delivery address is required" });
-    if (!phone) return res.status(400).json({ error: "Phone number is required" });
-
-    let amount = cart.reduce((sum, item) => sum + (item.price * (item.quantity || 1)), 0);
-    let appliedCoupon = null;
-
-    if (couponCode) {
-      const coupon = await Coupon.findOne({ code: couponCode.toUpperCase(), active: true });
-      if (coupon && (!coupon.expiresAt || new Date() <= coupon.expiresAt) && amount >= coupon.minOrder) {
-        const discount = coupon.type === "percent"
-          ? Math.round((coupon.value / 100) * amount)
-          : Math.min(coupon.value, amount);
-        amount = amount - discount;
-        appliedCoupon = couponCode.toUpperCase();
-      }
-    }
-
-    let appliedWalletDebit = 0;
-    if (walletDebit && walletDebit > 0) {
-      const buyer = await User.findOne({ email });
-      if (buyer && buyer.walletBalance >= walletDebit) {
-        appliedWalletDebit = Math.min(walletDebit, amount);
-        amount = Math.max(0, amount - appliedWalletDebit);
-        await User.findOneAndUpdate({ email }, {
-          $inc: { walletBalance: -appliedWalletDebit },
-          $push: { walletTransactions: { type: "debit", amount: appliedWalletDebit, description: "Wallet payment for POD order", reference: "POD-" + Date.now() } }
-        });
-      }
-    }
-
-    const totalWithDelivery = amount + (deliveryFee || 0);
-    const allocatedItems = [];
-    for (const item of cart) {
-      const updatedProduct = await Product.findOneAndUpdate(
-        { _id: item._id || item.productId, stock: { $gte: item.quantity || 1 } },
-        { $inc: { stock: -(item.quantity || 1) } },
-        { new: true }
-      );
-      if (!updatedProduct) {
-        for (const r of allocatedItems) {
-          await Product.findByIdAndUpdate(r.productId, { $inc: { stock: r.quantity } });
-        }
-        return res.status(400).json({ error: `"${item.name}" is out of stock` });
-      }
-      allocatedItems.push({ productId: item._id || item.productId, quantity: item.quantity || 1 });
-      if (updatedProduct.stock <= 5) sendLowStockAlert(updatedProduct).catch(() => {});
-    }
-
-    const reference = "POD-" + Date.now();
-    const order = await Order.create({
-      email, items: cart, amount: totalWithDelivery, originalAmount: totalWithDelivery,
-      couponCode: appliedCoupon, walletDebit: appliedWalletDebit,
-      deliveryFee: deliveryFee || 0, deliveryZone: deliveryZone || "",
-      reference, status: "Pay on Delivery", deliveryAddress, phone,
-      paymentMethod: "Pay on Delivery",
-    });
-
-    try { await sendOrderConfirmation(order); } catch (e) {}
-    try { await sendAdminOrderNotification(order); } catch (e) {}
-
-    try {
-      const buyer = await User.findOne({ email });
-      if (buyer) {
-        const cashback = Math.round((CASHBACK_PERCENT / 100) * totalWithDelivery);
-        if (cashback > 0) {
-          buyer.walletBalance = (buyer.walletBalance || 0) + cashback;
-          buyer.walletTransactions.push({ type: "credit", amount: cashback, description: `${CASHBACK_PERCENT}% cashback on POD order ${reference}`, reference });
-          await buyer.save();
-        }
-      }
-    } catch (e) {}
-
-    res.status(201).json({ success: true, reference, message: "Order placed! Pay cash when your item arrives." });
-  } catch (err) {
-    res.status(500).json({ error: "Failed to place order" });
-  }
+app.post("/api/orders/pay-on-delivery", (req, res) => {
+  return res.status(410).json({
+    error: "This legacy Pay on Delivery endpoint has been retired.",
+    message: "Please use the current checkout flow."
+  });
 });
 
 /* ===========================
@@ -7659,6 +8122,10 @@ app.post("/api/paystack/init", auth, async (req, res) => {
   let appliedWalletDebit = 0;
   let walletDebited = false;
   let orderCreated = false;
+  let checkoutAttemptCreated = false;
+  let paystackRequestStarted = false;
+  let idempotencyKey = "";
+  let checkoutRequestHash = "";
 
   const fail = (message, statusCode = 400) => {
     const error = new Error(message);
@@ -7689,6 +8156,81 @@ app.post("/api/paystack/init", auth, async (req, res) => {
 
     buyer = await User.findById(req.user.id);
     if (!buyer) return res.status(401).json({ error: "Buyer account not found." });
+
+    // Require a stable key before any stock or wallet side effects.
+    idempotencyKey = req.get("Idempotency-Key");
+
+    if (!isValidIdempotencyKey(idempotencyKey)) {
+      return res.status(400).json({
+        error: "A valid Idempotency-Key header is required."
+      });
+    }
+
+    checkoutRequestHash = buildCheckoutRequestHash({
+      items: cart,
+      deliveryAddress: String(deliveryAddress).trim(),
+      phone: String(phone).trim(),
+      couponCode,
+      paymentMode: "paystack",
+      walletDebit
+    });
+
+    const normalizedBuyerEmail = String(buyer.email).trim().toLowerCase();
+
+    try {
+      await PaystackCheckoutAttempt.create({
+        email: normalizedBuyerEmail,
+        idempotencyKey,
+        requestHash: checkoutRequestHash,
+        reference,
+        status: "initializing"
+      });
+      checkoutAttemptCreated = true;
+    } catch (attemptError) {
+      if (attemptError.code !== 11000) throw attemptError;
+
+      const previousAttempt = await PaystackCheckoutAttempt.findOne({
+        email: normalizedBuyerEmail,
+        idempotencyKey
+      });
+
+      if (!previousAttempt) throw attemptError;
+
+      if (previousAttempt.requestHash !== checkoutRequestHash) {
+        return res.status(409).json({
+          error: "This checkout key was already used for different checkout details. Start a new checkout."
+        });
+      }
+
+      const frontendUrl = (
+        process.env.FRONTEND_URL || "https://techmart-frontend.onrender.com"
+      ).replace(/\/$/, "");
+
+      if (
+        previousAttempt.status === "initialized" &&
+        previousAttempt.authorizationUrl
+      ) {
+        return res.json({ url: previousAttempt.authorizationUrl });
+      }
+
+      if (previousAttempt.status === "completed") {
+        return res.json({
+          url: `${frontendUrl}/success?reference=${encodeURIComponent(previousAttempt.reference)}`
+        });
+      }
+
+      if (previousAttempt.status === "failed") {
+        return res.status(409).json({
+          error: "The previous checkout attempt failed. Start a new checkout."
+        });
+      }
+
+      return res.status(202).json({
+        pending: true,
+        reference: previousAttempt.reference,
+        message: "This checkout is already being processed. Please wait for confirmation."
+      });
+    }
 
     const variantFields = [
       "name", "color", "size", "storage", "ram",
@@ -7843,6 +8385,8 @@ app.post("/api/paystack/init", auth, async (req, res) => {
     );
 
     const finalAmount = Math.max(0, amountBeforeWallet - appliedWalletDebit);
+    const walletAppliedToProducts = Math.min(appliedWalletDebit, Math.max(0, subtotal - discount));
+    const cashbackEligibleAmount = Math.max(0, subtotal - discount - walletAppliedToProducts);
 
     // Atomically reserve parent or selected-variant stock.
     for (const item of validatedItems) {
@@ -7929,6 +8473,8 @@ app.post("/api/paystack/init", auth, async (req, res) => {
       items: orderItems,
       amount: finalAmount,
       originalAmount: subtotal + deliveryFee,
+      checkoutProductTotal: Math.max(0, subtotal - discount),
+      cashbackEligibleAmount,
       couponCode: appliedCoupon,
       walletDebit: appliedWalletDebit,
       deliveryFee,
@@ -7976,6 +8522,13 @@ app.post("/api/paystack/init", auth, async (req, res) => {
         throw new Error("Wallet-paid order could not be confirmed.");
       }
 
+      await PaystackCheckoutAttempt.updateOne(
+        { email: normalizedBuyerEmail, idempotencyKey, reference },
+        { $set: { status: "completed", updatedAt: new Date() } }
+      ).catch(error => {
+        console.error("Paystack attempt completion update failed:", error.message);
+      });
+
       const frontendUrl = (
         process.env.FRONTEND_URL || "https://techmart-frontend.onrender.com"
       ).replace(/\/$/, "");
@@ -7984,6 +8537,10 @@ app.post("/api/paystack/init", auth, async (req, res) => {
         url: `${frontendUrl}/success?reference=${encodeURIComponent(reference)}`
       });
     }
+
+    // From this point onward, a network failure may mean Paystack
+    // accepted the transaction even if this server never received its response.
+    paystackRequestStarted = true;
 
     const response = await axios.post(
       "https://api.paystack.co/transaction/initialize",
@@ -8007,10 +8564,40 @@ app.post("/api/paystack/init", auth, async (req, res) => {
       throw new Error("Paystack did not return a payment authorization URL.");
     }
 
+    await PaystackCheckoutAttempt.updateOne(
+      { email: normalizedBuyerEmail, idempotencyKey, reference },
+      {
+        $set: {
+          status: "initialized",
+          authorizationUrl,
+          updatedAt: new Date()
+        }
+      }
+    );
+
     return res.json({ url: authorizationUrl });
 
   } catch (err) {
     console.error("PAYSTACK CHECKOUT ERROR:", err.response?.data || err.message);
+
+    // Never reverse local payment effects after the Paystack request may
+    // have reached the provider. Keep the order and reference recoverable.
+    if (paystackRequestStarted) {
+      try {
+        await PaystackCheckoutAttempt.updateOne(
+          { email: String(buyer?.email || "").trim().toLowerCase(), idempotencyKey, reference },
+          { $set: { status: "unknown", updatedAt: new Date() } }
+        );
+      } catch (attemptError) {
+        console.error("Paystack unknown-attempt update failed:", attemptError.message);
+      }
+
+      return res.status(202).json({
+        pending: true,
+        reference,
+        message: "Payment initialization is being confirmed. Please do not retry with a new checkout."
+      });
+    }
 
     // Restore stock reservations in reverse order.
     for (const reservation of allocatedItems.reverse()) {
@@ -8063,6 +8650,15 @@ app.post("/api/paystack/init", auth, async (req, res) => {
       } catch (deleteError) {
         console.error("Pending order cleanup failed:", deleteError.message);
       }
+    }
+
+    if (checkoutAttemptCreated) {
+      await PaystackCheckoutAttempt.updateOne(
+        { email: String(buyer?.email || "").trim().toLowerCase(), idempotencyKey, reference },
+        { $set: { status: "failed", updatedAt: new Date() } }
+      ).catch(attemptError => {
+        console.error("Paystack failed-attempt update failed:", attemptError.message);
+      });
     }
 
     return res.status(err.statusCode || 500).json({
@@ -8334,209 +8930,371 @@ app.post("/api/paystack/webhook", express.raw({ type: "application/json" }), asy
       return res.status(200).json({ status: walletResult });
     }
 
-    // Handle POD full payment (sent by admin at door)
-    if (paymentData.metadata?.isPodPayment) {
-      try {
-        const orderId = paymentData.metadata.orderId;
 
-        // Only the first successful webhook may transition POD -> Paid.
-        const order = await Order.findOneAndUpdate(
+    // Handle verified payment of the outstanding POD product balance.
+    if (paymentData.metadata?.isPodPayment) {
+      let result = "ignored";
+      let reason = "";
+      const session = await mongoose.startSession();
+
+      try {
+        await session.withTransaction(async () => {
+          const order = await Order.findOne({
+            _id: paymentData.metadata.orderId,
+            status: "Pay on Delivery",
+            podPaymentReference: paymentData.reference
+          }).session(session);
+
+          if (!order) {
+            const duplicate = await Order.findOne({
+              _id: paymentData.metadata.orderId,
+              status: "Paid",
+              podPaymentReference: paymentData.reference
+            }).session(session);
+
+            result = duplicate ? "duplicate" : "ignored";
+            return;
+          }
+
+          const expectedBalance = getPodOutstandingBalance(order);
+          const paymentValidationError = validatePodPayment(
+            paymentData,
+            expectedBalance,
+            order.email
+          );
+
+          if (paymentValidationError) {
+            reason = paymentValidationError;
+            return;
+          }
+
+          const buyer = await User.findOne({
+            email: order.email
+          }).session(session);
+
+          if (!buyer) {
+            throw new Error("POD buyer account not found.");
+          }
+
+          const cashbackReference = `POD-CASHBACK-${order.reference}`;
+          buyer.walletTransactions = buyer.walletTransactions || [];
+
+          const alreadyCredited = buyer.walletTransactions.some(
+            transaction => transaction.reference === cashbackReference
+          );
+
+          const eligibleAmount = getPodCashbackEligibleAmount(
+            order,
+            expectedBalance
+          );
+
+          const cashback = alreadyCredited
+            ? 0
+            : Math.round((CASHBACK_PERCENT / 100) * eligibleAmount);
+
+          if (cashback > 0) {
+            buyer.walletBalance =
+              Number(buyer.walletBalance || 0) + cashback;
+
+            buyer.walletTransactions.push({
+              type: "credit",
+              amount: cashback,
+              description: `${CASHBACK_PERCENT}% cashback on collected POD product balance ${order.reference}`,
+              reference: cashbackReference,
+              createdAt: paymentData.paid_at
+                ? new Date(paymentData.paid_at)
+                : new Date()
+            });
+
+            await buyer.save({ session });
+          }
+
+          order.status = "Paid";
+          order.paymentMethod = "Paystack POD product-balance payment";
+          await order.save({ session });
+
+          result = "success";
+        });
+      } finally {
+        await session.endSession();
+      }
+
+      if (result === "ignored") {
+        console.error("POD full-payment webhook rejected:", {
+          reference: paymentData.reference,
+          reason
+        });
+      } else {
+        console.log(`POD full-payment webhook: ${result} (${paymentData.reference})`);
+      }
+
+      return res.status(200).json({ status: result });
+    }
+
+    // Handle the separately paid POD delivery deposit.
+    if (paymentData.metadata?.isPodDeposit) {
+      const pendingReference = String(
+        paymentData.metadata.pendingPODReference || ""
+      );
+
+      if (!pendingReference || pendingReference !== paymentData.reference) {
+        console.error("POD deposit reference mismatch:", paymentData.reference);
+        return res.status(200).json({ status: "rejected" });
+      }
+
+      let result = "ignored";
+      let reason = "";
+      let createdOrder = null;
+      const session = await mongoose.startSession();
+
+      try {
+        await session.withTransaction(async () => {
+          const pending = await PendingPODCheckout.findOne({
+            reference: pendingReference
+          }).session(session);
+
+          if (!pending) {
+            reason = "Pending POD checkout not found.";
+            return;
+          }
+
+          if (pending.status === "completed") {
+            createdOrder = await Order.findOne({
+              depositReference: paymentData.reference
+            }).session(session);
+
+            result = "duplicate";
+            return;
+          }
+
+          if (pending.status !== "pending") {
+            reason = `Pending checkout status is ${pending.status}.`;
+            return;
+          }
+
+          const depositValidationError = validatePodPayment(
+            paymentData,
+            Number(pending.deliveryFee),
+            pending.email
+          );
+
+          if (depositValidationError) {
+            pending.status = "manual_review";
+            pending.manualReviewReason = depositValidationError;
+            pending.paystackTransactionId =
+              paymentData.id != null ? String(paymentData.id) : "";
+            pending.paidAt = paymentData.paid_at
+              ? new Date(paymentData.paid_at)
+              : new Date();
+            await pending.save({ session });
+
+            result = "manual_review";
+            reason = pending.manualReviewReason;
+            return;
+          }
+
+          if (
+            !pending.expiresAt ||
+            new Date(pending.expiresAt).getTime() < Date.now()
+          ) {
+            pending.status = "manual_review";
+            pending.manualReviewReason =
+              "Deposit received after checkout expiration.";
+            pending.paystackTransactionId =
+              paymentData.id != null ? String(paymentData.id) : "";
+            pending.paidAt = paymentData.paid_at
+              ? new Date(paymentData.paid_at)
+              : new Date();
+
+            await pending.save({ session });
+            result = "manual_review";
+            reason = pending.manualReviewReason;
+            return;
+          }
+
+          // Reserve stock using the validated database snapshot.
+          for (const item of pending.items || []) {
+            const productId = item.productId || item._id;
+            const quantity = Number(item.quantity);
+            const selectedVariant = item.selectedVariant;
+
+            let updatedProduct;
+
+            if (selectedVariant?._id) {
+              updatedProduct = await Product.findOneAndUpdate(
+                {
+                  _id: productId,
+                  variants: {
+                    $elemMatch: {
+                      _id: selectedVariant._id,
+                      stock: { $gte: quantity }
+                    }
+                  }
+                },
+                {
+                  $inc: { "variants.$.stock": -quantity }
+                },
+                { new: true, session }
+              );
+            } else {
+              updatedProduct = await Product.findOneAndUpdate(
+                {
+                  _id: productId,
+                  stock: { $gte: quantity }
+                },
+                {
+                  $inc: { stock: -quantity }
+                },
+                { new: true, session }
+              );
+            }
+
+            if (!updatedProduct) {
+              throw new Error(
+                `POD_MANUAL_REVIEW: Stock unavailable for ${item.name || productId}`
+              );
+            }
+          }
+
+          // Complete the wallet reservation made during checkout.
+          if (Number(pending.walletDebit) > 0) {
+            const buyer = await User.findById(pending.userId).session(session);
+
+            if (!buyer) {
+              throw new Error("POD wallet reservation owner not found.");
+            }
+
+            const reservation = (buyer.walletTransactions || []).find(
+              transaction =>
+                transaction.reference === pending.walletReservationReference &&
+                transaction.status === "pending"
+            );
+
+            if (!reservation) {
+              throw new Error("POD wallet reservation is missing or already processed.");
+            }
+
+            reservation.status = "completed";
+            await buyer.save({ session });
+          }
+
+          const outstandingBalance = Math.max(
+            0,
+            Number(pending.outstandingProductBalance) || 0
+          );
+
+          const deliveryFee = Number(pending.deliveryFee) || 0;
+
+          const order = new Order({
+            email: pending.email,
+            items: pending.items,
+            amount: outstandingBalance,
+            originalAmount:
+              Number(pending.originalSubtotal) + deliveryFee,
+            discount: Number(pending.discount) || 0,
+            walletDebit: Number(pending.walletDebit) || 0,
+            cashbackEligibleAmount: outstandingBalance,
+            podOutstandingBalance: outstandingBalance,
+            deliveryFee,
+            deliveryZone: pending.deliveryZone || "",
+            depositPaid: deliveryFee,
+            depositReference: paymentData.reference,
+            reference: `POD-${paymentData.reference}`,
+            status: outstandingBalance > 0 ? "Pay on Delivery" : "Paid",
+            deliveryAddress: pending.deliveryAddress,
+            phone: pending.phone,
+            couponCode: pending.couponCode || null,
+            paymentMethod: "Paystack delivery deposit + Pay on Delivery",
+            deliveryAccounting: buildPodDeliveryAccounting(
+              paymentData,
+              deliveryFee
+            ),
+            confirmationEmailSent: false,
+            confirmationEmailSentAt: null,
+            confirmationEmailError: ""
+          });
+
+          await order.save({ session });
+
+          pending.status = "completed";
+          pending.paystackTransactionId =
+            paymentData.id != null ? String(paymentData.id) : "";
+          pending.paidAt = paymentData.paid_at
+            ? new Date(paymentData.paid_at)
+            : new Date();
+          pending.manualReviewReason = "";
+
+          await pending.save({ session });
+
+          createdOrder = order;
+          result = "success";
+        });
+      } catch (error) {
+        if (!error.message.startsWith("POD_MANUAL_REVIEW:")) {
+          throw error;
+        }
+
+        reason = error.message.replace("POD_MANUAL_REVIEW:", "").trim();
+
+        await PendingPODCheckout.updateOne(
           {
-            _id: orderId,
-            status: "Pay on Delivery"
+            reference: pendingReference,
+            status: "pending"
           },
           {
             $set: {
-              status: "Paid",
-              podPaymentReference: paymentData.reference
+              status: "manual_review",
+              manualReviewReason: reason,
+              paystackTransactionId:
+                paymentData.id != null ? String(paymentData.id) : "",
+              paidAt: paymentData.paid_at
+                ? new Date(paymentData.paid_at)
+                : new Date()
             }
-          },
-          { new: true }
+          }
         );
 
-        if (!order) {
-          console.log(`ℹ️ POD payment already processed or order not eligible: ${orderId}`);
-          return res.status(200).json({ status: "duplicate" });
-        }
-
-        // Cashback is also protected by its transaction reference.
-        const buyer = await User.findOne({ email: order.email });
-
-        if (buyer) {
-          buyer.walletTransactions = buyer.walletTransactions || [];
-
-          const cashbackReference = `POD-CASHBACK-${order.reference}`;
-
-          const alreadyCredited = buyer.walletTransactions.some(
-            t => t.reference === cashbackReference
-          );
-
-          if (!alreadyCredited) {
-            const cashback = Math.round(
-              (CASHBACK_PERCENT / 100) * order.amount
-            );
-
-            if (cashback > 0) {
-              buyer.walletBalance = (buyer.walletBalance || 0) + cashback;
-
-              buyer.walletTransactions.push({
-                type: "credit",
-                amount: cashback,
-                description: `${CASHBACK_PERCENT}% cashback on POD payment ${order.reference}`,
-                reference: cashbackReference
-              });
-
-              await buyer.save();
-
-              console.log(
-                `💰 POD cashback credited: ${buyer.email} +₦${cashback}`
-              );
-            }
-          } else {
-            console.log(`ℹ️ POD cashback already credited: ${order.reference}`);
-          }
-        }
-
-        console.log(`✅ POD order ${orderId} marked as Paid`);
-      } catch(e) {
-        console.error("POD payment webhook error:", e.message);
+        result = "manual_review";
+      } finally {
+        await session.endSession();
       }
-      return res.status(200).json({ status: "success" });
-    }
 
-    // Handle POD deposit payment
-if (paymentData.metadata?.isPodDeposit) {
-  try {
-    const meta = paymentData.metadata;
-    const cart = JSON.parse(meta.cart || "[]");
+      if (createdOrder && result === "success") {
+        try {
+          await sendOrderConfirmation(createdOrder);
 
-    // Paystack references are unique.
-    // Use the deposit reference as our idempotency key.
-    const depositReference = paymentData.reference;
-    const reference = "POD-" + depositReference;
+          await Order.findByIdAndUpdate(createdOrder._id, {
+            confirmationEmailSent: true,
+            confirmationEmailSentAt: new Date(),
+            confirmationEmailError: ""
+          });
+        } catch (error) {
+          await Order.findByIdAndUpdate(createdOrder._id, {
+            confirmationEmailSent: false,
+            confirmationEmailError: error.message
+          });
 
-    // Prevent duplicate orders when Paystack retries the webhook.
-    const existingOrder = await Order.findOne({ depositReference });
+          console.error("POD confirmation email failed:", error.message);
+        }
 
-    if (existingOrder) {
-      console.log(
-        `ℹ️ POD deposit already processed: ${depositReference}`
-      );
+        try {
+          await sendAdminOrderNotification(createdOrder);
+        } catch (error) {
+          console.error("POD admin notification failed:", error.message);
+        }
+      }
+
+      console.log("POD deposit webhook result:", {
+        reference: pendingReference,
+        status: result,
+        reason
+      });
 
       return res.status(200).json({
-        status: "duplicate",
-        orderId: existingOrder._id
+        status: result,
+        ...(createdOrder?._id ? { orderId: createdOrder._id } : {})
       });
     }
-
-    const amount = cart.reduce(
-      (sum, item) =>
-        sum +
-        (Number(item.price) || 0) *
-        (Number(item.quantity) || 1),
-      0
-    );
-
-    const deliveryFee = Number(meta.deliveryFee || 0);
-
-    const order = await Order.create({
-      email: paymentData.customer?.email || "",
-      items: cart,
-      amount: amount + deliveryFee,
-      originalAmount: amount + deliveryFee,
-      deliveryFee,
-      deliveryZone: meta.deliveryZone || "",
-      depositPaid: deliveryFee,
-      depositReference,
-      reference,
-      status: "Pay on Delivery",
-      deliveryAddress: meta.deliveryAddress || "",
-      phone: meta.phone || "",
-      paymentMethod: "Pay on Delivery",
-      couponCode: meta.couponCode || null,
-      confirmationEmailSent: false,
-      confirmationEmailSentAt: null,
-      confirmationEmailError: ""
-    });
-
-    console.log(
-      `✅ POD order created: ${order.reference}`
-    );
-
-    // Customer confirmation email
-    try {
-      await sendOrderConfirmation(order);
-
-      await Order.findByIdAndUpdate(order._id, {
-        confirmationEmailSent: true,
-        confirmationEmailSentAt: new Date(),
-        confirmationEmailError: ""
-      });
-
-      console.log(
-        `📧 POD confirmation email sent to ${order.email}`
-      );
-    } catch (e) {
-      await Order.findByIdAndUpdate(order._id, {
-        confirmationEmailSent: false,
-        confirmationEmailError: e.message
-      });
-
-      console.error(
-        `❌ POD confirmation email failed for ${order.email}:`,
-        e.message
-      );
-    }
-
-    // Admin notification
-    try {
-      await sendAdminOrderNotification(order);
-    } catch (e) {
-      console.error(
-        "❌ POD admin notification failed:",
-        e.message
-      );
-    }
-
-    // Cashback
-    const buyer = await User.findOne({
-      email: paymentData.customer?.email
-    });
-
-    if (buyer) {
-      const cashback = Math.round(
-        (CASHBACK_PERCENT / 100) * order.amount
-      );
-
-      if (cashback > 0) {
-        buyer.walletBalance =
-          (buyer.walletBalance || 0) + cashback;
-
-        buyer.walletTransactions.push({
-          type: "credit",
-          amount: cashback,
-          description: `Cashback on POD order ${reference}`,
-          reference
-        });
-
-        await buyer.save();
-
-        console.log(
-          `💰 POD cashback credited: ${buyer.email} +₦${cashback}`
-        );
-      }
-    }
-  } catch (e) {
-    console.error(
-      "❌ POD deposit webhook error:",
-      e.message
-    );
-  }
-
-  return res.status(200).json({
-    status: "success"
-  });
-}
 
 if (paymentData.status !== "success") {
       console.log(`⚠️ Payment not successful for ${reference}: ${paymentData.status}`);
@@ -8545,43 +9303,149 @@ if (paymentData.status !== "success") {
 
     console.log(`✅ Payment verified for ${reference}`);
 
-    // 3. UPDATE ORDER AND RECORD PAYMENT EVENT ATOMICALLY
-    const order = await Order.findOneAndUpdate(
-      { reference, status: "Pending" },
-      [
-        {
-          $set: {
-            status: "Paid",
-            escrowEvents: {
-              $concatArrays: [
-                { $ifNull: ["$escrowEvents", []] },
-                [{
-                  type: "payment_confirmed",
-                  description: "Paystack payment verified; order marked as paid.",
-                  previousStatus: "Pending",
-                  newStatus: "Paid",
-                  amount: "$amount",
-                  actor: "Paystack",
-                  actorRole: "system",
-                  reference,
-                  createdAt: new Date()
-                }]
-              ]
-            }
+    // 3. VERIFY ORDER PAYMENT AND CREDIT CASHBACK ATOMICALLY
+    let order = null;
+    let paymentResult = "ignored";
+    let paymentReason = "";
+
+    const session = await mongoose.startSession();
+
+    try {
+      await session.withTransaction(async () => {
+        const currentOrder = await Order.findOne({
+          reference
+        }).session(session);
+
+        if (!currentOrder) {
+          paymentReason = "No matching order";
+          return;
+        }
+
+        if (currentOrder.status !== "Pending") {
+          paymentResult = "duplicate";
+          return;
+        }
+
+        const customerEmail = String(
+          paymentData.customer?.email || ""
+        ).trim().toLowerCase();
+
+        const orderEmail = String(
+          currentOrder.email || ""
+        ).trim().toLowerCase();
+
+        const expectedAmountKobo = Math.round(
+          Number(currentOrder.amount) * 100
+        );
+
+        if (
+          paymentData.currency !== "NGN" ||
+          !Number.isFinite(expectedAmountKobo) ||
+          expectedAmountKobo <= 0 ||
+          Number(paymentData.amount) !== expectedAmountKobo ||
+          !customerEmail ||
+          customerEmail !== orderEmail
+        ) {
+          paymentReason = "Paystack amount, currency, or customer does not match the order";
+          return;
+        }
+
+        const eligibleAmount = Math.max(
+          0,
+          Number(currentOrder.cashbackEligibleAmount) || 0
+        );
+
+        const cashback = Math.round(
+          (CASHBACK_PERCENT / 100) * eligibleAmount
+        );
+
+        if (cashback > 0) {
+          const buyer = await User.findOne({
+            email: currentOrder.email
+          }).session(session);
+
+          if (!buyer) {
+            throw new Error("Buyer account not found for cashback credit");
+          }
+
+          buyer.walletTransactions = buyer.walletTransactions || [];
+
+          const alreadyCredited = buyer.walletTransactions.some(
+            transaction => transaction.reference === currentOrder.reference
+          );
+
+          if (!alreadyCredited) {
+            buyer.walletBalance =
+              Number(buyer.walletBalance || 0) + cashback;
+
+            buyer.walletTransactions.push({
+              type: "credit",
+              amount: cashback,
+              description: `${CASHBACK_PERCENT}% cashback on qualifying product payment ${currentOrder.reference}`,
+              reference: currentOrder.reference,
+              createdAt: paymentData.paid_at
+                ? new Date(paymentData.paid_at)
+                : new Date()
+            });
+
+            await buyer.save({ session });
+
+            console.log(
+              `Wallet: Credited ₦${cashback} cashback to ${buyer.email}`
+            );
+          } else {
+            console.log(
+              `Duplicate cashback credit prevented: ${currentOrder.reference}`
+            );
           }
         }
-      ],
-      { new: true }
-    );
 
-    if (!order) {
-      console.log(`ℹ️ Order ${reference} already processed or not found`);
-      return res.status(200).send("Already processed");
+        const previousStatus = currentOrder.status;
+        currentOrder.status = "Paid";
+        currentOrder.escrowEvents = currentOrder.escrowEvents || [];
+
+        currentOrder.escrowEvents.push({
+          type: "payment_confirmed",
+          description: "Paystack payment verified; order marked as paid.",
+          previousStatus,
+          newStatus: "Paid",
+          amount: currentOrder.amount,
+          actor: "Paystack",
+          actorRole: "system",
+          reference,
+          createdAt: new Date()
+        });
+
+        await currentOrder.save({ session });
+
+        order = currentOrder;
+        paymentResult = "success";
+      });
+    } finally {
+      await session.endSession();
+    }
+
+    if (paymentResult !== "success") {
+      console.log("Order payment not applied:", {
+        reference,
+        result: paymentResult,
+        reason: paymentReason
+      });
+
+      return res.status(200).json({ status: paymentResult });
     }
 
     console.log(`✅ Order ${order._id} marked as Paid`);
 
-    // PAYMENT DEBUG
+    // Mark the matching standard Paystack checkout attempt complete
+    // only after the verified order payment has committed successfully.
+    await PaystackCheckoutAttempt.updateOne(
+      { reference },
+      { $set: { status: "completed", updatedAt: new Date() } }
+    ).catch(error => {
+      console.error("Paystack attempt completion update failed:", error.message);
+    });
+
     console.log("========== PAYMENT DEBUG ==========");
     console.log("Reference:", reference);
     console.log("Paystack Status:", paymentData.status);
@@ -8602,26 +9466,7 @@ if (paymentData.status !== "success") {
     } catch (e) {
       console.error("❌ Admin notification failed:", e.message);
     }
-    // 6. CREDIT CASHBACK TO WALLET
-    try {
-      const buyer = await User.findOne({ email: order.email });
-      if (buyer) {
-        const cashback = Math.round((CASHBACK_PERCENT / 100) * order.amount);
-        if (cashback > 0) {
-          buyer.walletBalance = (buyer.walletBalance || 0) + cashback;
-          buyer.walletTransactions.push({
-            type: "credit",
-            amount: cashback,
-            description: `${CASHBACK_PERCENT}% cashback on order ${order.reference}`,
-            reference: order.reference
-          });
-          await buyer.save();
-          console.log(`Wallet: Credited N${cashback} cashback to ${buyer.email}`);
-        }
-      }
-    } catch (e) {
-      console.error("Cashback credit failed:", e.message);
-    }
+    // Cashback was credited atomically with the order payment above.
 
     // 5. NOTIFY FRONTEND
     if (io) {
@@ -8652,6 +9497,7 @@ app.get("/api/admin/stats", adminOnly, async (req, res) => {
     res.status(500).json({ error: "Failed to fetch stats" });
   }
 });
+
 
 app.get("/api/admin/orders", adminOnly, async (req, res) => {
   try {
@@ -8685,6 +9531,12 @@ app.put("/api/admin/orders/:id", adminOnly, async (req, res) => {
 
     const previousStatus = order.status;
     const newStatus = req.body.status;
+
+    if (previousStatus === "Pay on Delivery" && newStatus === "Paid") {
+      return res.status(400).json({
+        error: "POD orders must be marked Paid through a verified payment or recorded cash collection."
+      });
+    }
 
     if (previousStatus !== newStatus) {
       const admin = await User.findById(req.user.id).select("name email");
@@ -9372,34 +10224,10 @@ app.post("/api/orders/:orderId/confirm-delivery", auth, async (req, res) => {
       }
     }
 
-    // 💰 2% Cashback to buyer wallet
-    const cashbackAmount = Math.floor((Number(order.amount) || 0) * 0.02);
-    let cashbackMsg = "";
-
-    if (cashbackAmount > 0) {
-      try {
-        const buyer = await User.findOne({ email: order.email });
-        if (buyer) {
-          buyer.walletBalance =
-            (buyer.walletBalance || 0) + cashbackAmount;
-          buyer.walletTransactions = buyer.walletTransactions || [];
-          buyer.walletTransactions.push({
-            type: "credit",
-            amount: cashbackAmount,
-            description: `2% cashback on order #${order.trackingNumber || order._id}`,
-            reference: "CBK-" + Date.now()
-          });
-          await buyer.save();
-          cashbackMsg =
-            `You earned ₦${cashbackAmount.toLocaleString()} cashback!`;
-          console.log(
-            `💰 Cashback ₦${cashbackAmount} credited to ${order.email}`
-          );
-        }
-      } catch (cbErr) {
-        console.error("Cashback error:", cbErr.message);
-      }
-    }
+    // Cashback is awarded only after qualifying payment is confirmed.
+    // Escrow delivery confirmation must not create a second cashback credit.
+    const cashbackAmount = 0;
+    const cashbackMsg = "";
 
     res.json({
       success: true,
@@ -10776,6 +11604,8 @@ app.post("/api/orders/bundle", auth, async (req, res) => {
 // 2. Checkout with wallet escrow / BNPL
 app.post("/api/orders/checkout-escrow", auth, async (req, res) => {
   let checkoutResult = null;
+  let idempotencyKey = null;
+  let checkoutRequestHash = null;
 
   try {
     const {
@@ -10819,6 +11649,24 @@ app.post("/api/orders/checkout-escrow", auth, async (req, res) => {
       return res.status(400).json({ error: "Choose 2 or 3 installments." });
     }
 
+    // Require a stable key so a lost HTTP response cannot cause a second debit.
+    idempotencyKey = req.get("Idempotency-Key");
+
+    if (!isValidIdempotencyKey(idempotencyKey)) {
+      return res.status(400).json({
+        error: "A valid Idempotency-Key header is required."
+      });
+    }
+
+    checkoutRequestHash = buildCheckoutRequestHash({
+      items,
+      deliveryAddress,
+      phone,
+      couponCode,
+      paymentMode,
+      installmentCount
+    });
+
     const variantFields = [
       "name", "color", "size", "storage", "ram",
       "battery", "grade", "workingStatus", "condition"
@@ -10831,6 +11679,39 @@ app.post("/api/orders/checkout-escrow", auth, async (req, res) => {
         const buyer = await User.findById(req.user.id).session(session);
 
         if (!buyer) fail("Buyer account not found.", 401);
+
+        // Return the original checkout if this request was already committed.
+        const previousOrder = await Order.findOne({
+          email: buyer.email,
+          checkoutIdempotencyKey: idempotencyKey
+        })
+          .select("+checkoutIdempotencyKey +checkoutRequestHash")
+          .session(session);
+
+        if (previousOrder) {
+          if (previousOrder.checkoutRequestHash !== checkoutRequestHash) {
+            fail(
+              "This checkout key was already used for a different request. Start a new checkout.",
+              409
+            );
+          }
+
+          const previousPlan = paymentMode === "bnpl"
+            ? await BNPLPlan.findOne({ orderId: previousOrder._id }).session(session)
+            : null;
+
+          checkoutResult = {
+            order: previousOrder,
+            plan: previousPlan,
+            walletCharge: Number(previousOrder.walletDebit) || 0,
+            productTotal: Number(previousOrder.checkoutProductTotal) || 0,
+            deliveryFee: Number(previousOrder.deliveryFee) || 0,
+            checkoutTotal: Number(previousOrder.checkoutTotal) || 0,
+            replayed: true
+          };
+
+          return;
+        }
 
         const validatedItems = [];
         const reservations = [];
@@ -11151,6 +12032,10 @@ app.post("/api/orders/checkout-escrow", auth, async (req, res) => {
           email: buyer.email,
           items: validatedItems,
           amount: orderAmount,
+          checkoutIdempotencyKey: idempotencyKey,
+          checkoutRequestHash,
+          checkoutProductTotal: productTotal,
+          checkoutTotal,
           originalAmount: subtotal + deliveryFee,
           discount: discountCents / 100,
           walletDebit: walletCharge,
@@ -11229,7 +12114,7 @@ app.post("/api/orders/checkout-escrow", auth, async (req, res) => {
       return res.status(500).json({ error: "Checkout could not be completed." });
     }
 
-    if (paymentMode === "bnpl") {
+    if (paymentMode === "bnpl" && !checkoutResult.replayed) {
       try {
         await updateNetworkScore(req.user.id, 100, {
           bnplCompleted: 1
@@ -11255,7 +12140,53 @@ app.post("/api/orders/checkout-escrow", auth, async (req, res) => {
   } catch (err) {
     console.error("Checkout escrow/BNPL error:", err);
 
-    res.status(err.status || 500).json({
+    // A concurrent request may have committed this key while this
+    // transaction was attempting to create the same order.
+    try {
+      const buyer = await User.findById(req.user.id).select("email");
+
+      if (buyer?.email && idempotencyKey) {
+        const committedOrder = await Order.findOne({
+          email: buyer.email,
+          checkoutIdempotencyKey: idempotencyKey
+        }).select("+checkoutIdempotencyKey +checkoutRequestHash");
+
+        if (committedOrder) {
+          if (committedOrder.checkoutRequestHash !== checkoutRequestHash) {
+            return res.status(409).json({
+              error: "This checkout key was already used for a different request. Start a new checkout."
+            });
+          }
+
+          const requestedMode = req.body?.paymentMode || "escrow";
+          const committedPlan = requestedMode === "bnpl"
+            ? await BNPLPlan.findOne({ orderId: committedOrder._id })
+            : null;
+
+          const walletCharge = Number(committedOrder.walletDebit) || 0;
+          const productTotal = Number(committedOrder.checkoutProductTotal) || 0;
+          const deliveryFee = Number(committedOrder.deliveryFee) || 0;
+          const checkoutTotal = Number(committedOrder.checkoutTotal) || 0;
+
+          return res.json({
+            success: true,
+            order: committedOrder,
+            plan: committedPlan,
+            walletCharge,
+            productTotal,
+            deliveryFee,
+            total: checkoutTotal,
+            message: requestedMode === "bnpl"
+              ? `Order placed! First BNPL installment of ₦${walletCharge.toLocaleString()} paid.`
+              : `Order placed! ₦${productTotal.toLocaleString()} held in escrow. Delivery payment of ₦${deliveryFee.toLocaleString()} included.`
+          });
+        }
+      }
+    } catch (recoveryError) {
+      console.error("Checkout idempotency recovery failed:", recoveryError.message);
+    }
+
+    return res.status(err.status || 500).json({
       error: err.status ? err.message : "Checkout failed"
     });
   }
@@ -12477,9 +13408,20 @@ cron.schedule("*/15 * * * *", async () => {
   }
 });
 
-server.listen(PORT, () => {
-  console.log(`🚀 Server running on port ${PORT}`);
-});
+(async () => {
+  try {
+    await mongoose.connection.asPromise();
+    await Order.createIndexes();
+    console.log("✅ Order indexes ready, including checkout idempotency protection.");
+
+    server.listen(PORT, () => {
+      console.log(`🚀 Server running on port ${PORT}`);
+    });
+  } catch (err) {
+    console.error("❌ Server startup blocked: MongoDB or required indexes are unavailable.", err);
+    process.exit(1);
+  }
+})();
 // --- ADMIN FILE UPLOAD ROUTE INTEGRATION ---
 // Product model already imported above
 

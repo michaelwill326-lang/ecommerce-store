@@ -62,6 +62,96 @@ export default function Checkout() {
 
   const user = (() => { try { return JSON.parse(sessionStorage.getItem("user")); } catch { return null; } })();
   const token = sessionStorage.getItem("token");
+
+  const getCheckoutIdempotencyKey = (
+    paymentMode,
+    installments = null,
+    walletDebit = null
+  ) => {
+    const canonicalize = (value) => {
+      if (Array.isArray(value)) return value.map(canonicalize);
+
+      if (value && typeof value === "object") {
+        return Object.keys(value).sort().reduce((result, key) => {
+          if (value[key] !== undefined) {
+            result[key] = canonicalize(value[key]);
+          }
+          return result;
+        }, {});
+      }
+
+      return value;
+    };
+
+    const checkoutRequest = canonicalize({
+      items: cart.map(item => ({
+        productId: String(item.productId || item._id || ""),
+        quantity: Number(item.quantity ?? 1),
+        selectedVariant: item.selectedVariant || null
+      })),
+      deliveryAddress: address.trim(),
+      phone: phone.trim(),
+      couponCode: couponStatus?.discount
+        ? String(couponCode).trim().toUpperCase()
+        : "",
+      paymentMode,
+      installments: paymentMode === "bnpl" ? installments : null,
+      ...(paymentMode === "paystack"
+        ? { walletDebit: Number(walletDebit || 0) }
+        : {})
+    });
+
+    const signature = JSON.stringify(checkoutRequest);
+    const identity = String(user?._id || user?.id || user?.email || "unknown")
+      .trim()
+      .toLowerCase();
+    const storageKey = `techmart:checkout-idempotency:${identity}`;
+
+    let stored = null;
+    try {
+      stored = JSON.parse(sessionStorage.getItem(storageKey) || "null");
+    } catch {
+      stored = null;
+    }
+
+    if (
+      stored?.signature === signature &&
+      typeof stored.key === "string" &&
+      /^[A-Za-z0-9._:-]{16,128}$/.test(stored.key)
+    ) {
+      return stored.key;
+    }
+
+    const randomBytes = new Uint8Array(16);
+    window.crypto.getRandomValues(randomBytes);
+    const newKey = Array.from(randomBytes)
+      .map(byte => byte.toString(16).padStart(2, "0"))
+      .join("");
+
+    sessionStorage.setItem(
+      storageKey,
+      JSON.stringify({ signature, key: newKey })
+    );
+
+    return newKey;
+  };
+
+  const clearCheckoutIdempotencyKey = (key) => {
+    const identity = String(user?._id || user?.id || user?.email || "unknown")
+      .trim()
+      .toLowerCase();
+    const storageKey = `techmart:checkout-idempotency:${identity}`;
+
+    try {
+      const stored = JSON.parse(sessionStorage.getItem(storageKey) || "null");
+      if (stored?.key === key) {
+        sessionStorage.removeItem(storageKey);
+      }
+    } catch {
+      // Leave the stored value untouched if it cannot be verified.
+    }
+  };
+
   const total = cart.reduce((sum, item) => sum + item.price * (item.quantity || 1), 0);
   const [couponCode, setCouponCode] = useState("");
   const [couponStatus, setCouponStatus] = useState(null);
@@ -83,7 +173,7 @@ export default function Checkout() {
   const afterCoupon = total - couponDiscount;
   const checkoutAmount = Math.max(0, afterCoupon + deliveryFee);
   const walletApplied = useWallet && (paymentMethod === "online" || paymentMethod === "pod")
-    ? Math.min(walletBalance, checkoutAmount)
+    ? Math.min(walletBalance, paymentMethod === "pod" ? afterCoupon : checkoutAmount)
     : 0;
   const finalTotal = Math.max(0, checkoutAmount - walletApplied);
   const bnplTotalKobo = Math.round(checkoutAmount * 100);
@@ -175,7 +265,7 @@ export default function Checkout() {
     if (cart.length === 0) { setError("Your cart is empty"); return; }
     if (!address.trim()) { setError("Please enter your delivery address"); return; }
     if (!phone.trim()) { setError("Please enter your phone number"); return; }
-    if (!deliveryFee || deliveryFee === 0) { setError("Please select your delivery address to calculate delivery fee first"); return; }
+    if (deliveryFee < 0 || !deliveryZone) { setError("Please select your delivery address to calculate delivery first"); return; }
     try {
       setPodLoading(true);
       const res = await axios.post(
@@ -225,8 +315,10 @@ export default function Checkout() {
     setLoading(true);
 
     try {
+      const idempotencyKey = getCheckoutIdempotencyKey("bnpl", bnplInstallments);
       const headers = {
-        Authorization: `Bearer ${token}`
+        Authorization: `Bearer ${token}`,
+        "Idempotency-Key": idempotencyKey
       };
 
       const res = await axios.post(
@@ -244,6 +336,7 @@ export default function Checkout() {
       );
 
       if (res.data.success) {
+        clearCheckoutIdempotencyKey(idempotencyKey);
         clearCart();
 
         navigate(
@@ -274,6 +367,7 @@ export default function Checkout() {
     setLoading(true);
     try {
       const token = sessionStorage.getItem("token");
+      const idempotencyKey = getCheckoutIdempotencyKey("escrow");
       const res = await axios.post(`${API}/api/orders/checkout-escrow`, {
         items: cart,
         amount: checkoutAmount,
@@ -281,8 +375,14 @@ export default function Checkout() {
         phone,
         couponCode: couponStatus?.discount ? couponCode : null,
         paymentMode: "escrow"
-      }, { headers: { Authorization: `Bearer ${token}` } });
+      }, {
+        headers: {
+          Authorization: `Bearer ${token}`,
+          "Idempotency-Key": idempotencyKey
+        }
+      });
       if (res.data.success) {
+        clearCheckoutIdempotencyKey(idempotencyKey);
         clearCart();
         navigate(`/tracking?ref=${res.data.order.reference}&escrow=true`);
       }
@@ -299,10 +399,21 @@ export default function Checkout() {
     if (!phone.trim()) { setError("Please enter your phone number"); return; }
     try {
       setLoading(true);
+      const idempotencyKey = getCheckoutIdempotencyKey(
+        "paystack",
+        null,
+        walletApplied
+      );
+
       const response = await axios.post(
         `${API}/api/paystack/init`,
         { email: user.email, amount: finalTotal, cart, deliveryAddress: address, phone, couponCode: couponStatus?.discount ? couponCode : null, walletDebit: walletApplied, deliveryFee, deliveryZone },
-        { headers: { Authorization: `Bearer ${token}` } }
+        {
+          headers: {
+            Authorization: `Bearer ${token}`,
+            "Idempotency-Key": idempotencyKey
+          }
+        }
       );
       window.location.href = response.data.url;
     } catch (err) {
@@ -601,9 +712,9 @@ export default function Checkout() {
               <>
                 <div style={{ background: "var(--bg-secondary)", border: "1px solid #22c55e", borderRadius: "10px", padding: "12px", marginBottom: "8px" }}>
                   <p style={{ color: "#22c55e", fontWeight: "700", fontSize: "13px", margin: "0 0 4px" }}>Delivery Deposit Required</p>
-                  <p style={{ color: "var(--text-muted)", fontSize: "12px", margin: 0 }}>You will pay ₦{deliveryFee.toLocaleString()} now (delivery fee) and ₦{(finalTotal - deliveryFee).toLocaleString()} cash on delivery.</p>
+                  <p style={{ color: "var(--text-muted)", fontSize: "12px", margin: 0 }}>You will pay ₦{deliveryFee.toLocaleString()} now (delivery fee) and ₦{Math.max(0, afterCoupon - walletApplied).toLocaleString()} cash on delivery.</p>
                 </div>
-                <button onClick={handlePOD} disabled={podLoading || !user || !deliveryFee} style={{ ...styles.payBtn, background: "linear-gradient(135deg, #16a34a, #15803d)", opacity: podLoading || !user || !deliveryFee ? 0.7 : 1 }}>
+                <button onClick={handlePOD} disabled={podLoading || !user || deliveryLoading || !deliveryZone} style={{ ...styles.payBtn, background: "linear-gradient(135deg, #16a34a, #15803d)", opacity: podLoading || !user || deliveryLoading || !deliveryZone ? 0.7 : 1 }}>
                   {podLoading ? "Processing..." : `Pay ₦${deliveryFee.toLocaleString()} Delivery Deposit →`}
                 </button>
               </>
