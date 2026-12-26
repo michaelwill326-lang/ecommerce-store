@@ -1270,6 +1270,53 @@ const Order = mongoose.model(
     depositReference: { type: String, default: "" },
     podPaymentReference: { type: String, default: "" },
 
+    // Separate delivery collections, courier expenses and refunds.
+    // Historical orders remain unverified until reconciled.
+    deliveryAccounting: {
+      feeCharged: { type: Number, default: 0 },
+      amountCollected: { type: Number, default: 0 },
+      collectionStatus: {
+        type: String,
+        enum: ["unverified", "pending", "partial", "collected", "partially_refunded", "refunded"],
+        default: "unverified"
+      },
+      collections: [{
+        channel: {
+          type: String,
+          enum: ["paystack", "wallet", "bnpl", "cash", "other"]
+        },
+        amount: { type: Number, default: 0 },
+        reference: { type: String, default: "" },
+        status: {
+          type: String,
+          enum: ["pending", "confirmed", "failed", "refunded"],
+          default: "pending"
+        },
+        collectedAt: { type: Date, default: null }
+      }],
+      courierName: { type: String, default: "" },
+      courierCost: { type: Number, default: 0 },
+      courierPaidAmount: { type: Number, default: 0 },
+      courierPaymentStatus: {
+        type: String,
+        enum: ["unpaid", "partially_paid", "paid"],
+        default: "unpaid"
+      },
+      courierPayments: [{
+        amount: { type: Number, default: 0 },
+        reference: { type: String, default: "" },
+        method: { type: String, default: "" },
+        paidAt: { type: Date, default: null }
+      }],
+      amountRefunded: { type: Number, default: 0 },
+      deliveryStatus: {
+        type: String,
+        enum: ["pending", "dispatched", "delivered", "cancelled", "returned"],
+        default: "pending"
+      },
+      lastReconciledAt: { type: Date, default: null }
+    },
+
 // Order confirmation email tracking
 confirmationEmailSent: { type: Boolean, default: false },
 confirmationEmailSentAt: { type: Date, default: null },
@@ -2514,46 +2561,181 @@ app.post("/api/pay/virtual-account", auth, async (req, res) => {
 });
 
 
+const { isDefinitivePaystackInitFailure, buildPendingFundingResponse } = require("./utils/walletFundingHelpers");
+
 // 1b. Fund Wallet via Paystack Payment Link
 app.post("/api/pay/fund-wallet", auth, async (req, res) => {
+  let funding = null;
+  let initializationPending = false;
+  let amountNaira = 0;
+  let amountKobo = 0;
+  let fundingDate = null;
+  let user = null;
+
   try {
-    const { amount } = req.body;
-    if (!amount || Number(amount) < 100) return res.status(400).json({ error: "Minimum deposit is N100" });
+    amountNaira = Number(req.body?.amount);
 
-    const user = await User.findById(req.user.id);
-    const limitCheck = checkDailyLimit(user, "funding", amount);
-    if (!limitCheck.ok) return res.status(400).json({ error: limitCheck.error });
-    const reference = "WAL-" + Date.now();
+    if (!Number.isSafeInteger(amountNaira) || amountNaira < 100) {
+      return res.status(400).json({ error: "Minimum deposit is N100; enter a whole-naira amount." });
+    }
 
-    const response = await axios.post(
-      "https://api.paystack.co/transaction/initialize",
-      {
-        email: user.email,
-        amount: Number(amount) * 100, // kobo
-        reference,
-        metadata: {
-          userId: user._id.toString(),
+    amountKobo = amountNaira * 100;
+
+    if (!Number.isSafeInteger(amountKobo)) {
+      return res.status(400).json({ error: "Funding amount is too large." });
+    }
+
+    if (!process.env.PAYSTACK_SECRET_KEY) {
+      return res.status(500).json({ error: "Payment service is not configured." });
+    }
+
+    const reference = `WAL-${crypto.randomUUID()}`;
+    const session = await mongoose.startSession();
+
+    try {
+      await session.withTransaction(async () => {
+        user = await User.findById(req.user.id).session(session);
+
+        if (!user) {
+          const error = new Error("User account not found.");
+          error.statusCode = 404;
+          throw error;
+        }
+
+        const limitCheck = checkDailyLimit(user, "funding", amountNaira);
+
+        if (!limitCheck.ok) {
+          const error = new Error(limitCheck.error);
+          error.statusCode = 400;
+          throw error;
+        }
+
+        // Reserve the amount so simultaneous funding attempts cannot
+        // bypass the user's daily funding limit.
+        fundingDate = limitCheck.today;
+        user.dailyFundingDate = fundingDate;
+        user.dailyFundingTotal = limitCheck.total + amountNaira;
+        await user.save({ session });
+
+        const records = await WalletFunding.create([{
+          reference,
+          userId: user._id,
+          provider: "paystack",
+          currency: "NGN",
+          amountKobo,
+          status: "pending"
+        }], { session });
+
+        funding = records[0];
+      });
+    } finally {
+      await session.endSession();
+    }
+
+    let definitiveFailure = false;
+
+    try {
+      const response = await axios.post(
+        "https://api.paystack.co/transaction/initialize",
+        {
           email: user.email,
-          name: user.name,
-          purpose: "wallet_funding",
-          custom_fields: [
-            { display_name: "Purpose", variable_name: "purpose", value: "TechMart Wallet Funding" }
-          ]
+          amount: amountKobo,
+          reference: funding.reference,
+          metadata: {
+            userId: user._id.toString(),
+            email: user.email,
+            name: user.name,
+            purpose: "wallet_funding",
+            custom_fields: [
+              {
+                display_name: "Purpose",
+                variable_name: "purpose",
+                value: "TechMart Wallet Funding"
+              }
+            ]
+          },
+          callback_url: `${process.env.FRONTEND_URL || "https://techmart-frontend.onrender.com"}/pay?funded=true`
         },
-        callback_url: `${process.env.FRONTEND_URL || "https://techmart-frontend.onrender.com"}/pay?funded=true`
-      },
-      { headers: { Authorization: `Bearer ${process.env.PAYSTACK_SECRET_KEY}` } }
-    );
+        {
+          headers: {
+            Authorization: `Bearer ${process.env.PAYSTACK_SECRET_KEY}`
+          }
+        }
+      );
 
-    res.json({
-      success: true,
-      paymentUrl: response.data.data.authorization_url,
-      reference,
-      amount
-    });
+      if (response.data?.status !== true) {
+        definitiveFailure = true;
+        throw new Error("Paystack rejected wallet funding initialization.");
+      }
+
+      if (!response.data?.data?.authorization_url) {
+        throw new Error("Paystack initialized funding but returned no payment link.");
+      }
+
+      return res.json({
+        success: true,
+        paymentUrl: response.data.data.authorization_url,
+        reference: funding.reference,
+        amount: amountNaira
+      });
+    } catch (initError) {
+      // A received API rejection is definitive. A network timeout with
+      // no response is ambiguous, so its reservation must remain pending.
+      if (isDefinitivePaystackInitFailure(initError, definitiveFailure)) {
+        const releaseSession = await mongoose.startSession();
+
+        try {
+          await releaseSession.withTransaction(async () => {
+            const currentFunding = await WalletFunding.findOne({
+              _id: funding._id,
+              status: "pending"
+            }).session(releaseSession);
+
+            if (!currentFunding) return;
+
+            currentFunding.status = "failed";
+            currentFunding.failureReason =
+              initError.response?.data?.message ||
+              initError.message ||
+              "Paystack initialization rejected";
+            await currentFunding.save({ session: releaseSession });
+
+            const currentUser = await User.findById(user._id).session(releaseSession);
+
+            if (
+              currentUser &&
+              currentUser.dailyFundingDate === fundingDate
+            ) {
+              currentUser.dailyFundingTotal = Math.max(
+                0,
+                Number(currentUser.dailyFundingTotal || 0) - amountNaira
+              );
+              await currentUser.save({ session: releaseSession });
+            }
+          });
+        } finally {
+          await releaseSession.endSession();
+        }
+      } else {
+        // Paystack may have initialized the transaction despite the
+        // missing response. Keep it pending for reconciliation.
+        initializationPending = true;
+      }
+
+      throw initError;
+    }
   } catch (err) {
     console.error("Wallet funding error:", err.response?.data || err.message);
-    res.status(500).json({ error: "Failed to initialize payment" });
+
+    if (initializationPending && funding?.reference) {
+      return res.status(202).json(buildPendingFundingResponse(funding.reference));
+    }
+
+    return res.status(err.statusCode || 500).json({
+      error: err.statusCode === 400 || err.statusCode === 404
+        ? err.message
+        : "Failed to initialize payment"
+    });
   }
 });
 
@@ -8028,65 +8210,128 @@ app.post("/api/paystack/webhook", express.raw({ type: "application/json" }), asy
 
     const paymentData = verify.data.data;
 
-    // Handle Wallet Funding
+    // Reject unsuccessful or mismatched Paystack verification before
+    // any wallet, POD, or order payment handler can run.
+    if (
+      verify.data?.status !== true ||
+      !paymentData ||
+      paymentData.status !== "success" ||
+      paymentData.reference !== reference
+    ) {
+      console.log(`Payment not verified successfully for ${reference}`);
+      return res.status(200).send("Payment not verified");
+    }
+
+    // Handle Wallet Funding using the pending funding record as authority.
     if (paymentData.metadata?.purpose === "wallet_funding") {
+      let walletResult = "ignored";
+      let walletReason = "";
+
+      const session = await mongoose.startSession();
+
       try {
-        const amount = paymentData.amount / 100;
-        const reference = paymentData.reference;
+        await session.withTransaction(async () => {
+          const currentFunding = await WalletFunding.findOne({
+            reference: paymentData.reference
+          }).session(session);
 
-        const email = paymentData.customer?.email
-          ?.toLowerCase()
-          .trim();
+          if (!currentFunding) {
+            walletReason = "No matching funding record";
+            return;
+          }
 
-        let user = null;
+          if (currentFunding.status === "credited") {
+            walletResult = "duplicate";
+            return;
+          }
 
-        if (paymentData.metadata?.userId) {
-          user = await User.findById(paymentData.metadata.userId);
-        }
+          if (currentFunding.status !== "pending") {
+            walletReason = `Funding record is ${currentFunding.status}`;
+            return;
+          }
 
-        if (!user && email) {
-          user = await User.findOne({ email });
-        }
+          const customerEmail = paymentData.customer?.email
+            ?.toLowerCase()
+            .trim();
 
-        if (!user) {
-          console.error("❌ Wallet webhook: user not found", { reference, email });
-          // Update webhook event status
-          await WebhookEvent.findOneAndUpdate({ reference }, { status: "failed", metadata: { reason: "user_not_found", email } });
-          return res.status(200).json({ status: "ignored" });
-        }
+          if (
+            currentFunding.provider !== "paystack" ||
+            currentFunding.currency !== "NGN" ||
+            paymentData.currency !== "NGN" ||
+            Number(paymentData.amount) !== Number(currentFunding.amountKobo) ||
+            String(paymentData.metadata?.userId || "") !== String(currentFunding.userId)
+          ) {
+            walletReason = "Payment details do not match the funding record";
+            return;
+          }
 
-        user.walletTransactions = user.walletTransactions || [];
+          const user = await User.findById(currentFunding.userId).session(session);
 
-        const alreadyCredited = user.walletTransactions.some(
-          t => t.reference === reference
-        );
+          if (!user) {
+            walletReason = "Funding user not found";
+            return;
+          }
 
-        if (alreadyCredited) {
-          console.log("ℹ️ Wallet already credited:", reference);
-          return res.status(200).json({ status: "duplicate" });
-        }
+          if (
+            !customerEmail ||
+            customerEmail !== user.email?.toLowerCase().trim()
+          ) {
+            walletReason = "Paystack customer email does not match the funding user";
+            return;
+          }
 
-        user.walletBalance =
-          (user.walletBalance || 0) + amount;
+          user.walletTransactions = user.walletTransactions || [];
 
-        user.walletTransactions.push({
-          type: "credit",
-          amount,
-          description: "Wallet funded via Paystack",
-          reference,
-          createdAt: new Date(paymentData.paid_at)
+          const alreadyCredited = user.walletTransactions.some(
+            transaction => transaction.reference === currentFunding.reference
+          );
+
+          const paidAt = paymentData.paid_at
+            ? new Date(paymentData.paid_at)
+            : new Date();
+
+          if (!alreadyCredited) {
+            const amount = currentFunding.amountKobo / 100;
+
+            user.walletBalance = Number(user.walletBalance || 0) + amount;
+
+            user.walletTransactions.push({
+              type: "credit",
+              amount,
+              description: "Wallet funded via Paystack",
+              reference: currentFunding.reference,
+              createdAt: paidAt
+            });
+
+            await user.save({ session });
+          }
+
+          currentFunding.status = "credited";
+          currentFunding.paystackTransactionId =
+            paymentData.id != null ? String(paymentData.id) : null;
+          currentFunding.paidAt = paidAt;
+          currentFunding.creditedAt = new Date();
+
+          await currentFunding.save({ session });
+
+          walletResult = alreadyCredited ? "duplicate" : "success";
         });
-
-        await user.save();
-
-        console.log(
-          `✅ Wallet credited: ${user.email} +₦${amount}`
-        );
-      } catch (e) {
-        console.error("Wallet funding webhook error:", e);
+      } finally {
+        await session.endSession();
       }
 
-      return res.status(200).json({ status: "success" });
+      if (walletResult === "success") {
+        console.log(`Wallet funding credited: ${paymentData.reference}`);
+      } else if (walletResult === "duplicate") {
+        console.log(`Duplicate wallet funding webhook ignored: ${paymentData.reference}`);
+      } else {
+        console.error("Wallet funding webhook rejected:", {
+          reference: paymentData.reference,
+          reason: walletReason
+        });
+      }
+
+      return res.status(200).json({ status: walletResult });
     }
 
     // Handle POD full payment (sent by admin at door)

@@ -370,6 +370,23 @@ const [otpTimer, setOtpTimer] = useState(600);
     setFundLoading(true);
     try {
       const res = await axios.post(`${API}/api/pay/fund-wallet`, { amount: amt }, { headers });
+
+      if (res.data?.status === "pending") {
+        setMsg({
+          text: `${res.data.message || "Your funding attempt is being checked. Do not retry yet."} Reference: ${res.data.reference || "Unavailable"}`,
+          type: "error"
+        });
+        return;
+      }
+
+      if (!res.data?.paymentUrl) {
+        setMsg({
+          text: "Payment link was not returned. Please contact support before trying again.",
+          type: "error"
+        });
+        return;
+      }
+
       window.location.href = res.data.paymentUrl;
     } catch (err) {
       setMsg({ text: err.response?.data?.error || "Failed to initialize payment", type: "error" });
