@@ -3,7 +3,7 @@ import usePullToRefresh from "../hooks/usePullToRefresh";
 import { useToast } from "../App";
 import { OrderCardSkeleton } from "../components/Skeleton";
 import { io } from "socket.io-client";
-import { Link } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 import axios from "axios";
 import { useContext } from "react";
 import { CartContext } from "../context/CartContext";
@@ -107,7 +107,9 @@ function getOrderItemImage(item) {
 export default function Tracking() {
   const showToast = useToast();
   const { addToCart } = useContext(CartContext);
-  const [reference, setReference] = useState("");
+  const [searchParams] = useSearchParams();
+  const urlReference = searchParams.get("ref") || "";
+  const [reference, setReference] = useState(urlReference);
   const [order, setOrder] = useState(null);
   const [myOrders, setMyOrders] = useState([]);
   const [bnplPlans, setBnplPlans] = useState([]);
@@ -140,6 +142,13 @@ export default function Tracking() {
       fetchMyOrders();
     }
   }, []);
+
+  useEffect(() => {
+    if (urlReference.trim()) {
+      setReference(urlReference);
+      trackOrder(urlReference);
+    }
+  }, [urlReference]);
 
   const fetchMyOrders = async () => {
     try {
