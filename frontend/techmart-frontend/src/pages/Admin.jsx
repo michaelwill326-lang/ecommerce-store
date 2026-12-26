@@ -43,7 +43,7 @@ const styles = {
   previewWrap: { position: "relative", width: "120px", height: "120px", marginBottom: "12px", borderRadius: "12px", overflow: "hidden" },
   previewImg: { width: "100%", height: "100%", objectFit: "cover" },
   uploadingOverlay: { position: "absolute", top: 0, left: 0, right: 0, bottom: 0, background: "rgba(0,0,0,0.7)", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center" },
-  uploadBtn: { display: "inline-block", padding: "10px 20px", background: "var(--bg-card)", border: "1px solid var(--brand-yellow)", color: "var(--brand-accent-text)", borderRadius: "8px", cursor: "pointer", fontSize: "14px", fontWeight: "600" },
+  uploadBtn: { display: "inline-block", padding: "10px 20px", background: "var(--bg-card)", border: "1px solid var(--brand-yellow)", color: "var(--text-primary)", borderRadius: "8px", cursor: "pointer", fontSize: "14px", fontWeight: "600" },
   orangeBtn: { padding: "10px 20px", background: "var(--cta-primary)", color: "var(--cta-text)", border: "none", borderRadius: "8px", cursor: "pointer", fontWeight: "700", fontSize: "14px" },
   editBtn: { padding: "6px 12px", background: "#1e3a5f", border: "1px solid #3b82f6", color: "#3b82f6", borderRadius: "6px", cursor: "pointer", fontSize: "12px" },
   deleteBtn: { padding: "6px 12px", background: "#3f0f0f", border: "1px solid #dc2626", color: "#dc2626", borderRadius: "6px", cursor: "pointer", fontSize: "12px" },
@@ -344,7 +344,7 @@ export default function Admin() {
               { label: "Total Revenue", value: `₦${analytics?.totalRevenue?.toLocaleString() || 0}`, icon: "💰", color: "#22c55e" },
               { label: "Total Orders", value: analytics?.totalOrders || 0, icon: "📦", color: "#3b82f6" },
               { label: "Total Users", value: analytics?.totalUsers || 0, icon: "👥", color: "#8b5cf6" },
-              { label: "Total Products", value: products.length, icon: "🛍️", color: "var(--brand-accent-text)" },
+              { label: "Total Products", value: products.length, icon: "🛍️", color: "var(--text-primary)" },
             ].map((s) => (
               <div key={s.label} style={styles.statCard}>
                 <span style={{ fontSize: "32px" }}>{s.icon}</span>
@@ -369,7 +369,7 @@ export default function Admin() {
                     labelStyle={{ color: "var(--text-primary)" }}
                     formatter={(v) => [`₦${v.toLocaleString()}`, "Revenue"]}
                   />
-                  <Line type="monotone" dataKey="revenue" stroke="var(--brand-accent-text)" strokeWidth={2} dot={{ fill: "var(--brand-accent-text)" }} />
+                  <Line type="monotone" dataKey="revenue" stroke="var(--text-primary)" strokeWidth={2} dot={{ fill: "var(--text-primary)" }} />
                 </LineChart>
               </ResponsiveContainer>
             </div>
@@ -765,7 +765,7 @@ ${url}`, "success");
       ===================== */}
       {tab === "Fraud" && (
         <div style={styles.tableCard}>
-          <h2 style={{ color: "#f97316", marginBottom: 16 }}>🚨 Fraud Detection</h2>
+          <h2 style={{ color: "var(--text-primary)", marginBottom: 16 }}>🚨 Fraud Detection</h2>
           <button onClick={async () => {
             try {
               const res = await axios.get(`${API}/api/admin/fraud/flagged`, { headers });
@@ -825,7 +825,7 @@ ${url}`, "success");
       {/* RETURNS TAB */}
       {tab === "Returns" && (
         <div style={styles.tableCard}>
-          <h2 style={{ color: "#f97316", marginBottom: 16 }}>↩️ Return Requests</h2>
+          <h2 style={{ color: "var(--text-primary)", marginBottom: 16 }}>↩️ Return Requests</h2>
           <button onClick={async () => {
             try {
               const res = await axios.get(`${API}/api/admin/returns`, { headers });
@@ -903,7 +903,7 @@ ${url}`, "success");
               <div style={{ display: "flex", flexDirection: "column", gap: "10px", marginBottom: "16px" }}>
                 {selectedDispute.messages.map((m, i) => (
                   <div key={i} style={{ background: "var(--bg-card)", border: "1px solid var(--border-color)", borderRadius: "10px", padding: "12px" }}>
-                    <p style={{ color: "#f97316", fontSize: "11px", fontWeight: "700", margin: "0 0 4px" }}>{m.sender} ({m.senderType})</p>
+                    <p style={{ color: "var(--text-primary)", fontSize: "11px", fontWeight: "700", margin: "0 0 4px" }}>{m.sender} ({m.senderType})</p>
                     <p style={{ color: "var(--text-primary)", fontSize: "14px", margin: 0 }}>{m.message}</p>
                   </div>
                 ))}
@@ -937,7 +937,7 @@ ${url}`, "success");
         <div>
           <h2 style={{ color: "var(--text-primary)", marginBottom: "20px" }}>Flash Sales</h2>
           <div style={{ background: "var(--bg-card)", border: "1px solid var(--border-color)", borderRadius: "12px", padding: "20px", marginBottom: "24px" }}>
-            <h3 style={{ color: "var(--brand-accent-text)", marginBottom: "16px" }}>Create Flash Sale</h3>
+            <h3 style={{ color: "var(--text-primary)", marginBottom: "16px" }}>Create Flash Sale</h3>
             {flashMsg && <p style={{ color: flashMsg.includes("success") ? "#22c55e" : "#f87171", marginBottom: "12px" }}>{flashMsg}</p>}
             <div style={{ display: "flex", flexWrap: "wrap", gap: "12px", marginBottom: "16px" }}>
               <select value={newFlash.productId} onChange={e => setNewFlash({...newFlash, productId: e.target.value})}
@@ -969,7 +969,7 @@ ${url}`, "success");
             }} style={styles.orangeBtn}>Create Flash Sale</button>
           </div>
           <div style={{ background: "var(--bg-card)", border: "1px solid var(--border-color)", borderRadius: "12px", padding: "20px" }}>
-            <h3 style={{ color: "var(--brand-accent-text)", marginBottom: "16px" }}>Active & Upcoming Sales</h3>
+            <h3 style={{ color: "var(--text-primary)", marginBottom: "16px" }}>Active & Upcoming Sales</h3>
             {flashSales.length === 0 ? <p style={{ color: "var(--text-muted)" }}>No flash sales yet.</p> : (
               <div style={{ display: "flex", flexDirection: "column", gap: "12px" }}>
                 {flashSales.map(s => {
@@ -984,7 +984,7 @@ ${url}`, "success");
                         <p style={{ color: "var(--text-muted)", fontSize: "13px", margin: "0 0 4px" }}>
                           <span style={{ textDecoration: "line-through" }}>N{s.originalPrice?.toLocaleString()}</span>
                           {" → "}
-                          <span style={{ color: "#f97316", fontWeight: "700" }}>N{s.salePrice?.toLocaleString()}</span>
+                          <span style={{ color: "var(--text-primary)", fontWeight: "700" }}>N{s.salePrice?.toLocaleString()}</span>
                           {" "}
                           <span style={{ color: "#22c55e" }}>{discount}% off</span>
                         </p>
@@ -1013,11 +1013,11 @@ ${url}`, "success");
       {tab === "Wallets" && (
         <div>
           <h2 style={{ color: "var(--text-primary)", marginBottom: "8px" }}>Wallet Management</h2>
-          <p style={{ color: "var(--text-muted)", marginBottom: "20px" }}>Total in circulation: <span style={{ color: "#f97316", fontWeight: "700" }}>₦{(wallets.totalInCirculation || 0).toLocaleString()}</span></p>
+          <p style={{ color: "var(--text-muted)", marginBottom: "20px" }}>Total in circulation: <span style={{ color: "var(--text-primary)", fontWeight: "700" }}>₦{(wallets.totalInCirculation || 0).toLocaleString()}</span></p>
 
           {/* Manual Credit/Debit */}
           <div style={{ background: "var(--bg-card)", border: "1px solid var(--border-color)", borderRadius: "12px", padding: "20px", marginBottom: "24px" }}>
-            <h3 style={{ color: "var(--brand-accent-text)", marginBottom: "16px" }}>Manual Wallet Adjustment</h3>
+            <h3 style={{ color: "var(--text-primary)", marginBottom: "16px" }}>Manual Wallet Adjustment</h3>
             {walletMsg && <p style={{ color: walletMsg.includes("success") ? "#22c55e" : "#f87171", marginBottom: "12px" }}>{walletMsg}</p>}
             <div style={{ display: "flex", flexWrap: "wrap", gap: "12px", marginBottom: "12px" }}>
               <select value={walletAction.userId} onChange={e => setWalletAction({...walletAction, userId: e.target.value})}
@@ -1051,7 +1051,7 @@ ${url}`, "success");
 
           {/* Wallet List */}
           <div style={{ background: "var(--bg-card)", border: "1px solid var(--border-color)", borderRadius: "12px", padding: "20px" }}>
-            <h3 style={{ color: "var(--brand-accent-text)", marginBottom: "16px" }}>Customer Wallets</h3>
+            <h3 style={{ color: "var(--text-primary)", marginBottom: "16px" }}>Customer Wallets</h3>
             {wallets.users.length === 0 ? <p style={{ color: "var(--text-muted)" }}>No wallets with balance yet.</p> : (
               <table style={styles.table}>
                 <thead><tr>
@@ -1065,7 +1065,7 @@ ${url}`, "success");
                     <tr key={u._id}>
                       <td style={styles.td}>{u.name}</td>
                       <td style={styles.td}>{u.email}</td>
-                      <td style={styles.td}><strong style={{ color: "var(--brand-accent-text)" }}>₦{u.walletBalance.toLocaleString()}</strong></td>
+                      <td style={styles.td}><strong style={{ color: "var(--text-primary)" }}>₦{u.walletBalance.toLocaleString()}</strong></td>
                       <td style={styles.td}>{u.walletTransactions?.length || 0}</td>
                     </tr>
                   ))}
@@ -1257,7 +1257,7 @@ ${url}`, "success");
           <h2 style={{ color: "var(--text-primary)", marginBottom: "20px" }}>Coupon Codes</h2>
           {/* Create Coupon Form */}
           <div style={{ background: "var(--bg-card)", borderRadius: "12px", padding: "20px", marginBottom: "24px" }}>
-            <h3 style={{ color: "var(--brand-accent-text)", marginBottom: "16px" }}>Create New Coupon</h3>
+            <h3 style={{ color: "var(--text-primary)", marginBottom: "16px" }}>Create New Coupon</h3>
             {couponMsg && <p style={{ color: couponMsg.startsWith("Error") ? "red" : "green", marginBottom: "12px" }}>{couponMsg}</p>}
             <div style={{ display: "flex", flexWrap: "wrap", gap: "12px", marginBottom: "16px" }}>
               <input placeholder="Code (e.g. WELCOME10)" value={newCoupon.code}
@@ -1291,7 +1291,7 @@ ${url}`, "success");
           </div>
           {/* Coupons Table */}
           <div style={{ background: "var(--bg-card)", borderRadius: "12px", padding: "20px" }}>
-            <h3 style={{ color: "var(--brand-accent-text)", marginBottom: "16px" }}>Active Coupons</h3>
+            <h3 style={{ color: "var(--text-primary)", marginBottom: "16px" }}>Active Coupons</h3>
             {coupons.length === 0 ? <p style={{ color: "var(--text-muted)" }}>No coupons yet.</p> : (
               <table style={styles.table}>
                 <thead><tr>
@@ -1305,7 +1305,7 @@ ${url}`, "success");
                 <tbody>
                   {coupons.map(c => (
                     <tr key={c._id}>
-                      <td style={styles.td}><strong style={{ color: "var(--brand-accent-text)" }}>{c.code}</strong></td>
+                      <td style={styles.td}><strong style={{ color: "var(--text-primary)" }}>{c.code}</strong></td>
                       <td style={styles.td}>{c.type === "percent" ? "%" : "₦"}</td>
                       <td style={styles.td}>{c.type === "percent" ? `${c.value}%` : `₦${c.value.toLocaleString()}`}</td>
                       <td style={styles.td}>₦{(c.minOrder || 0).toLocaleString()}</td>
@@ -1561,19 +1561,19 @@ ${url}`, "success");
           {heatmap && (
             <div style={{ display: "flex", flexDirection: "column", gap: "20px" }}>
               <div style={{ background: "var(--bg-card)", border: "1px solid var(--border-color)", borderRadius: "12px", padding: "20px" }}>
-                <h3 style={{ color: "var(--brand-accent-text)", marginBottom: "16px" }}>🔥 Trending Products (Last 7 Days)</h3>
+                <h3 style={{ color: "var(--text-primary)", marginBottom: "16px" }}>🔥 Trending Products (Last 7 Days)</h3>
                 {heatmap.trending.length === 0 ? <p style={{ color: "var(--text-muted)" }}>No data yet — data builds up as users browse</p> : (
                   <div style={{ display: "flex", flexDirection: "column", gap: "10px" }}>
                     {heatmap.trending.map((p, i) => (
                       <div key={i} style={{ display: "flex", alignItems: "center", gap: "12px", padding: "10px", background: "var(--bg-secondary)", borderRadius: "8px" }}>
-                        <span style={{ color: "var(--brand-accent-text)", fontWeight: "900", fontSize: "16px", width: "24px" }}>#{i+1}</span>
+                        <span style={{ color: "var(--text-primary)", fontWeight: "900", fontSize: "16px", width: "24px" }}>#{i+1}</span>
                         <div style={{ flex: 1 }}>
                           <p style={{ color: "var(--text-primary)", fontWeight: "700", fontSize: "13px", margin: "0 0 2px" }}>{p.productName || "Unknown"}</p>
                           <p style={{ color: "var(--text-muted)", fontSize: "11px", margin: 0 }}>{p.category || "Uncategorized"}</p>
                         </div>
                         <div style={{ display: "flex", gap: "10px", fontSize: "12px" }}>
                           <span style={{ color: "#888" }}>👁 {p.views}</span>
-                          <span style={{ color: "var(--brand-accent-text)" }}>🛒 {p.addToCarts}</span>
+                          <span style={{ color: "var(--text-primary)" }}>🛒 {p.addToCarts}</span>
                           <span style={{ color: "#22c55e" }}>✅ {p.purchases}</span>
                           <span style={{ color: "var(--text-primary)", fontWeight: "700", background: "var(--bg-primary)", padding: "2px 8px", borderRadius: "6px" }}>Score: {p.score}</span>
                         </div>
@@ -1611,7 +1611,7 @@ ${url}`, "success");
                   { label: "Positive", value: sentiment.stats.positive, color: "#22c55e", emoji: "😊" },
                   { label: "Neutral", value: sentiment.stats.neutral, color: "var(--text-muted)", emoji: "😐" },
                   { label: "Negative", value: sentiment.stats.negative, color: "#dc2626", emoji: "😞" },
-                  { label: "Total Reviews", value: sentiment.stats.total, color: "#f97316", emoji: "⭐" },
+                  { label: "Total Reviews", value: sentiment.stats.total, color: "var(--text-primary)", emoji: "⭐" },
                 ].map(s => (
                   <div key={s.label} style={{ background: "var(--bg-secondary)", border: "1px solid var(--border-light)", borderRadius: "12px", padding: "16px", textAlign: "center" }}>
                     <p style={{ fontSize: "28px", margin: 0 }}>{s.emoji}</p>
@@ -1680,7 +1680,7 @@ ${url}`, "success");
                   <div key={i} style={{ background: "var(--bg-secondary)", border: "1px solid var(--border-light)", borderRadius: "12px", padding: "16px", marginBottom: "12px" }}>
                     <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", flexWrap: "wrap", gap: "12px" }}>
                       <div style={{ flex: 1 }}>
-                        <p style={{ color: "#f97316", fontWeight: "700", fontSize: "14px", margin: "0 0 4px" }}>{r.productName}</p>
+                        <p style={{ color: "var(--text-primary)", fontWeight: "700", fontSize: "14px", margin: "0 0 4px" }}>{r.productName}</p>
                         <div style={{ display: "flex", alignItems: "center", gap: "8px", marginBottom: "4px" }}>
                           <p style={{ color: "var(--text-primary)", fontWeight: "600", fontSize: "13px", margin: 0 }}>{r.user}</p>
                           {r.verified && <span style={{ background: "#0a2a1a", border: "1px solid #22c55e", color: "#22c55e", padding: "2px 8px", borderRadius: "999px", fontSize: "11px" }}>✅ Verified</span>}
@@ -1713,7 +1713,7 @@ ${url}`, "success");
                   <div key={i} style={{ background: "#2a1010", border: "1px solid #dc2626", borderRadius: "12px", padding: "16px", marginBottom: "12px" }}>
                     <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", flexWrap: "wrap", gap: "12px" }}>
                       <div style={{ flex: 1 }}>
-                        <p style={{ color: "#f97316", fontWeight: "700", fontSize: "14px", margin: "0 0 4px" }}>{r.productName}</p>
+                        <p style={{ color: "var(--text-primary)", fontWeight: "700", fontSize: "14px", margin: "0 0 4px" }}>{r.productName}</p>
                         <p style={{ color: "var(--text-primary)", fontWeight: "600", fontSize: "13px", margin: "0 0 8px" }}>{r.user}</p>
                         <div style={{ display: "flex", gap: "2px", marginBottom: "8px" }}>
                           {[1,2,3,4,5].map(s => (
