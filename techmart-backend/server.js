@@ -10,6 +10,9 @@ const {
   getPodCashbackEligibleAmount,
   buildPodDeliveryAccounting
 } = require("./utils/podPaymentHelpers");
+const {
+  getBlacklistStatus
+} = require("./utils/imeiBlacklistHelpers");
 
 require("dotenv").config();
 
@@ -13736,28 +13739,7 @@ app.post("/api/phone-checker/imei", auth, async (req, res) => {
       properties.blockStatus ??
       null;
 
-    const blacklistText = blacklistRaw == null
-      ? ""
-      : String(blacklistRaw).toLowerCase();
-
-    let blacklistStatus = "unknown";
-
-    if (
-      blacklistText.includes("clean") ||
-      blacklistText === "false" ||
-      blacklistText === "no"
-    ) {
-      blacklistStatus = "pass";
-    } else if (
-      blacklistText.includes("blacklist") ||
-      blacklistText.includes("blocked") ||
-      blacklistText.includes("stolen") ||
-      blacklistText.includes("reported") ||
-      blacklistText === "true" ||
-      blacklistText === "yes"
-    ) {
-      blacklistStatus = "fail";
-    }
+    const blacklistStatus = getBlacklistStatus(blacklistRaw);
 
     let verdict = "UNVERIFIED";
     let riskLevel = "medium";
