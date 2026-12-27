@@ -205,6 +205,13 @@ export default function SellerDashboard() {
   const inp = { width: "100%", padding: "12px 16px", background: "var(--bg-secondary)", border: "1px solid var(--border-color)", borderRadius: "10px", color: "var(--text-primary)", fontSize: "14px", outline: "none", boxSizing: "border-box", marginBottom: "12px" };
   const TABS = ["Overview", "Analytics", "Orders", "Products", "Storefront", "Wallet", "Payouts", "Disputes", "Messages", "Promote"];
 
+  const ordersNeedingAction = orders.filter(order => ["Paid", "Processing"].includes(order.status)).length;
+  const activeDisputes = disputes.filter(dispute => ["open", "seller_responded"].includes(dispute.status)).length;
+  const repliesNeeded = messages.filter(thread => {
+    const latestMessage = thread.messages?.[thread.messages.length - 1];
+    return latestMessage?.senderType === "customer";
+  }).length;
+
   const statCards = [
     { label: "Revenue", value: `N${(analytics?.revenue || 0).toLocaleString()}`, color: "var(--text-primary)" },
     { label: "Net (after commission)", value: `N${(analytics?.netRevenue || 0).toLocaleString()}`, color: "#22c55e" },
@@ -246,6 +253,25 @@ export default function SellerDashboard() {
       {/* OVERVIEW */}
       {tab === "Overview" && (
         <div>
+          <div style={{ marginBottom: "20px" }}>
+            <h3 style={{ color: "var(--text-primary)", fontSize: "15px", margin: "0 0 10px" }}>Action Center</h3>
+            <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(180px, 1fr))", gap: "10px" }}>
+              {[
+                { label: "Orders needing attention", detail: "Paid or processing orders", count: ordersNeedingAction, target: "Orders", symbol: "📦" },
+                { label: "Active disputes", detail: "Disputes awaiting resolution", count: activeDisputes, target: "Disputes", symbol: "⚖️" },
+                { label: "Buyer replies needed", detail: "Latest message from a buyer", count: repliesNeeded, target: "Messages", symbol: "💬" },
+              ].map(item => (
+                <button key={item.target} onClick={() => setTab(item.target)}
+                  style={{ textAlign: "left", padding: "14px", background: "var(--bg-card)", border: "1px solid var(--border-color)", borderRadius: "12px", cursor: "pointer", color: "var(--text-primary)" }}>
+                  <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: "8px" }}>
+                    <span style={{ fontSize: "13px", fontWeight: "700" }}>{item.symbol} {item.label}</span>
+                    <span style={{ fontSize: "20px", fontWeight: "800", color: "var(--cta-primary)" }}>{item.count}</span>
+                  </div>
+                  <p style={{ color: "var(--text-muted)", fontSize: "11px", margin: "7px 0 0" }}>{item.detail} →</p>
+                </button>
+              ))}
+            </div>
+          </div>
           <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(140px, 1fr))", gap: "12px", marginBottom: "20px" }}>
             {statCards.map((s, i) => (
               <div key={i} style={{ background: "var(--bg-card)", border: "1px solid var(--border-color)", borderRadius: "12px", padding: "16px" }}>
