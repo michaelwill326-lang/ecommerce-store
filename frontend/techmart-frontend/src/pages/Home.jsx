@@ -137,6 +137,18 @@ export default function Home() {
       .slice(0, 6);
   }, [categoryProducts]);
 
+  // Real phone listings, ordered from lowest to highest price
+  const phoneCarousel = useMemo(() => {
+    return categoryProducts
+      .filter(product =>
+        normalizeCategory(product.category) === "phones" &&
+        Number.isFinite(Number(product.price)) &&
+        Number(product.price) > 0
+      )
+      .sort((a, b) => Number(a.price) - Number(b.price))
+      .slice(0, 6);
+  }, [categoryProducts]);
+
   const availableConditions = useMemo(
     () => [...new Set(products.map(p => String(p.condition || "").trim()).filter(Boolean))].sort(),
     [products]
@@ -332,6 +344,71 @@ export default function Home() {
         </section>
 
         <FlashSaleBanner />
+
+        {phoneCarousel.length > 0 && (
+          <section style={{ margin: "28px 0" }}>
+            <div style={{
+              display: "flex",
+              justifyContent: "space-between",
+              alignItems: "center",
+              gap: "12px",
+              flexWrap: "wrap",
+              marginBottom: "14px"
+            }}>
+              <div>
+                <span style={{
+                  color: "var(--text-muted)",
+                  fontSize: "11px",
+                  fontWeight: "800",
+                  letterSpacing: "1px"
+                }}>EXPLORE PHONES</span>
+                <h2 className="tm-title" style={{ marginTop: "5px" }}>
+                  📱 Phones at great prices
+                </h2>
+                <span style={{ color: "var(--text-muted)", fontSize: "12px" }}>
+                  Real listings, ordered by price
+                </span>
+              </div>
+              <div style={{ display: "flex", gap: "8px" }}>
+                <button
+                  type="button"
+                  aria-label="Scroll phones left"
+                  onClick={() => document.getElementById("tm-phone-carousel")?.scrollBy({ left: -440, behavior: "smooth" })}
+                  style={{ width: "38px", height: "38px", borderRadius: "50%", border: "1px solid var(--border-color)", background: "var(--bg-card)", color: "var(--text-primary)", cursor: "pointer", fontSize: "20px" }}
+                >‹</button>
+                <button
+                  type="button"
+                  aria-label="Scroll phones right"
+                  onClick={() => document.getElementById("tm-phone-carousel")?.scrollBy({ left: 440, behavior: "smooth" })}
+                  style={{ width: "38px", height: "38px", borderRadius: "50%", border: "1px solid var(--border-color)", background: "var(--bg-card)", color: "var(--text-primary)", cursor: "pointer", fontSize: "20px" }}
+                >›</button>
+              </div>
+            </div>
+            <div
+              id="tm-phone-carousel"
+              role="region"
+              aria-label="Phones available on TechMart"
+              tabIndex={0}
+              style={{
+                display: "grid",
+                gridAutoFlow: "column",
+                gridAutoColumns: "minmax(190px, 220px)",
+                gap: "14px",
+                overflowX: "auto",
+                overscrollBehaviorX: "contain",
+                scrollSnapType: "x mandatory",
+                padding: "4px 2px 14px",
+                scrollbarWidth: "thin"
+              }}
+            >
+              {phoneCarousel.map(product => (
+                <div key={product._id} style={{ minWidth: 0, scrollSnapAlign: "start" }}>
+                  <ProductCard p={product} />
+                </div>
+              ))}
+            </div>
+          </section>
+        )}
 
         {listedThisWeek.length > 0 && (
           <section style={{ margin: "24px 0" }}>
