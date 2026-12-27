@@ -13864,7 +13864,7 @@ app.post("/api/phone-checker/imei", auth, async (req, res) => {
         });
       }
 
-      if (!/^[a-f\\d]{24}$/i.test(requestedProductId)) {
+      if (!/^[a-f\d]{24}$/i.test(requestedProductId)) {
         return res.status(400).json({ error: "Invalid product id." });
       }
 
