@@ -1,8 +1,25 @@
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
+import { useWishlist } from "../context/WishlistContext";
 
 const FALLBACK = "https://placehold.co/300x200?text=No+Image";
 
 export default function ProductCard({ p }) {
+  const navigate = useNavigate();
+  const { addToWishlist, removeFromWishlist, isInWishlist } = useWishlist();
+  const wishlisted = isInWishlist(p._id);
+
+  const handleWishlist = () => {
+
+    if (wishlisted) {
+      removeFromWishlist(p._id);
+      return;
+    }
+
+    const added = addToWishlist(p);
+    if (!added) {
+      navigate(`/login?redirect=${encodeURIComponent(window.location.pathname)}`);
+    }
+  };
   const stock = Number(p.stock);
   const hasStock = p.stock !== undefined && p.stock !== null;
   const batteryLabel =
@@ -32,6 +49,33 @@ export default function ProductCard({ p }) {
           transform: translateY(-3px);
           border-color: var(--cta-color);
           box-shadow: 0 8px 22px var(--shadow);
+        }
+        .tm-card-image-link,
+        .tm-card-body-link {
+          display: block;
+          color: inherit;
+          text-decoration: none;
+        }
+        .tm-card-heart {
+          position: absolute;
+          top: 9px;
+          right: 9px;
+          z-index: 4;
+          width: 36px;
+          height: 36px;
+          display: grid;
+          place-items: center;
+          border: 1px solid rgba(255,255,255,.4);
+          border-radius: 50%;
+          background: rgba(0,0,0,.68);
+          color: #fff;
+          font-size: 22px;
+          line-height: 1;
+          cursor: pointer;
+        }
+        .tm-card-heart[aria-pressed="true"] {
+          background: #dc2626;
+          border-color: #dc2626;
         }
         .tm-card-img-wrap {
           position: relative;
@@ -117,8 +161,9 @@ export default function ProductCard({ p }) {
         }
       `}</style>
 
-      <Link to={`/product/${p._id}`} className="tm-card">
+      <article className="tm-card">
         <div className="tm-card-img-wrap">
+          <Link to={`/product/${p._id}`} className="tm-card-image-link">
           <img
             src={p.images?.[0] || FALLBACK}
             alt={p.name || "Product"}
@@ -130,6 +175,7 @@ export default function ProductCard({ p }) {
             decoding="async"
             className="tm-card-img"
           />
+          </Link>
 
           {hasStock && stock === 0 && (
             <span style={{
@@ -141,6 +187,17 @@ export default function ProductCard({ p }) {
               Out of Stock
             </span>
           )}
+
+          <button
+            type="button"
+            className="tm-card-heart"
+            aria-label={wishlisted ? `Remove ${p.name} from wishlist` : `Save ${p.name} to wishlist`}
+            aria-pressed={wishlisted}
+            title={wishlisted ? "Remove from wishlist" : "Save to wishlist"}
+            onClick={handleWishlist}
+          >
+            {wishlisted ? "♥" : "♡"}
+          </button>
 
           {hasStock && stock > 0 && stock <= 5 && (
             <span style={{
@@ -155,7 +212,7 @@ export default function ProductCard({ p }) {
 
           {p.sellerVerification === "verified" && (
             <span style={{
-              position: "absolute", top: 9, right: 9,
+              position: "absolute", top: 48, right: 9,
               background: "#dcfce7", color: "#166534",
               fontSize: 10, fontWeight: 700,
               padding: "5px 8px", borderRadius: 999
@@ -165,6 +222,7 @@ export default function ProductCard({ p }) {
           )}
         </div>
 
+        <Link to={`/product/${p._id}`} className="tm-card-body-link">
         <div className="tm-card-body">
           {p.category && (
             <p className="tm-card-category">{p.category}</p>
@@ -208,7 +266,8 @@ export default function ProductCard({ p }) {
             </p>
           </div>
         </div>
-      </Link>
+        </Link>
+      </article>
     </>
   );
 }
