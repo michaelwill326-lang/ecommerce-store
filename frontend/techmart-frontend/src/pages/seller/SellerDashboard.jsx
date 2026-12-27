@@ -215,7 +215,7 @@ export default function SellerDashboard() {
   ];
 
   return (
-    <div style={{ minHeight: "100vh", background: "var(--bg-primary)", padding: "16px", paddingBottom: "40px" }}>
+    <div className="seller-dashboard-shell" style={{ minHeight: "100vh", background: "var(--bg-primary)", padding: "16px", paddingBottom: "40px" }}>
       {/* HEADER */}
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "20px", flexWrap: "wrap", gap: "12px" }}>
         <div style={{ display: "flex", alignItems: "center", gap: "12px" }}>
@@ -1115,6 +1115,76 @@ export default function SellerDashboard() {
           )}
         </div>
       )}
+
+      <style>{`
+        .seller-mobile-nav {
+          display: none;
+        }
+        @media (max-width: 768px) {
+          .seller-dashboard-shell {
+            padding-bottom: 104px !important;
+          }
+          .seller-mobile-nav {
+            position: fixed;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            z-index: 10000;
+            display: grid;
+            grid-template-columns: repeat(5, minmax(0, 1fr));
+            gap: 2px;
+            padding: 8px 6px calc(8px + env(safe-area-inset-bottom));
+            background: var(--bg-card);
+            border-top: 1px solid var(--border-color);
+          }
+          .seller-mobile-nav button {
+            min-width: 0;
+            border: 0;
+            border-radius: 9px;
+            padding: 7px 2px;
+            background: transparent;
+            color: var(--text-muted);
+            font-size: 11px;
+            font-weight: 600;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 3px;
+            cursor: pointer;
+          }
+          .seller-mobile-nav button.active {
+            color: var(--text-primary);
+            background: var(--bg-secondary);
+          }
+          .seller-mobile-nav button.add-product {
+            color: #171717;
+            background: var(--cta-primary);
+          }
+          .seller-mobile-nav button span:first-child {
+            font-size: 19px;
+            line-height: 1.2;
+          }
+        }
+      `}</style>
+
+      <nav className="seller-mobile-nav" aria-label="Seller dashboard navigation">
+        <button className={tab === "Overview" ? "active" : ""} aria-current={tab === "Overview" ? "page" : undefined} onClick={() => { setTab("Overview"); setShowAddProduct(false); }}>
+          <span>⌂</span><span>Overview</span>
+        </button>
+        <button className={tab === "Orders" ? "active" : ""} aria-current={tab === "Orders" ? "page" : undefined} onClick={() => { setTab("Orders"); setShowAddProduct(false); }}>
+          <span>▤</span><span>Orders</span>
+        </button>
+        <button className="add-product" aria-label="Add product" onClick={() => { setTab("Products"); setShowAddProduct(true); }}>
+          <span>＋</span><span>Add</span>
+        </button>
+        <button className={tab === "Products" && !showAddProduct ? "active" : ""} aria-current={tab === "Products" && !showAddProduct ? "page" : undefined} onClick={() => { setTab("Products"); setShowAddProduct(false); }}>
+          <span>▦</span><span>Products</span>
+        </button>
+        <button className={tab === "Wallet" ? "active" : ""} aria-current={tab === "Wallet" ? "page" : undefined} onClick={() => { setTab("Wallet"); setShowAddProduct(false); }}>
+          <span>₦</span><span>Wallet</span>
+        </button>
+      </nav>
     </div>
   );
 }
