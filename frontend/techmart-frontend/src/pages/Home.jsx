@@ -8,11 +8,27 @@ import { ProductGridSkeleton } from "../components/Skeleton";
 const CATEGORIES = ["All", "Phones", "Laptops", "Tablets", "Audio", "Accessories", "Computers", "Wearables", "Printers"];
 // The backend matches categories by substring, so send the singular stem
 const CATEGORY_VALUES = { Phones: "Phone", Laptops: "Laptop", Tablets: "Tablet", Computers: "Computer", Wearables: "Wearable", Printers: "Printer" };
+const CATEGORY_ALIASES = {
+  phone: "phones",
+  phones: "phones",
+  laptop: "laptops",
+  laptops: "laptops",
+  tablet: "tablets",
+  tablets: "tablets",
+  audio: "audio",
+  accessory: "accessories",
+  accessories: "accessories",
+  computer: "computers",
+  computers: "computers",
+  wearable: "wearables",
+  wearables: "wearables",
+  printer: "printers",
+  printers: "printers",
+};
+
 const normalizeCategory = (value) => {
   const normalized = String(value || "").trim().toLowerCase();
-  if (normalized === "phone" || normalized === "phones") return "phones";
-  if (normalized === "tablet" || normalized === "tablets") return "tablets";
-  return normalized;
+  return CATEGORY_ALIASES[normalized] || normalized;
 };
 
 const SORT_OPTIONS = [
