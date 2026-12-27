@@ -685,7 +685,7 @@ export default function SellerDashboard() {
                   <p style={{ color: "var(--text-primary)", fontWeight: "700", margin: "0 0 2px" }}>N{p.price?.toLocaleString()}</p>
                   <p style={{ color: "var(--text-muted)", fontSize: "12px", margin: 0 }}>Stock: {p.stock} | Rating: {p.rating || 0}</p>
                 </div>
-                {FEATURES.devicePassport && (<button onClick={e => { e.stopPropagation(); setPassportFor(p); }} style={{ background: "transparent", color: "var(--text-primary)", border: "1px solid var(--border-color)", borderRadius: "8px", padding: "8px 12px", cursor: "pointer", fontSize: "13px", fontWeight: "600", flexShrink: 0 }}>Passport</button>)}
+                <button onClick={e => { e.stopPropagation(); setPassportFor(p); }} style={{ background: "transparent", color: "var(--text-primary)", border: "1px solid var(--border-color)", borderRadius: "8px", padding: "8px 12px", cursor: "pointer", fontSize: "13px", fontWeight: "600", flexShrink: 0 }}>IMEI / Passport</button>
                 <button onClick={e => { e.stopPropagation(); navigate(`/product/${p._id}`); }} style={{ background: "var(--cta-primary)", color: "var(--cta-text)", border: "none", borderRadius: "8px", padding: "8px 12px", cursor: "pointer", fontSize: "13px", fontWeight: "700", flexShrink: 0 }}>View Product</button>
                 <button onClick={e => { e.stopPropagation(); deleteProduct(p._id); }} style={{ background: "#dc2626", color: "#fff", border: "none", borderRadius: "8px", padding: "8px 12px", cursor: "pointer", fontSize: "13px", flexShrink: 0 }}>Delete</button>
               </div>
@@ -694,7 +694,7 @@ export default function SellerDashboard() {
         </div>
       )}
 
-      {FEATURES.devicePassport && passportFor && (
+      {passportFor && (
         <PassportEditor productId={passportFor._id} productName={passportFor.name} token={token} onClose={() => setPassportFor(null)} />
       )}
 
