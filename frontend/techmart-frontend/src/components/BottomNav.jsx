@@ -58,6 +58,11 @@ export default function BottomNav() {
 
         .techmart-bottom-spacer {
           display: block;
+          height: calc(64px + env(safe-area-inset-bottom, 0px));
+        }
+
+        .techmart-bottom-nav {
+          padding-bottom: calc(8px + env(safe-area-inset-bottom, 0px)) !important;
         }
 
         @media (min-width: 769px) {
@@ -73,7 +78,7 @@ export default function BottomNav() {
 
       <div
         className="techmart-bottom-spacer"
-        style={{ height: "64px" }}
+        style={{ height: "calc(64px + env(safe-area-inset-bottom, 0px))" }}
       />
 
       <nav
