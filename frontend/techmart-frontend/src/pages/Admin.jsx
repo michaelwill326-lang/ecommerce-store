@@ -1407,6 +1407,23 @@ ${url}`, "success");
                   {(() => {
                     const v = s.verification || {};
                     const getStatus = check => check?.status || "not_submitted";
+
+                    const verificationChecks = [
+                      ...(s.sellerType === "business"
+                        ? [{ label: "CAC registration", passed: v.cac?.status === "verified" }]
+                        : []),
+                      { label: "Bank account", passed: v.bank?.status === "verified" },
+                      {
+                        label: "NIN and face match",
+                        passed: v.ninFaceMatch?.status === "verified" &&
+                          v.ninFaceMatch?.faceMatchStatus === "matched"
+                      },
+                      { label: "Guarantor references", passed: v.guarantors?.status === "verified" },
+                      { label: "Live address", passed: v.liveAddress?.status === "verified" },
+                      { label: "Physical shop", passed: v.shop?.status === "verified" }
+                    ];
+                    const completedChecks = verificationChecks.filter(check => check.passed).length;
+                    const outstandingChecks = verificationChecks.filter(check => !check.passed);
                     const actionStyle = {
                       background: "#333", color: "var(--text-primary)", border: "1px solid #555",
                       borderRadius: "6px", padding: "6px 10px", cursor: "pointer", fontSize: "12px"
@@ -1422,6 +1439,39 @@ ${url}`, "success");
                     return (
                       <div style={{ marginTop: "18px", padding: "16px", background: "var(--bg-primary)", border: "1px solid #333", borderRadius: "10px" }}>
                         <h4 style={{ color: "var(--text-primary)", margin: "0 0 12px" }}>TechMart Seller Verification</h4>
+
+                        <div style={{ padding: "12px", marginBottom: "12px", background: "var(--bg-card)", border: "1px solid var(--border-color)", borderRadius: "8px" }}>
+                          <div style={{ display: "flex", justifyContent: "space-between", flexWrap: "wrap", gap: "8px" }}>
+                            <strong style={{ color: "var(--text-primary)", fontSize: "13px" }}>
+                              Verification progress
+                            </strong>
+                            <span style={{ color: completedChecks === verificationChecks.length ? "#22c55e" : "var(--text-secondary)", fontSize: "13px", fontWeight: "700" }}>
+                              {completedChecks} of {verificationChecks.length} checks complete
+                            </span>
+                          </div>
+                          <div style={{ height: "7px", background: "var(--border-color)", borderRadius: "99px", overflow: "hidden", marginTop: "9px" }}>
+                            <div style={{ height: "100%", width: `${(completedChecks / verificationChecks.length) * 100}%`, background: "#22c55e", borderRadius: "99px", transition: "width 0.2s" }} />
+                          </div>
+                          {outstandingChecks.length > 0 ? (
+                            <div style={{ marginTop: "10px" }}>
+                              <p style={{ color: "var(--text-muted)", fontSize: "11px", fontWeight: "700", margin: "0 0 5px" }}>
+                                OUTSTANDING CHECKS
+                              </p>
+                              <p style={{ color: "var(--text-secondary)", fontSize: "12px", margin: 0 }}>
+                                {outstandingChecks.map(check => check.label).join(" · ")}
+                              </p>
+                            </div>
+                          ) : (
+                            <p style={{ color: "#22c55e", fontSize: "12px", margin: "9px 0 0" }}>
+                              All applicable verification checks are complete.
+                            </p>
+                          )}
+                          {s.status !== "approved" && (
+                            <p style={{ color: "#f59e0b", fontSize: "12px", margin: "9px 0 0" }}>
+                              Seller approval is still required before the verified badge can activate.
+                            </p>
+                          )}
+                        </div>
 
                         <div style={rowStyle}>
                           <div>
@@ -1446,9 +1496,14 @@ ${url}`, "success");
                             <div style={labelStyle}>Bank Account Name</div>
                             <div style={statusStyle}>
                               {getStatus(v.bank)} · {s.bankName || "Bank not supplied"} · {s.accountName || "Account name not supplied"}
+                              {v.bank?.verifiedAt && (
+                                <span style={{ display: "block", marginTop: "4px", textTransform: "none" }}>
+                                  Provider verification date: {new Date(v.bank.verifiedAt).toLocaleDateString()}
+                                </span>
+                              )}
                             </div>
                           </div>
-                          <span style={{ color: "var(--text-muted)", fontSize: "11px" }}>PAYSTACK CHECK ONLY</span>
+                          <span style={{ color: "var(--text-muted)", fontSize: "11px" }}>AUTOMATIC PROVIDER CHECK</span>
                         </div>
 
                         <div style={rowStyle}>
