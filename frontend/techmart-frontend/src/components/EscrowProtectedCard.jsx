@@ -179,76 +179,154 @@ export default function EscrowProtectedCard({ order }) {
   const moneyAmount = Number(order.amount);
 
   const moneyFlow = moneyPosition ? (
-    <div style={{
-      margin: "4px 0 18px",
-      padding: "14px",
-      borderRadius: "12px",
-      background: "var(--bg-secondary)",
-      border: "1px solid var(--border-color)",
-    }}>
-      <div style={{
-        display: "flex",
-        justifyContent: "space-between",
-        alignItems: "center",
-        gap: "8px",
-        flexWrap: "wrap",
-        marginBottom: "14px",
-      }}>
+    <div
+      style={{
+        margin: "4px 0 18px",
+        padding: "16px 12px",
+        borderRadius: "12px",
+        background: "var(--bg-secondary)",
+        border: "1px solid var(--border-color)",
+      }}
+    >
+      <div
+        style={{
+          display: "flex",
+          justifyContent: "space-between",
+          alignItems: "center",
+          gap: "8px",
+          flexWrap: "wrap",
+          marginBottom: "20px",
+        }}
+      >
         <strong style={{ color: "var(--text-primary)", fontSize: "13px" }}>
           Where your money is
         </strong>
+
         {Number.isFinite(moneyAmount) && moneyAmount > 0 && (
-          <strong style={{ color: "var(--text-primary)", fontSize: "14px" }}>
+          <strong style={{ color: "var(--text-primary)", fontSize: "15px" }}>
             ₦{moneyAmount.toLocaleString("en-NG")}
           </strong>
         )}
       </div>
 
-      <div style={{
-        display: "grid",
-        gridTemplateColumns: "1fr 1fr 1fr",
-        gap: "6px",
-      }}>
+      <div
+        role="img"
+        aria-label={
+          moneyPosition === "held"
+            ? "Money is held securely by TechMart Pay"
+            : moneyPosition === "seller"
+            ? "Money has been released to the seller"
+            : "Money has been refunded to the buyer"
+        }
+        style={{
+          position: "relative",
+          display: "grid",
+          gridTemplateColumns: "repeat(3, minmax(0, 1fr))",
+          alignItems: "start",
+        }}
+      >
+        <div
+          style={{
+            position: "absolute",
+            top: "18px",
+            left: "16.666%",
+            right: "16.666%",
+            height: "4px",
+            borderRadius: "999px",
+            background: "var(--border-color)",
+            overflow: "hidden",
+          }}
+        >
+          <div
+            style={{
+              height: "100%",
+              width:
+                moneyPosition === "buyer"
+                  ? "0%"
+                  : moneyPosition === "held"
+                  ? "50%"
+                  : "100%",
+              background: "#22c55e",
+              borderRadius: "999px",
+              transition: "width 0.3s ease",
+            }}
+          />
+        </div>
+
         {[
           { id: "buyer", icon: "👤", label: "You" },
           { id: "held", icon: "🔒", label: "TechMart Pay" },
           { id: "seller", icon: "🏪", label: "Seller(s)" },
         ].map((node) => {
           const active = moneyPosition === node.id;
+
           return (
-            <div key={node.id} style={{ textAlign: "center", minWidth: 0 }}>
-              <div style={{
-                width: "38px",
-                height: "38px",
-                margin: "0 auto 7px",
-                borderRadius: "50%",
+            <div
+              key={node.id}
+              style={{
+                position: "relative",
+                zIndex: 1,
                 display: "flex",
+                flexDirection: "column",
                 alignItems: "center",
-                justifyContent: "center",
-                fontSize: "18px",
-                background: active ? "rgba(34,197,94,0.16)" : "var(--bg-card)",
-                border: active ? "2px solid #22c55e" : "1px solid var(--border-color)",
-                boxSizing: "border-box",
-              }}>
+                textAlign: "center",
+                minWidth: 0,
+              }}
+            >
+              <div
+                style={{
+                  width: "40px",
+                  height: "40px",
+                  borderRadius: "50%",
+                  display: "flex",
+                  alignItems: "center",
+                  justifyContent: "center",
+                  fontSize: "19px",
+                  background: active
+                    ? "rgba(34,197,94,0.16)"
+                    : "var(--bg-card)",
+                  border: active
+                    ? "2px solid #22c55e"
+                    : "1px solid var(--border-color)",
+                  boxSizing: "border-box",
+                  boxShadow: active
+                    ? "0 0 0 4px rgba(34,197,94,0.08)"
+                    : "none",
+                }}
+              >
                 {node.icon}
               </div>
-              <div style={{
-                color: active ? "#22c55e" : "var(--text-primary)",
-                fontSize: "11px",
-                fontWeight: active ? "800" : "600",
-                overflowWrap: "anywhere",
-              }}>
+
+              <div
+                style={{
+                  color: active ? "#22c55e" : "var(--text-primary)",
+                  fontSize: "11px",
+                  fontWeight: active ? "800" : "600",
+                  marginTop: "9px",
+                  overflowWrap: "anywhere",
+                  lineHeight: 1.4,
+                }}
+              >
                 {node.label}
               </div>
-              <div style={{
-                color: "var(--text-muted)",
-                fontSize: "10px",
-                marginTop: "3px",
-              }}>
+
+              <div
+                style={{
+                  color: "var(--text-muted)",
+                  fontSize: "10px",
+                  marginTop: "3px",
+                  minHeight: "14px",
+                  lineHeight: 1.4,
+                }}
+              >
                 {active
                   ? node.id === "held"
-                    ? disputeUnderReview ? "Dispute hold" : "Funds held"
-                    : node.id === "seller" ? "Released" : "Refunded"
+                    ? disputeUnderReview
+                      ? "Dispute hold"
+                      : "Funds held"
+                    : node.id === "seller"
+                    ? "Released"
+                    : "Refunded"
                   : " "}
               </div>
             </div>
@@ -256,13 +334,15 @@ export default function EscrowProtectedCard({ order }) {
         })}
       </div>
 
-      <p style={{
-        color: "var(--text-muted)",
-        fontSize: "11px",
-        lineHeight: 1.5,
-        margin: "12px 0 0",
-        textAlign: "center",
-      }}>
+      <p
+        style={{
+          color: "var(--text-muted)",
+          fontSize: "11px",
+          lineHeight: 1.5,
+          margin: "14px 0 0",
+          textAlign: "center",
+        }}
+      >
         {moneyPosition === "held"
           ? disputeUnderReview
             ? "Your funds remain with TechMart Pay while the dispute is reviewed."
