@@ -193,11 +193,31 @@ export default function ProductDetail() {
   const fetchRecommendations = async (currentProduct) => {
     try {
       setRecLoading(true);
+
       const res = await axios.get(`${API}/api/products`);
-      const all = res.data.products || res.data;
-      const same = all.filter(p => p._id !== currentProduct._id && p.category === currentProduct.category);
-      const others = same.length >= 2 ? same : all.filter(p => p._id !== currentProduct._id);
-      setRecommendations(others.slice(0, 4));
+      const all = Array.isArray(res.data) ? res.data : res.data.products || [];
+
+      const available = all.filter((product) => {
+        if (product._id === currentProduct._id) return false;
+
+        if (Array.isArray(product.variants) && product.variants.length > 0) {
+          return product.variants.some(
+            (variant) => Number(variant.stock) > 0
+          );
+        }
+
+        return Number(product.stock) > 0;
+      });
+
+      const sameCategory = available
+        .filter((product) => product.category === currentProduct.category)
+        .sort(
+          (a, b) =>
+            Math.abs(Number(a.price) - Number(currentProduct.price)) -
+            Math.abs(Number(b.price) - Number(currentProduct.price))
+        );
+
+      setRecommendations(sameCategory.slice(0, 4));
     } catch (err) {
       console.error("Recommendations failed", err);
     } finally {
