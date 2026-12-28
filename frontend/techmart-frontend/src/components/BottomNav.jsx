@@ -24,7 +24,7 @@ export default function BottomNav() {
     { to: "/", icon: "home", label: "Home" },
     { to: "/shop", icon: "store", label: "Marketplace" },
     { to: "/phone-checker", icon: "phone", label: "Phone Check" },
-    { to: "/orders", icon: "package", label: "Orders" },
+    { to: "/tracking", icon: "package", label: "Orders" },
     {
       to: user ? "/account" : "/login",
       icon: "user",
