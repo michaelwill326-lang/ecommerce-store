@@ -56,6 +56,7 @@ const Referral = lazy(() => import("./pages/Referral"));
 const SellerLogin = lazy(() => import("./pages/seller/SellerLogin"));
 const SellerDashboard = lazy(() => import("./pages/seller/SellerDashboard"));
 const PhoneChecker = lazy(() => import("./pages/PhoneChecker"));
+const Storefront = lazy(() => import("./pages/Storefront"));
 
 function ToastProvider({ children }) {
   useInactivityLogout(20);
@@ -289,6 +290,7 @@ export default function App() {
             }
           />
           <Route path="/product/:id" element={<ProductDetail />} />
+          <Route path="/store/:id" element={<Storefront />} />
           <Route
             path="/dashboard"
             element={

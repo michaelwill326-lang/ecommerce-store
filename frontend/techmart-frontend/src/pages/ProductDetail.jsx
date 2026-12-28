@@ -425,7 +425,6 @@ export default function ProductDetail() {
             <div style={{ display: "flex", alignItems: "center", gap: "6px", marginBottom: "8px", flexWrap: "wrap" }}>
               <span style={{ color: "var(--text-muted)", fontSize: "13px" }}>Sold by</span>
               <span style={{ color: "var(--cta-color)", fontWeight: "700", fontSize: "13px" }}>{product.vendorName}</span>
-              <span style={{ background: "#0a2a1a", border: "1px solid #22c55e", color: "#22c55e", fontSize: "11px", fontWeight: "700", padding: "2px 8px", borderRadius: "20px" }}>✓ Verified Seller</span>
             </div>
           )}
           {/* BUYER PROTECTION BADGE */}

@@ -5606,14 +5606,61 @@ app.put("/api/seller/storefront", sellerAuth, async (req, res) => {
   }
 });
 
-// Get seller storefront (public)
+// Get seller storefront (public) — return only buyer-safe fields.
 app.get("/api/seller/store/:id", async (req, res) => {
   try {
-    const seller = await Seller.findById(req.params.id).select("-password");
-    if (!seller || seller.status !== "approved") return res.status(404).json({ error: "Store not found" });
-    const products = await Product.find({ vendorId: req.params.id });
-    res.json({ seller, products });
+    const seller = await Seller.findById(req.params.id)
+      .select("_id name storeName storeDescription storeBanner storeLogo storeColor verified status")
+      .lean();
+
+    // Only approved sellers may have a public storefront.
+    // The internal status field is never included in the public response.
+    if (!seller || seller.status !== "approved") {
+      return res.status(404).json({ error: "Store not found" });
+    }
+
+    const products = await Product.find({ vendorId: req.params.id })
+      .select("_id name price images category condition storage battery stock vendorId vendorName")
+      .sort({ createdAt: -1 })
+      .lean();
+
+    const productIds = products.map(product => product._id);
+
+    const verifiedPassports = await DevicePassport.find({
+      productId: { $in: productIds },
+      published: true,
+      checks: {
+        $elemMatch: {
+          key: "blacklist",
+          status: "pass",
+          source: "provider_lookup"
+        }
+      }
+    }).select("productId").lean();
+
+    const imeiCleanIds = new Set(
+      verifiedPassports.map(passport => String(passport.productId))
+    );
+
+    res.json({
+      seller: {
+        _id: seller._id,
+        name: seller.name,
+        storeName: seller.storeName,
+        storeDescription: seller.storeDescription,
+        storeBanner: seller.storeBanner,
+        storeLogo: seller.storeLogo,
+        storeColor: seller.storeColor,
+        verified: seller.verified === true
+      },
+      products: products.map(product => ({
+        ...product,
+        imeiClean: imeiCleanIds.has(String(product._id)),
+        sellerVerification: seller.verified === true ? "verified" : "not_verified"
+      }))
+    });
   } catch (err) {
+    console.error("Public storefront error:", err.message);
     res.status(500).json({ error: "Failed to fetch store" });
   }
 });
