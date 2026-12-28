@@ -418,6 +418,10 @@ export default function Navbar() {
             <Icon name="shield" size={18} /> Buyer Protection
           </Link>
 
+          <Link to="/policy" style={styles.mobileLink} onClick={() => setMenuOpen(false)}>
+            <Icon name="file-text" size={18} /> Policies & Refunds
+          </Link>
+
           <Link to="/wishlist" style={styles.mobileLink} onClick={() => setMenuOpen(false)}>
             <Icon name="heart" size={18} /> Wishlist {wishlistCount > 0 && (
               <span style={styles.mobileBadge}>{wishlistCount}</span>
