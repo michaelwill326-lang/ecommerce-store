@@ -64,7 +64,6 @@ export default function Home() {
 
   useEffect(() => {
     const trimmed = search.trim();
-    if (trimmed.length === 1) return;
     const timer = setTimeout(() => {
       setDebouncedSearch(trimmed);
     }, 700);
