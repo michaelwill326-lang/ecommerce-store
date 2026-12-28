@@ -132,7 +132,7 @@ export default function Admin() {
   const fetchAll = async () => {
     try {
       setLoading(true);
-      const [analyticsRes, ordersRes, productsRes, usersRes, sentimentRes, pendingRes, flaggedRes, couponsRes, sellersRes, walletsRes, flashRes, payoutsRes, disputesRes, systemMonitorRes] = await Promise.all([
+      const [analyticsRes, ordersRes, productsRes, usersRes, sentimentRes, pendingRes, flaggedRes, couponsRes, sellersRes, walletsRes, flashRes, payoutsRes, disputesRes, escrowRes, systemMonitorRes] = await Promise.all([
         axios.get(`${API}/api/admin/analytics`, { headers }),
         axios.get(`${API}/api/admin/orders`, { headers }),
         axios.get(`${API}/api/products`),
@@ -146,6 +146,10 @@ export default function Admin() {
         axios.get(`${API}/api/admin/flash-sales`, { headers }),
         axios.get(`${API}/api/admin/payouts`, { headers }),
         axios.get(`${API}/api/admin/disputes`, { headers }),
+        axios.get(`${API}/api/admin/escrow`, { headers }).catch(err => {
+          console.error("Failed to load escrow orders:", err);
+          return { data: [] };
+        }),
         axios.get(`${API}/api/admin/system-monitor`, { headers }),
       ]);
       setAnalytics(analyticsRes.data);
@@ -161,6 +165,7 @@ export default function Admin() {
       setFlashSales(flashRes?.data || []);
       setPayouts(payoutsRes?.data || []);
       setDisputes(disputesRes?.data || []);
+      setEscrowOrders(escrowRes?.data || []);
       setSystemServices(systemMonitorRes?.data?.services || []);
       setError("");
     } catch (err) {
@@ -933,6 +938,281 @@ ${url}`, "success");
           )}
         </div>
       )}
+      {tab === "Escrow" && (
+        <div>
+          <div style={{
+            display: "flex",
+            justifyContent: "space-between",
+            alignItems: "center",
+            flexWrap: "wrap",
+            gap: "12px",
+            marginBottom: "20px"
+          }}>
+            <div>
+              <h2 style={{ color: "var(--text-primary)", margin: "0 0 6px" }}>
+                🔐 TechMart Escrow Management
+              </h2>
+              <p style={{ color: "var(--text-muted)", margin: 0, fontSize: "13px" }}>
+                Monitor protected payments, releases, refunds and escrow history.
+              </p>
+            </div>
+            <button
+              onClick={async () => {
+                try {
+                  const res = await axios.get(`${API}/api/admin/escrow`, { headers });
+                  setEscrowOrders(res.data || []);
+                  showToast("Escrow records refreshed", "success");
+                } catch (err) {
+                  showToast(err.response?.data?.error || "Failed to refresh escrow records", "error");
+                }
+              }}
+              style={styles.orangeBtn}
+            >
+              ↻ Refresh Escrow
+            </button>
+          </div>
+
+          <div style={styles.statsGrid}>
+            {[
+              {
+                label: "Total Escrow Orders",
+                value: escrowOrders.length
+              },
+              {
+                label: "Funds Being Held",
+                value: `₦${escrowOrders.filter(o => o.escrowStatus === "holding").reduce((sum, o) => sum + (Number(o.amount) || 0), 0).toLocaleString()}`
+              },
+              {
+                label: "Released Orders",
+                value: escrowOrders.filter(o => o.escrowStatus === "released").length
+              },
+              {
+                label: "Refunded Orders",
+                value: escrowOrders.filter(o => o.escrowStatus === "refunded").length
+              }
+            ].map(stat => (
+              <div key={stat.label} style={styles.statCard}>
+                <div>
+                  <p style={{ ...styles.statValue, color: "var(--text-primary)" }}>
+                    {stat.value}
+                  </p>
+                  <p style={styles.statLabel}>{stat.label}</p>
+                </div>
+              </div>
+            ))}
+          </div>
+
+          {escrowOrders.length === 0 ? (
+            <div style={styles.tableCard}>
+              <h3 style={{ color: "var(--text-primary)" }}>No escrow records found</h3>
+              <p style={{ color: "var(--text-muted)" }}>
+                Escrow orders will appear here after their records are retrieved from the backend.
+                Use Refresh Escrow to check again.
+              </p>
+            </div>
+          ) : (
+            <div style={{ display: "grid", gap: "16px" }}>
+              {escrowOrders.map(order => {
+                const status = order.escrowStatus || "none";
+                const statusColor = status === "holding"
+                  ? "#f59e0b"
+                  : status === "released"
+                    ? "#22c55e"
+                    : status === "refunded"
+                      ? "#60a5fa"
+                      : "#9ca3af";
+
+                return (
+                  <div key={order._id} style={{
+                    background: "var(--bg-card)",
+                    border: "1px solid var(--border-color)",
+                    borderRadius: "14px",
+                    padding: "20px"
+                  }}>
+                    <div style={{
+                      display: "flex",
+                      justifyContent: "space-between",
+                      alignItems: "center",
+                      flexWrap: "wrap",
+                      gap: "12px"
+                    }}>
+                      <div>
+                        <h3 style={{
+                          color: "var(--text-primary)",
+                          margin: "0 0 6px",
+                          fontSize: "16px"
+                        }}>
+                          Order {order.trackingNumber || order._id}
+                        </h3>
+                        <p style={{
+                          color: "var(--text-muted)",
+                          fontSize: "12px",
+                          margin: 0
+                        }}>
+                          {order.createdAt
+                            ? new Date(order.createdAt).toLocaleString()
+                            : "Date unavailable"}
+                        </p>
+                      </div>
+
+                      <span style={{
+                        background: `${statusColor}20`,
+                        border: `1px solid ${statusColor}`,
+                        color: statusColor,
+                        padding: "6px 12px",
+                        borderRadius: "999px",
+                        fontSize: "12px",
+                        fontWeight: "700",
+                        textTransform: "uppercase"
+                      }}>
+                        {status}
+                      </span>
+                    </div>
+
+                    <div style={{
+                      display: "grid",
+                      gridTemplateColumns: "repeat(auto-fit, minmax(180px, 1fr))",
+                      gap: "16px",
+                      marginTop: "20px"
+                    }}>
+                      <div>
+                        <p style={styles.statLabel}>Protected Amount</p>
+                        <strong style={{ color: "var(--text-primary)", fontSize: "18px" }}>
+                          ₦{(Number(order.amount) || 0).toLocaleString()}
+                        </strong>
+                      </div>
+                      <div>
+                        <p style={styles.statLabel}>Buyer</p>
+                        <strong style={{ color: "var(--text-primary)", fontSize: "13px" }}>
+                          {order.email || "Not recorded"}
+                        </strong>
+                      </div>
+                      <div>
+                        <p style={styles.statLabel}>Payment Method</p>
+                        <strong style={{ color: "var(--text-primary)", fontSize: "13px" }}>
+                          {order.paymentMethod || "Not recorded"}
+                        </strong>
+                      </div>
+                      <div>
+                        <p style={styles.statLabel}>Order Status</p>
+                        <strong style={{ color: "var(--text-primary)", fontSize: "13px" }}>
+                          {order.status || "Unknown"}
+                        </strong>
+                      </div>
+                    </div>
+
+                    <div style={{
+                      marginTop: "18px",
+                      padding: "14px",
+                      background: "var(--bg-secondary)",
+                      borderRadius: "10px"
+                    }}>
+                      <strong style={{ color: "var(--text-primary)", fontSize: "13px" }}>
+                        Order Items and Sellers
+                      </strong>
+                      {(order.items || []).length === 0 ? (
+                        <p style={styles.statLabel}>No item details recorded.</p>
+                      ) : (
+                        (order.items || []).map((item, index) => (
+                          <div key={index} style={{
+                            display: "flex",
+                            justifyContent: "space-between",
+                            flexWrap: "wrap",
+                            gap: "8px",
+                            marginTop: "10px",
+                            fontSize: "13px"
+                          }}>
+                            <span style={{ color: "var(--text-primary)" }}>
+                              {item.name || item.productName || "Product"}
+                              {" × "}{item.quantity || 1}
+                            </span>
+                            <span style={{ color: "var(--text-muted)" }}>
+                              Seller: {item.vendorName || item.sellerName || item.vendorId || "Not recorded"}
+                            </span>
+                          </div>
+                        ))
+                      )}
+                    </div>
+
+                    <div style={{ marginTop: "18px" }}>
+                      <strong style={{ color: "var(--text-primary)", fontSize: "14px" }}>
+                        Escrow Transaction History ({order.escrowEvents?.length || 0})
+                      </strong>
+
+                      {!order.escrowEvents?.length ? (
+                        <p style={{ color: "var(--text-muted)", fontSize: "13px" }}>
+                          No escrow events recorded.
+                        </p>
+                      ) : (
+                        <div style={{
+                          display: "grid",
+                          gap: "10px",
+                          marginTop: "12px"
+                        }}>
+                          {order.escrowEvents.map((event, index) => (
+                            <div key={`${event.type}-${index}`} style={{
+                              borderLeft: "3px solid var(--brand-yellow)",
+                              padding: "10px 14px",
+                              background: "var(--bg-secondary)",
+                              borderRadius: "6px"
+                            }}>
+                              <strong style={{
+                                color: "var(--text-primary)",
+                                textTransform: "capitalize",
+                                fontSize: "13px"
+                              }}>
+                                {(event.type || "order_event").replace(/_/g, " ")}
+                              </strong>
+                              <p style={{
+                                color: "var(--text-secondary)",
+                                fontSize: "13px",
+                                margin: "5px 0"
+                              }}>
+                                {event.description || "No description recorded."}
+                              </p>
+                              <p style={{
+                                color: "var(--text-muted)",
+                                fontSize: "11px",
+                                margin: 0
+                              }}>
+                                {event.previousStatus && `Previous: ${event.previousStatus}`}
+                                {event.previousStatus && event.newStatus && " → "}
+                                {event.newStatus && `New: ${event.newStatus}`}
+                                {event.actorRole && ` · ${event.actorRole}`}
+                                {event.createdAt && ` · ${new Date(event.createdAt).toLocaleString()}`}
+                              </p>
+                              {event.amount != null && (
+                                <p style={{
+                                  color: "var(--text-primary)",
+                                  fontSize: "12px",
+                                  margin: "5px 0 0"
+                                }}>
+                                  Event amount: ₦{Number(event.amount).toLocaleString()}
+                                </p>
+                              )}
+                              {event.reference && (
+                                <p style={{
+                                  color: "var(--text-muted)",
+                                  fontSize: "11px",
+                                  margin: "4px 0 0",
+                                  wordBreak: "break-all"
+                                }}>
+                                  Reference: {event.reference}
+                                </p>
+                              )}
+                            </div>
+                          ))}
+                        </div>
+                      )}
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          )}
+        </div>
+      )}
+
       {tab === "Flash Sales" && (
         <div>
           <h2 style={{ color: "var(--text-primary)", marginBottom: "20px" }}>Flash Sales</h2>

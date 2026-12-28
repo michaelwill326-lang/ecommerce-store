@@ -12427,9 +12427,19 @@ app.get("/api/seller/wallet", sellerAuth, async (req, res) => {
 // 7. Admin get all escrow orders
 app.get("/api/admin/escrow", adminOnly, async (req, res) => {
   try {
-    const orders = await Order.find({ escrow: true }).sort({ createdAt: -1 }).limit(50);
+    const orders = await Order.find({
+      $or: [
+        { escrowStatus: { $in: ["holding", "released", "refunded"] } },
+        { escrow: true }
+      ]
+    })
+      .sort({ createdAt: -1 })
+      .limit(200)
+      .lean();
+
     res.json(orders);
   } catch (err) {
+    console.error("Admin escrow fetch failed:", err);
     res.status(500).json({ error: "Failed to fetch escrow orders" });
   }
 });
