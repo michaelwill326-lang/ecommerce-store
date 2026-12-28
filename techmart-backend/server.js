@@ -1922,10 +1922,38 @@ app.get("/api/products", async (req, res) => {
       verifiedPassports.map(passport => String(passport.productId))
     );
 
-    res.json(products.map(product => ({
-      ...product.toObject(),
-      imeiClean: imeiCleanIds.has(String(product._id))
-    })));
+    const sellerIds = [
+      ...new Set(
+        products
+          .map(product => String(product.vendorId || ""))
+          .filter(id => mongoose.Types.ObjectId.isValid(id))
+      )
+    ];
+
+    const sellers = sellerIds.length
+      ? await Seller.find({
+          _id: { $in: sellerIds },
+          status: "approved"
+        })
+          .select("_id verified")
+          .lean()
+      : [];
+
+    const sellerById = new Map(
+      sellers.map(seller => [String(seller._id), seller])
+    );
+
+    res.json(products.map(product => {
+      const seller = sellerById.get(String(product.vendorId || ""));
+
+      return {
+        ...product.toObject(),
+        imeiClean: imeiCleanIds.has(String(product._id)),
+        sellerVerification: seller?.verified === true
+          ? "verified"
+          : "not_verified"
+      };
+    }));
   } catch (err) {
     console.error(err);
     res.status(500).json({ error: "Failed to fetch products" });

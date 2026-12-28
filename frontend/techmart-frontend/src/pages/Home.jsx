@@ -54,6 +54,7 @@ export default function Home() {
   const [maxPrice, setMaxPrice] = useState("");
   const [condition, setCondition] = useState("");
   const [storage, setStorage] = useState("");
+  const [verifiedOnly, setVerifiedOnly] = useState(false);
   const [showFilters, setShowFilters] = useState(false);
   const [recent] = useState(() => { try { return JSON.parse(localStorage.getItem("recent")) || []; } catch { return []; } });
   const [page, setPage] = useState(1);
@@ -197,15 +198,19 @@ export default function Home() {
       );
     }
 
+    if (verifiedOnly) {
+      result = result.filter(p => p.sellerVerification === "verified");
+    }
+
     if (sortBy === "price_asc") result.sort((a,b) => a.price - b.price);
     else if (sortBy === "price_desc") result.sort((a,b) => b.price - a.price);
     else if (sortBy === "popular") result.sort((a,b) => (b.reviews?.length||0) - (a.reviews?.length||0));
     else result.sort((a,b) => new Date(b.createdAt) - new Date(a.createdAt));
 
     return result;
-  }, [products, sortBy, condition, storage]);
+  }, [products, sortBy, condition, storage, verifiedOnly]);
 
-  const isFiltering = search || category !== "All" || minPrice || maxPrice || sortBy !== "newest" || condition || storage;
+  const isFiltering = search || category !== "All" || minPrice || maxPrice || sortBy !== "newest" || condition || storage || verifiedOnly;
   const paginatedProducts = useMemo(() => filtered.slice(0, page * ITEMS_PER_PAGE), [filtered, page]);
   const hasMore = paginatedProducts.length < filtered.length;
 
@@ -224,7 +229,7 @@ export default function Home() {
   }, [handleObserver]);
 
   // Reset page when filters change
-  useEffect(() => { setPage(1); }, [search, category, sortBy, minPrice, maxPrice, condition, storage]);
+  useEffect(() => { setPage(1); }, [search, category, sortBy, minPrice, maxPrice, condition, storage, verifiedOnly]);
 
 
   if (loading) return <div className="tm-container"><ProductGridSkeleton count={8} /></div>;
@@ -709,11 +714,20 @@ export default function Home() {
             <option value="">{availableStorage.length ? "All Storage" : "Storage not listed"}</option>
             {availableStorage.map(value => <option key={value} value={value}>{value}</option>)}
           </select>
+          <select
+            value={verifiedOnly ? "verified" : ""}
+            onChange={e => setVerifiedOnly(e.target.value === "verified")}
+            className="tm-select"
+            aria-label="Filter by seller verification"
+          >
+            <option value="">All Sellers</option>
+            <option value="verified">Verified Sellers</option>
+          </select>
           <button onClick={() => setShowFilters(!showFilters)} style={{ padding: "8px 14px", borderRadius: "8px", border: "1px solid var(--border-color)", background: showFilters ? "var(--cta-color)" : "var(--bg-card)", color: showFilters ? "#fff" : "var(--text-primary)", fontSize: "13px", cursor: "pointer", fontWeight: "600" }}>
             {showFilters ? "Hide Filters" : "Price Filter"}
           </button>
           {isFiltering && (
-            <button onClick={() => { setSearch(""); setInputValue(""); setCategory("All"); setSortBy("newest"); setMinPrice(""); setMaxPrice(""); setCondition(""); setStorage(""); }} style={{ padding: "8px 14px", borderRadius: "8px", border: "1px solid #dc2626", background: "transparent", color: "#dc2626", fontSize: "13px", cursor: "pointer", fontWeight: "600" }}>
+            <button onClick={() => { setSearch(""); setInputValue(""); setCategory("All"); setSortBy("newest"); setMinPrice(""); setMaxPrice(""); setCondition(""); setStorage(""); setVerifiedOnly(false); }} style={{ padding: "8px 14px", borderRadius: "8px", border: "1px solid #dc2626", background: "transparent", color: "#dc2626", fontSize: "13px", cursor: "pointer", fontWeight: "600" }}>
               Clear All
             </button>
           )}
@@ -742,7 +756,7 @@ export default function Home() {
               <div style={{ textAlign: "center", padding: "40px 0" }}>
                 <p style={{ fontSize: "40px", margin: "0 0 12px" }}>😕</p>
                 <p style={{ color: "var(--text-muted)" }}>No products found. Try different filters.</p>
-                <button onClick={() => { setSearch(""); setInputValue(""); setCategory("All"); setSortBy("newest"); setMinPrice(""); setMaxPrice(""); setCondition(""); setStorage(""); }} style={{ marginTop: "12px", padding: "10px 24px", background: "var(--cta-color)", color: "var(--cta-text)", border: "none", borderRadius: "10px", cursor: "pointer", fontWeight: "700" }}>Clear Filters</button>
+                <button onClick={() => { setSearch(""); setInputValue(""); setCategory("All"); setSortBy("newest"); setMinPrice(""); setMaxPrice(""); setCondition(""); setStorage(""); setVerifiedOnly(false); }} style={{ marginTop: "12px", padding: "10px 24px", background: "var(--cta-color)", color: "var(--cta-text)", border: "none", borderRadius: "10px", cursor: "pointer", fontWeight: "700" }}>Clear Filters</button>
               </div>
             ) : (
               <div className="tm-grid">{filtered.map(p=><ProductCard key={p._id} p={p}/>)}</div>
