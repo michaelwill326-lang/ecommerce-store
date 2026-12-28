@@ -168,6 +168,112 @@ export default function EscrowProtectedCard({ order }) {
     },
   ];
 
+  const disputeUnderReview =
+    hasActiveDispute && escrowStatus === "holding";
+
+  const moneyPosition =
+    refunded ? "buyer" :
+    released ? "seller" :
+    escrowStatus === "holding" ? "held" : null;
+
+  const moneyAmount = Number(order.amount);
+
+  const moneyFlow = moneyPosition ? (
+    <div style={{
+      margin: "4px 0 18px",
+      padding: "14px",
+      borderRadius: "12px",
+      background: "var(--bg-secondary)",
+      border: "1px solid var(--border-color)",
+    }}>
+      <div style={{
+        display: "flex",
+        justifyContent: "space-between",
+        alignItems: "center",
+        gap: "8px",
+        flexWrap: "wrap",
+        marginBottom: "14px",
+      }}>
+        <strong style={{ color: "var(--text-primary)", fontSize: "13px" }}>
+          Where your money is
+        </strong>
+        {Number.isFinite(moneyAmount) && moneyAmount > 0 && (
+          <strong style={{ color: "var(--text-primary)", fontSize: "14px" }}>
+            ₦{moneyAmount.toLocaleString("en-NG")}
+          </strong>
+        )}
+      </div>
+
+      <div style={{
+        display: "grid",
+        gridTemplateColumns: "1fr 1fr 1fr",
+        gap: "6px",
+      }}>
+        {[
+          { id: "buyer", icon: "👤", label: "You" },
+          { id: "held", icon: "🔒", label: "TechMart Pay" },
+          { id: "seller", icon: "🏪", label: "Seller(s)" },
+        ].map((node) => {
+          const active = moneyPosition === node.id;
+          return (
+            <div key={node.id} style={{ textAlign: "center", minWidth: 0 }}>
+              <div style={{
+                width: "38px",
+                height: "38px",
+                margin: "0 auto 7px",
+                borderRadius: "50%",
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "center",
+                fontSize: "18px",
+                background: active ? "rgba(34,197,94,0.16)" : "var(--bg-card)",
+                border: active ? "2px solid #22c55e" : "1px solid var(--border-color)",
+                boxSizing: "border-box",
+              }}>
+                {node.icon}
+              </div>
+              <div style={{
+                color: active ? "#22c55e" : "var(--text-primary)",
+                fontSize: "11px",
+                fontWeight: active ? "800" : "600",
+                overflowWrap: "anywhere",
+              }}>
+                {node.label}
+              </div>
+              <div style={{
+                color: "var(--text-muted)",
+                fontSize: "10px",
+                marginTop: "3px",
+              }}>
+                {active
+                  ? node.id === "held"
+                    ? disputeUnderReview ? "Dispute hold" : "Funds held"
+                    : node.id === "seller" ? "Released" : "Refunded"
+                  : " "}
+              </div>
+            </div>
+          );
+        })}
+      </div>
+
+      <p style={{
+        color: "var(--text-muted)",
+        fontSize: "11px",
+        lineHeight: 1.5,
+        margin: "12px 0 0",
+        textAlign: "center",
+      }}>
+        {moneyPosition === "held"
+          ? disputeUnderReview
+            ? "Your funds remain with TechMart Pay while the dispute is reviewed."
+            : "Your funds remain protected until the escrow release conditions are met."
+          : moneyPosition === "seller"
+          ? "The escrow funds have been released to the seller."
+          : "The escrow funds have been refunded to you."}
+      </p>
+    </div>
+  ) : null;
+
   if (cancelled || refunded || notInEscrow) {
     const terminalStatus = refunded
       ? "REFUNDED"
@@ -201,12 +307,10 @@ export default function EscrowProtectedCard({ order }) {
             {terminalStatus}
           </span>
         </div>
+        {refunded && moneyFlow}
       </div>
     );
   }
-
-  const disputeUnderReview =
-    hasActiveDispute && escrowStatus === "holding";
 
   const statusText = disputeUnderReview
     ? "DISPUTE UNDER REVIEW"
@@ -249,6 +353,8 @@ export default function EscrowProtectedCard({ order }) {
           {statusText}
         </span>
       </div>
+
+      {moneyFlow}
 
       <div style={styles.steps}>
         {steps.map((step, index) => (
