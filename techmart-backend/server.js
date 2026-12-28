@@ -5606,6 +5606,61 @@ app.put("/api/seller/storefront", sellerAuth, async (req, res) => {
   }
 });
 
+// List approved public stores for marketplace discovery.
+app.get("/api/seller/stores", async (req, res) => {
+  try {
+    const sellers = await Seller.find({
+      status: "approved",
+      storeName: { $exists: true, $ne: "" }
+    })
+      .select("_id name storeName storeDescription storeBanner storeLogo storeColor verified")
+      .sort({ createdAt: -1 })
+      .lean();
+
+    if (!sellers.length) return res.json([]);
+
+    const sellerIds = sellers.map(seller => String(seller._id));
+    const products = await Product.find({
+      vendorId: { $in: sellerIds }
+    })
+      .select("vendorId stock variants")
+      .lean();
+
+    const productCounts = new Map();
+
+    for (const product of products) {
+      const hasStock = Array.isArray(product.variants) && product.variants.length
+        ? product.variants.some(variant => Number(variant.stock) > 0)
+        : Number(product.stock) > 0;
+
+      if (hasStock) {
+        const id = String(product.vendorId);
+        productCounts.set(id, (productCounts.get(id) || 0) + 1);
+      }
+    }
+
+    res.json(
+      sellers
+        .map(seller => ({
+          _id: seller._id,
+          name: seller.name,
+          storeName: seller.storeName,
+          storeDescription: seller.storeDescription,
+          storeBanner: seller.storeBanner,
+          storeLogo: seller.storeLogo,
+          storeColor: seller.storeColor,
+          verified: seller.verified === true,
+          productCount: productCounts.get(String(seller._id)) || 0
+        }))
+        .filter(store => store.productCount > 0)
+        .slice(0, 12)
+    );
+  } catch (err) {
+    console.error("Public stores listing error:", err.message);
+    res.status(500).json({ error: "Failed to fetch stores" });
+  }
+});
+
 // Get seller storefront (public) — return only buyer-safe fields.
 app.get("/api/seller/store/:id", async (req, res) => {
   try {

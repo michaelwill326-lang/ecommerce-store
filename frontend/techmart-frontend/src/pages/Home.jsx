@@ -40,6 +40,7 @@ const SORT_OPTIONS = [
 
 export default function Home() {
   const [products, setProducts] = useState([]);
+  const [featuredStores, setFeaturedStores] = useState([]);
   const [categoryProducts, setCategoryProducts] = useState([]);
   const [trending, setTrending] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -101,6 +102,13 @@ export default function Home() {
       })
       .catch(err => { setError(err.message); setLoading(false); });
   }, [debouncedSearch, category, minPrice, maxPrice]);
+
+  useEffect(() => {
+    fetch(`${import.meta.env.VITE_API_URL || "https://techmart-backend-ecbi.onrender.com"}/api/seller/stores`)
+      .then(res => { if (!res.ok) throw new Error("Stores request failed"); return res.json(); })
+      .then(data => setFeaturedStores(Array.isArray(data) ? data : []))
+      .catch(err => console.error("Featured stores unavailable:", err.message));
+  }, []);
 
   useEffect(() => {
     fetch(`${import.meta.env.VITE_API_URL || "https://techmart-backend-ecbi.onrender.com"}/api/products`)
@@ -437,6 +445,129 @@ export default function Home() {
             <div className="tm-grid">
               {listedThisWeek.map(product => (
                 <ProductCard key={product._id} p={product} />
+              ))}
+            </div>
+          </section>
+        )}
+
+        {featuredStores.length > 0 && (
+          <section aria-label="Featured stores" style={{ margin: "28px 0" }}>
+            <div style={{
+              display: "flex",
+              justifyContent: "space-between",
+              alignItems: "center",
+              gap: "12px",
+              flexWrap: "wrap",
+              marginBottom: "14px"
+            }}>
+              <div>
+                <span style={{
+                  color: "var(--text-muted)",
+                  fontSize: "11px",
+                  fontWeight: "800",
+                  letterSpacing: "1px"
+                }}>MEET OUR SELLERS</span>
+                <h2 className="tm-title" style={{ marginTop: "5px" }}>
+                  🏪 Featured Stores
+                </h2>
+                <span style={{ color: "var(--text-muted)", fontSize: "12px" }}>
+                  Discover approved stores and explore their available listings.
+                </span>
+              </div>
+            </div>
+
+            <div style={{
+              display: "grid",
+              gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 230px), 1fr))",
+              gap: "14px"
+            }}>
+              {featuredStores.map(store => (
+                <Link
+                  key={store._id}
+                  to={`/store/${store._id}`}
+                  aria-label={`Visit ${store.storeName}`}
+                  style={{
+                    minWidth: 0,
+                    overflow: "hidden",
+                    textDecoration: "none",
+                    color: "var(--text-primary)",
+                    background: "var(--bg-card)",
+                    border: "1px solid var(--border-color)",
+                    borderRadius: "16px",
+                    boxShadow: "0 4px 16px var(--shadow)"
+                  }}
+                >
+                  <div style={{
+                    height: "105px",
+                    backgroundColor: store.storeColor || "var(--bg-secondary)",
+                    backgroundImage: store.storeBanner
+                      ? `url("${store.storeBanner}")`
+                      : "none",
+                    backgroundSize: "cover",
+                    backgroundPosition: "center"
+                  }} />
+                  <div style={{ padding: "0 14px 16px" }}>
+                    <div style={{
+                      width: "58px",
+                      height: "58px",
+                      marginTop: "-29px",
+                      position: "relative",
+                      display: "grid",
+                      placeItems: "center",
+                      overflow: "hidden",
+                      borderRadius: "14px",
+                      border: "3px solid var(--bg-card)",
+                      background: "var(--bg-secondary)",
+                      color: "var(--text-primary)",
+                      fontSize: "22px",
+                      fontWeight: "800"
+                    }}>
+                      {store.storeLogo
+                        ? <img src={store.storeLogo} alt="" loading="lazy"
+                            style={{ width: "100%", height: "100%", objectFit: "cover" }} />
+                        : String(store.storeName || "S").charAt(0).toUpperCase()}
+                    </div>
+
+                    <div style={{
+                      display: "flex",
+                      alignItems: "center",
+                      flexWrap: "wrap",
+                      gap: "6px",
+                      marginTop: "10px"
+                    }}>
+                      <strong style={{ fontSize: "15px" }}>{store.storeName}</strong>
+                      {store.verified && (
+                        <span style={{
+                          fontSize: "11px",
+                          fontWeight: "700",
+                          color: "var(--cta-color)"
+                        }}>✓ Verified</span>
+                      )}
+                    </div>
+
+                    <p style={{
+                      color: "var(--text-secondary)",
+                      fontSize: "12px",
+                      lineHeight: 1.5,
+                      margin: "7px 0 12px",
+                      display: "-webkit-box",
+                      WebkitLineClamp: 2,
+                      WebkitBoxOrient: "vertical",
+                      overflow: "hidden",
+                      minHeight: "36px"
+                    }}>
+                      {store.storeDescription || "Explore this seller's available products on TechMart."}
+                    </p>
+
+                    <span style={{
+                      color: "var(--text-muted)",
+                      fontSize: "12px",
+                      fontWeight: "600"
+                    }}>
+                      {store.productCount} available {store.productCount === 1 ? "product" : "products"} →
+                    </span>
+                  </div>
+                </Link>
               ))}
             </div>
           </section>
