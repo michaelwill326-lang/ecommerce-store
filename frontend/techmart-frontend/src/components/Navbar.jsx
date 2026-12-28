@@ -403,6 +403,10 @@ export default function Navbar() {
             <Icon name="store" size={18} /> Marketplace
           </Link>
 
+          <Link to="/ai-search" style={styles.mobileLink} onClick={() => setMenuOpen(false)}>
+            <Icon name="search" size={18} /> AI Search
+          </Link>
+
           <Link to="/tracking" style={styles.mobileLink} onClick={() => setMenuOpen(false)}>
             <Icon name="package" size={18} /> My Orders
           </Link>

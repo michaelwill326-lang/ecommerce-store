@@ -1,17 +1,8 @@
 import Icon from "./Icons";
 import { Link, useLocation } from "react-router-dom";
-import { useContext } from "react";
-import { CartContext } from "../context/CartContext";
 
 export default function BottomNav() {
   const location = useLocation();
-  const { cart } = useContext(CartContext);
-
-  const cartCount = cart.reduce(
-    (total, item) => total + (item.quantity || 1),
-    0
-  );
-
   const user = (() => {
     try {
       return JSON.parse(sessionStorage.getItem("user"));
@@ -31,9 +22,9 @@ export default function BottomNav() {
 
   const tabs = [
     { to: "/", icon: "home", label: "Home" },
-    { to: "/ai-search", icon: "search", label: "Search" },
-    { to: "/cart", icon: "cart", label: "Cart", badge: cartCount },
-    { to: "/pay", icon: "card", label: "Pay" },
+    { to: "/shop", icon: "store", label: "Marketplace" },
+    { to: "/phone-checker", icon: "phone", label: "Phone Check" },
+    { to: "/orders", icon: "package", label: "Orders" },
     {
       to: user ? "/account" : "/login",
       icon: "user",
@@ -65,7 +56,7 @@ export default function BottomNav() {
           padding-bottom: calc(8px + env(safe-area-inset-bottom, 0px)) !important;
         }
 
-        @media (min-width: 769px) {
+        @media (min-width: 993px) {
           .techmart-bottom-nav {
             display: none !important;
           }
