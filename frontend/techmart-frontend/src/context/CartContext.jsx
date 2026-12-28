@@ -159,6 +159,17 @@ export function CartProvider({ children }) {
         (item) => getCartItemKey(item) === productKey
       );
 
+      const stockValue = product.selectedVariant?.stock ?? product.stock;
+      const maxStock = Number(stockValue);
+
+      if (stockValue != null && Number.isFinite(maxStock)) {
+        const currentQuantity = Number(existing?.quantity || 0);
+
+        if (currentQuantity >= maxStock) {
+          return prev;
+        }
+      }
+
       if (existing) {
         return prev.map((item) =>
           getCartItemKey(item) === productKey
@@ -197,23 +208,37 @@ export function CartProvider({ children }) {
 
   const updateQuantity = (cartItem, quantity) => {
     if (!isLoggedIn()) return;
-    if (quantity < 1) return;
+    if (!Number.isSafeInteger(quantity) || quantity < 1) return;
 
     const itemKey =
       typeof cartItem === "object"
         ? getCartItemKey(cartItem)
         : String(cartItem);
 
-    setCart((prev) =>
-      prev.map((item) =>
+    setCart((prev) => {
+      const target = prev.find((item) => getCartItemKey(item) === itemKey);
+      if (!target) return prev;
+
+      const stockValue = target.selectedVariant?.stock ?? target.stock;
+      const maxStock = Number(stockValue);
+
+      if (
+        stockValue != null &&
+        Number.isFinite(maxStock) &&
+        quantity > maxStock
+      ) {
+        return prev;
+      }
+
+      return prev.map((item) =>
         getCartItemKey(item) === itemKey
           ? {
               ...item,
               quantity,
             }
           : item
-      )
-    );
+      );
+    });
   };
 
   const clearCart = () => {

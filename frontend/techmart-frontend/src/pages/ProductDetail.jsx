@@ -3,7 +3,7 @@ import { trackView, trackAddToCart, trackWishlist } from "../utils/tracker";
 import { useEffect, useState } from "react";
 import { useParams, useNavigate } from "react-router-dom";
 import { useContext } from "react";
-import { CartContext } from "../context/CartContext";
+import { CartContext, getCartItemKey } from "../context/CartContext";
 import { useToast } from "../App";
 import { useWishlist } from "../context/WishlistContext";
 import axios from "axios";
@@ -51,7 +51,7 @@ const styles = {
   recSection: { marginTop: "48px", paddingTop: "32px", borderTop: "1px solid var(--border-light)" },
   recTitle: { color: "var(--text-primary)", fontSize: "22px", fontWeight: "800", marginBottom: "24px" },
   recGrid: { display: "grid", gridTemplateColumns: "repeat(2, 1fr)", gap: "12px" },
-  recCard: { background: "var(--bg-card)", border: "1px solid #2a2a2a", borderRadius: "12px", overflow: "hidden", cursor: "pointer", transition: "border 0.2s, transform 0.2s" },
+  recCard: { background: "var(--bg-card)", border: "1px solid var(--border-color)", borderRadius: "12px", overflow: "hidden", cursor: "pointer", transition: "border 0.2s, transform 0.2s" },
   recImg: { width: "100%", height: "150px", objectFit: "cover", display: "block" },
   recInfo: { padding: "12px" },
   recName: { color: "var(--text-primary)", fontSize: "13px", fontWeight: "600", margin: "0 0 6px", lineHeight: "1.4" },
@@ -118,6 +118,25 @@ export default function ProductDetail() {
   const [recLoading, setRecLoading] = useState(false);
 
   const [selectedVariant, setSelectedVariant] = useState(null);
+
+  const availableStock = Math.max(
+    0,
+    Number(selectedVariant ? selectedVariant.stock : product?.stock) || 0
+  );
+
+  const existingCartQuantity = product
+    ? Number(
+        cart.find((item) =>
+          getCartItemKey(item) === getCartItemKey({
+            ...product,
+            ...(selectedVariant
+              ? { selectedVariant, price: selectedVariant.price }
+              : {})
+          })
+        )?.quantity || 0
+      )
+    : 0;
+
   const inCart = cart.some((item) => item._id === id);
   const wishlisted = isInWishlist(id);
 
@@ -145,9 +164,8 @@ export default function ProductDetail() {
         const ph = await axios.get(`${API}/api/products/${id}/price-history`);
         setPriceHistory(ph.data.history || []);
       } catch {}
-      if (res.data.variants && res.data.variants.length > 0) {
-        setSelectedVariant(res.data.variants[0]);
-      }
+      setSelectedVariant(res.data.variants?.[0] || null);
+      setQuantity(1);
       setError("");
       // Update page title and meta for SEO
       document.title = `${res.data.name} — ₦${res.data.price?.toLocaleString()} | TechMart`;
@@ -189,6 +207,21 @@ export default function ProductDetail() {
 
   const handleAddToCart = () => {
     if (cartLoading) return;
+
+    if (availableStock <= 0) {
+      if (showToast) showToast("This item or selected variant is out of stock.", "error");
+      return;
+    }
+
+    if (existingCartQuantity + quantity > availableStock) {
+      if (showToast) {
+        showToast(
+          `Only ${availableStock} unit(s) are available. You already have ${existingCartQuantity} in your cart.`,
+          "warning"
+        );
+      }
+      return;
+    }
 
     if (!sessionStorage.getItem("token")) {
       if (showToast) showToast("Please login to add items to your cart", "error");
@@ -333,7 +366,10 @@ export default function ProductDetail() {
                 <p style={{ color: "var(--text-primary)", fontWeight: "700", fontSize: "14px", margin: "0 0 10px" }}>Select Variant</p>
                 <div style={{ display: "flex", flexWrap: "wrap", gap: "8px" }}>
                   {product.variants.map((v, i) => (
-                    <button key={i} onClick={() => setSelectedVariant(v)}
+                    <button key={i} onClick={() => {
+                      setSelectedVariant(v);
+                      setQuantity(1);
+                    }}
                       style={{ padding: "8px 14px", borderRadius: "8px", border: `2px solid ${selectedVariant?._id === v._id || (selectedVariant === v) ? "var(--cta-color)" : "#333"}`, background: selectedVariant === v ? "#1a0a00" : "#111", color: selectedVariant === v ? "var(--cta-color)" : "#888", cursor: "pointer", fontWeight: "600", fontSize: "13px" }}>
                       {v.name || [v.color, v.storage, v.size, v.condition].filter(Boolean).join(" / ")}
                       <span style={{ display: "block", fontSize: "11px", color: selectedVariant === v ? "var(--cta-color)" : "#666" }}>₦{Number(v.price).toLocaleString()}</span>
@@ -356,7 +392,7 @@ export default function ProductDetail() {
               </div>
             )}
 
-            {product.stock === 0 && (
+            {availableStock <= 0 && (
               <div style={styles.outOfStockBadge}>Out of Stock</div>
             )}
 
@@ -454,14 +490,18 @@ export default function ProductDetail() {
           )}
 
           {/* PRICE */}
-          <p style={styles.price}>₦{product.price?.toLocaleString()}</p>
+          <p style={styles.price}>
+            ₦{Number(selectedVariant?.price ?? product.price).toLocaleString()}
+          </p>
 
           {/* STOCK */}
           <p style={{
             ...styles.stockText,
-            color: (selectedVariant ? selectedVariant.stock : product.stock) > 0 ? "#22c55e" : "#dc2626"
+            color: availableStock > 0 ? "#22c55e" : "#dc2626"
           }}>
-            {product.stock > 0 ? `✅ ${product.stock} in stock` : "❌ Out of stock"}
+            {availableStock > 0
+              ? `✅ ${availableStock} in stock`
+              : "❌ Out of stock"}
           </p>
 
           {/* DESCRIPTION & SPECIFICATIONS */}
@@ -520,9 +560,9 @@ export default function ProductDetail() {
               </button>
               <span style={styles.qtyNum}>{quantity}</span>
               <button
-                onClick={() => setQuantity((q) => Math.min(product.stock, q + 1))}
+                onClick={() => setQuantity((q) => Math.min(availableStock, q + 1))}
                 style={styles.qtyBtn}
-                disabled={quantity >= product.stock}
+                disabled={quantity >= availableStock}
               >
                 +
               </button>
@@ -532,19 +572,19 @@ export default function ProductDetail() {
           {/* ADD TO CART */}
           <button
             onClick={handleAddToCart}
-            disabled={product.stock === 0 || cartLoading}
+            disabled={availableStock <= 0 || cartLoading}
             style={{
               ...styles.addBtn,
               background: added
                 ? "linear-gradient(135deg, #22c55e, #16a34a)"
-                : product.stock === 0 || cartLoading
+                : availableStock <= 0 || cartLoading
                 ? "#333"
                 : "var(--cta-color)",
-              cursor: product.stock === 0 || cartLoading ? "not-allowed" : "pointer",
+              cursor: availableStock <= 0 || cartLoading ? "not-allowed" : "pointer",
               opacity: cartLoading ? 0.7 : 1,
             }}
           >
-            {cartLoading ? "Adding..." : added ? "✅ Added to Cart!" : product.stock === 0 ? "Out of Stock" : "🛒 Add to Cart"}
+            {cartLoading ? "Adding..." : added ? "✅ Added to Cart!" : availableStock <= 0 ? "Out of Stock" : "🛒 Add to Cart"}
           </button>
 
           {/* WISHLIST BUTTON */}
@@ -653,7 +693,7 @@ export default function ProductDetail() {
 
           {/* PRICE HISTORY */}
           {priceHistory.length > 1 && (
-            <div style={{ background: "var(--bg-card)", border: "1px solid #2a2a2a", borderRadius: "12px", padding: "16px", marginBottom: "16px" }}>
+            <div style={{ background: "var(--bg-card)", border: "1px solid var(--border-color)", borderRadius: "12px", padding: "16px", marginBottom: "16px" }}>
               <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "12px" }}>
                 <p style={{ color: "var(--text-primary)", fontWeight: "700", fontSize: "14px", margin: 0 }}>📈 Price History</p>
                 <button onClick={() => setShowPriceHistory(!showPriceHistory)} style={{ padding: "4px 12px", background: "#1a1a1a", border: "1px solid #333", color: "var(--text-muted)", borderRadius: "6px", cursor: "pointer", fontSize: "12px" }}>
