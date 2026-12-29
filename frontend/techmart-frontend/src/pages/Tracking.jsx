@@ -647,7 +647,6 @@ export default function Tracking() {
             </div>
           )}
 
-          <h2 style={styles.cardTitle}>📋 My Orders</h2>
 
           {!user && (
             <div style={styles.errorBox}>
@@ -663,7 +662,7 @@ export default function Tracking() {
           )}
 
           {!myOrdersLoading && myOrders.length === 0 && (
-            <div style={styles.centered}>
+            <div style={{ ...styles.centered, padding: "20px 0", gap: "8px" }}>
               <span style={{ fontSize: "48px" }}>📦</span>
               <p style={{ color: "var(--text-muted)", marginTop: "16px" }}>No orders yet</p>
               <Link to="/">
