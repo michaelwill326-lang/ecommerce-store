@@ -1,4 +1,5 @@
 import { Link, useNavigate } from "react-router-dom";
+import { Heart } from "lucide-react";
 import { useWishlist } from "../context/WishlistContext";
 
 const FALLBACK = "https://placehold.co/300x200?text=No+Image";
@@ -61,20 +62,20 @@ export default function ProductCard({ p }) {
           top: 9px;
           right: 9px;
           z-index: 4;
-          width: 36px;
-          height: 36px;
+          width: 42px;
+          height: 42px;
           display: grid;
           place-items: center;
-          border: 1px solid rgba(255,255,255,.4);
+          border: 1px solid var(--border-color);
           border-radius: 50%;
-          background: rgba(0,0,0,.68);
-          color: #fff;
-          font-size: 22px;
-          line-height: 1;
+          background: var(--bg-card);
+          color: var(--text-primary);
+          box-shadow: 0 2px 8px var(--shadow);
           cursor: pointer;
+          transition: color .2s ease, background .2s ease, border-color .2s ease;
         }
         .tm-card-heart[aria-pressed="true"] {
-          background: #dc2626;
+          color: #dc2626;
           border-color: #dc2626;
         }
         .tm-card-img-wrap {
@@ -84,8 +85,11 @@ export default function ProductCard({ p }) {
         }
         .tm-card-img {
           width: 100%;
-          height: 155px;
-          object-fit: cover;
+          aspect-ratio: 1 / .96;
+          height: auto;
+          object-fit: contain;
+          padding: 10px;
+          box-sizing: border-box;
           display: block;
           transition: transform .25s ease;
         }
@@ -104,9 +108,9 @@ export default function ProductCard({ p }) {
           font-weight: 700;
         }
         .tm-card-name {
-          font-size: 14px;
+          font-size: 15px;
           font-weight: 700;
-          line-height: 1.4;
+          line-height: 1.35;
           margin: 0 0 9px;
           color: var(--text-primary);
           display: -webkit-box;
@@ -127,8 +131,8 @@ export default function ProductCard({ p }) {
           color: var(--text-secondary);
           border-radius: 5px;
           padding: 3px 6px;
-          font-size: 10px;
-          line-height: 1.3;
+          font-size: 11px;
+          line-height: 1.35;
         }
         .tm-card-bottom {
           display: flex;
@@ -138,7 +142,7 @@ export default function ProductCard({ p }) {
           flex-wrap: wrap;
         }
         .tm-card-price {
-          font-size: 16px;
+          font-size: 19px;
           color: var(--cta-color);
           font-weight: 800;
           margin: 0;
@@ -152,12 +156,8 @@ export default function ProductCard({ p }) {
           font-weight: 700;
         }
         @media(min-width:600px) {
-          .tm-card-img { height: 170px; }
-          .tm-card-name { font-size: 15px; }
+          .tm-card-name { font-size: 16px; }
           .tm-card-body { padding: 13px; }
-        }
-        @media(min-width:900px) {
-          .tm-card-img { height: 185px; }
         }
       `}</style>
 
@@ -196,7 +196,12 @@ export default function ProductCard({ p }) {
             title={wishlisted ? "Remove from wishlist" : "Save to wishlist"}
             onClick={handleWishlist}
           >
-            {wishlisted ? "♥" : "♡"}
+            <Heart
+              size={20}
+              strokeWidth={2}
+              fill={wishlisted ? "currentColor" : "none"}
+              aria-hidden="true"
+            />
           </button>
 
           {hasStock && stock > 0 && stock <= 5 && (
