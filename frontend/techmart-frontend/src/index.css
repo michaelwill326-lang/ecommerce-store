@@ -474,9 +474,12 @@ h1, h2 {
   letter-spacing: -0.02em;
 }
 
-.wa-float { bottom: 24px; }
+.wa-float { bottom: 24px; left: 24px; }
 @media (max-width: 768px) {
-  .wa-float { bottom: 88px; }
+  .wa-float {
+    bottom: calc(104px + env(safe-area-inset-bottom, 0px));
+    left: max(16px, calc(env(safe-area-inset-left, 0px) + 12px));
+  }
 }
 
 

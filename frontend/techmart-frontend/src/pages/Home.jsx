@@ -239,13 +239,13 @@ export default function Home() {
   return (
     <>
       <style>{`
-        .tm-market-hero{position:relative;overflow:hidden;margin:0 0 20px;padding:clamp(22px,4vw,38px);border:1px solid var(--border-color);border-radius:20px;background:linear-gradient(135deg,var(--bg-card),var(--bg-secondary));box-shadow:0 8px 28px var(--shadow)}
+        .tm-market-hero{position:relative;overflow:hidden;margin:0 0 28px;padding:clamp(22px,4vw,38px);border:1px solid var(--border-color);border-radius:20px;background:linear-gradient(135deg,var(--bg-card),var(--bg-secondary));box-shadow:0 8px 28px var(--shadow)}
         .tm-market-hero:after{content:"";position:absolute;width:230px;height:230px;right:-90px;top:-110px;border-radius:50%;background:rgba(255,194,26,.13);pointer-events:none}
         .tm-v2-hero{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(230px,.65fr);align-items:center;gap:28px;min-height:300px;padding:clamp(24px,4vw,46px);background:linear-gradient(125deg,var(--bg-card) 0%,var(--bg-secondary) 72%,rgba(255,194,26,.09) 100%)}
         .tm-v2-hero-copy{position:relative;z-index:1}
         .tm-v2-hero h1{max-width:680px;margin:17px 0 12px;color:var(--text-primary);font-size:clamp(32px,5vw,52px);line-height:1.08;font-weight:900;letter-spacing:-1.8px}
         .tm-v2-hero-copy>p{max-width:620px;margin:0;color:var(--text-secondary);font-size:15px;line-height:1.8}
-        .tm-v2-hero-side{position:relative;z-index:1;min-height:215px;display:flex;flex-direction:column;justify-content:space-between;gap:18px;padding:22px;border:1px solid var(--border-color);border-radius:18px;background:var(--bg-primary);box-shadow:0 14px 35px var(--shadow)}
+        .tm-v2-hero-side{position:relative;z-index:1;min-height:215px;display:flex;flex-direction:column;justify-content:space-between;gap:18px;padding:22px;overflow:hidden;border:1px solid var(--border-color);border-radius:18px;background:var(--bg-primary);box-shadow:0 14px 35px var(--shadow)}
         .tm-v2-hero-mark{position:absolute;right:17px;top:4px;color:var(--brand-yellow);font-size:112px;line-height:1;font-weight:900;opacity:.13}
         .tm-v2-hero-note{position:relative;display:grid;gap:9px;max-width:260px}
         .tm-v2-note-label,.tm-v2-eyebrow{color:var(--brand-accent-text);font-size:10px;font-weight:900;letter-spacing:1.2px}
@@ -275,7 +275,7 @@ export default function Home() {
         .tm-v2-category-count{margin-top:3px;color:var(--text-muted);font-size:11px}
         @media(min-width:600px){.tm-v2-category-grid{grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}}
         @media(max-width:900px){.tm-v2-trust{grid-template-columns:1fr}.tm-v2-trust-steps{gap:18px}.tm-v2-trust-link{justify-self:start}}
-        @media(max-width:620px){.tm-v2-hero{grid-template-columns:1fr;gap:20px;min-height:0;padding:24px 20px}.tm-v2-hero h1{font-size:34px;letter-spacing:-1.1px}.tm-v2-hero-copy>p{font-size:13px}.tm-v2-hero-side{min-height:155px;padding:17px}.tm-v2-hero-mark{font-size:90px}.tm-v2-trust{padding:18px;gap:18px}.tm-v2-trust-steps{grid-template-columns:1fr;gap:15px}.tm-v2-trust-step p{font-size:12px}}
+        @media(max-width:620px){.tm-v2-hero{grid-template-columns:1fr;gap:22px;min-height:0;padding:24px 20px 26px}.tm-v2-hero h1{font-size:34px;letter-spacing:-1.1px}.tm-v2-hero-copy>p{font-size:13px}.tm-v2-hero-side{min-height:180px;padding:19px}.tm-v2-hero-mark{font-size:90px}.tm-market-links{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.tm-market-link{min-height:48px;padding:10px 11px;text-align:center;line-height:1.25}.tm-market-link.primary{grid-column:1/-1}.tm-container{padding-bottom:calc(56px + env(safe-area-inset-bottom,0px))}.tm-v2-trust{padding:18px;gap:18px}.tm-v2-trust-steps{grid-template-columns:1fr;gap:15px}.tm-v2-trust-step p{font-size:12px}}
 
         .tm-market-kicker{display:inline-flex;padding:6px 11px;border-radius:999px;background:#ffc21a;color:#1b1a12;font-size:11px;font-weight:900;letter-spacing:.5px}
         .tm-market-hero h1{max-width:680px;margin:16px 0 10px;color:var(--text-primary);font-size:clamp(27px,5vw,43px);line-height:1.12;font-weight:900;letter-spacing:-1.2px}
@@ -305,7 +305,7 @@ export default function Home() {
           <div className="tm-v2-hero-copy">
             <span className="tm-market-kicker">✦ NIGERIA'S TECH MARKETPLACE</span>
             <h1>Find your next device. Buy with confidence.</h1>
-            <p>Shop phones, laptops and electronics from sellers across Nigeria. Check devices, discover trusted stores and use TechMart Pay for a more protected buying experience.</p>
+            <p>Shop phones, laptops, and electronics from sellers across Nigeria. Check devices, discover trusted stores and use TechMart Pay for a more protected buying experience.</p>
             <nav className="tm-market-links" aria-label="Explore TechMart">
               <a className="tm-market-link primary" href="#tm-marketplace-products">Explore Marketplace <span aria-hidden="true">→</span></a>
               <Link className="tm-market-link" to="/phone-checker">Check a device</Link>
