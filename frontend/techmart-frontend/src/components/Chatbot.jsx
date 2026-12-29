@@ -427,7 +427,7 @@ export default function Chatbot() {
   if (isMobile) {
     return (
       <button onClick={() => navigate("/chat")}
-        style={{ position:"fixed", bottom:"24px", right:"80px", width:"52px", height:"52px", borderRadius:"50%", background:"var(--cta-primary)", border:"none", fontSize:"22px", cursor:"pointer", boxShadow:"0 4px 20px rgba(255,194,26,0.35)", zIndex:9998, display:"flex", alignItems:"center", justifyContent:"center" }}>
+        style={{ position:"fixed", bottom:"calc(104px + env(safe-area-inset-bottom, 0px))", right:"max(16px, calc(env(safe-area-inset-right, 0px) + 12px))", width:"52px", height:"52px", borderRadius:"50%", background:"var(--cta-primary)", border:"none", fontSize:"22px", cursor:"pointer", boxShadow:"0 4px 20px rgba(255,194,26,0.35)", zIndex:9998, display:"flex", alignItems:"center", justifyContent:"center" }}>
         🤖
       </button>
     );
@@ -437,13 +437,13 @@ export default function Chatbot() {
     <>
       <style>{`@keyframes bounce{0%,100%{transform:translateY(0)}50%{transform:translateY(-5px)}} @keyframes pulse{0%,100%{opacity:1}50%{opacity:0.4}} @keyframes fadeIn{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:translateY(0)}}`}</style>
       <button onClick={() => setIsOpen(o => !o)}
-        style={{ position:"fixed", bottom:"24px", right:"80px", width:"52px", height:"52px", borderRadius:"50%", background:"var(--cta-primary)", border:"none", fontSize:"22px", cursor:"pointer", boxShadow:"0 4px 20px rgba(255,194,26,0.35)", zIndex:9998, display:"flex", alignItems:"center", justifyContent:"center" }}>
+        style={{ position:"fixed", bottom:"24px", right:"24px", width:"52px", height:"52px", borderRadius:"50%", background:"var(--cta-primary)", border:"none", fontSize:"22px", cursor:"pointer", boxShadow:"0 4px 20px rgba(255,194,26,0.35)", zIndex:9998, display:"flex", alignItems:"center", justifyContent:"center" }}>
         {isOpen ? "✕" : "🤖"}
         {alerts.length > 0 && !isOpen && <span style={{ position:"absolute", top:-4, right:-4, background:"#dc2626", color:"var(--text-primary)", borderRadius:"50%", width:16, height:16, fontSize:10, display:"flex", alignItems:"center", justifyContent:"center", fontWeight:700 }}>{alerts.length}</span>}
       </button>
 
       {isOpen && (
-        <div style={{ position:"fixed", bottom:"90px", right:"80px", width:"380px", height:"560px", background:"var(--bg-primary)", border:"1px solid var(--border-light)", borderRadius:"16px", display:"flex", flexDirection:"column", zIndex:9999, boxShadow:"0 20px 60px rgba(0,0,0,0.8)", overflow:"hidden", animation:"fadeIn 0.2s ease" }}>
+        <div style={{ position:"fixed", bottom:"90px", right:"24px", width:"380px", height:"560px", background:"var(--bg-primary)", border:"1px solid var(--border-light)", borderRadius:"16px", display:"flex", flexDirection:"column", zIndex:9999, boxShadow:"0 20px 60px rgba(0,0,0,0.8)", overflow:"hidden", animation:"fadeIn 0.2s ease" }}>
           {/* HEADER */}
           <div style={{ padding:"14px 16px", background:"var(--cta-primary)", display:"flex", alignItems:"center", justifyContent:"space-between", flexShrink:0 }}>
             <div style={{ display:"flex", alignItems:"center", gap:8 }}>
