@@ -4,6 +4,7 @@ import { Link } from "react-router-dom";
 import FlashSaleBanner from "../components/FlashSaleBanner";
 import ProductCard from "../components/ProductCard";
 import { ProductGridSkeleton } from "../components/Skeleton";
+import Badge from "../components/Badge";
 
 const CATEGORIES = ["All", "Phones", "Laptops", "Tablets", "Audio", "Accessories", "Computers", "Wearables", "Printers"];
 // The backend matches categories by substring, so send the singular stem
@@ -542,11 +543,7 @@ export default function Home() {
                     }}>
                       <strong style={{ fontSize: "15px" }}>{store.storeName}</strong>
                       {store.verified && (
-                        <span style={{
-                          fontSize: "11px",
-                          fontWeight: "700",
-                          color: "var(--cta-color)"
-                        }}>✓ Verified</span>
+                        <Badge tone="good">Verified</Badge>
                       )}
                     </div>
 

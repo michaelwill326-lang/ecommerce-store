@@ -12,6 +12,7 @@ import { LineChart, Line, XAxis, YAxis, Tooltip, ResponsiveContainer } from "rec
 import AIReviewSummary from "../components/AIReviewSummary";
 import AIBundle from "../components/AIBundle";
 import DevicePassportCard from "../components/DevicePassportCard";
+import Badge from "../components/Badge";
 
 const API = import.meta.env.VITE_API_URL || "https://techmart-backend-ecbi.onrender.com";
 const FALLBACK_IMG = "https://placehold.co/500x400?text=No+Image";
@@ -408,7 +409,7 @@ export default function ProductDetail() {
             {sellerResponseTime?.responseLabel && (
               <div style={{ display: "flex", alignItems: "center", gap: "6px", marginBottom: "10px" }}>
                 <span style={{ background: "#0a1a0a", border: "1px solid #22c55e", borderRadius: "6px", padding: "4px 10px", color: "#22c55e", fontSize: "11px", fontWeight: "700" }}>⏱ {sellerResponseTime.responseLabel}</span>
-                {sellerResponseTime.verified && <span style={{ background: "#0a0a2a", border: "1px solid #3b82f6", borderRadius: "6px", padding: "4px 10px", color: "#3b82f6", fontSize: "11px", fontWeight: "700" }}>✅ Verified Seller</span>}
+                {sellerResponseTime.verified && <Badge tone="good">Verified Seller</Badge>}
               </div>
             )}
 

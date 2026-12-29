@@ -1,5 +1,6 @@
 import { useState, useEffect } from "react";
 import EmptyState from "../../components/EmptyState";
+import Badge from "../../components/Badge";
 import { useNavigate, Link } from "react-router-dom";
 import axios from "axios";
 import AIDescriptionGenerator from "../../components/AIDescriptionGenerator";
@@ -230,7 +231,7 @@ export default function SellerDashboard() {
           <div>
             <h1 style={{ color: "var(--text-primary)", fontSize: "20px", fontWeight: "900", margin: 0 }}>{seller.storeName}</h1>
             <div style={{ display: "flex", alignItems: "center", gap: "6px" }}>
-              {data?.seller?.verified && <span style={{ background: "#1d4ed8", color: "#ffffff", fontSize: "10px", fontWeight: "700", padding: "2px 8px", borderRadius: "999px" }}>VERIFIED</span>}
+              {data?.seller?.verified && <Badge tone="good">VERIFIED</Badge>}
               <p style={{ color: "var(--text-muted)", fontSize: "12px", margin: 0 }}>{seller.email}</p>
             </div>
           </div>

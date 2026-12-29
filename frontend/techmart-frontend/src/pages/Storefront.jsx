@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import axios from "axios";
 import ProductCard from "../components/ProductCard";
+import Badge from "../components/Badge";
 
 const API = import.meta.env.VITE_API_URL || "https://techmart-backend-ecbi.onrender.com";
 
@@ -112,18 +113,7 @@ export default function Storefront() {
           <div style={{ flex: 1, minWidth: 180 }}>
             <h1 style={{ margin: 0, fontSize: 25, fontWeight: 800 }}>{storeName}</h1>
             {store.verified === true && (
-              <span style={{
-                display: "inline-block",
-                marginTop: 8,
-                padding: "5px 9px",
-                borderRadius: 6,
-                background: "var(--bg-secondary)",
-                color: "#16a34a",
-                fontSize: 12,
-                fontWeight: 700
-              }}>
-                ✓ Verified Seller
-              </span>
+              <Badge tone="good">Verified Seller</Badge>
             )}
             {store.storeDescription && (
               <p style={{ margin: "10px 0 0", color: "var(--text-secondary)", lineHeight: 1.6 }}>
