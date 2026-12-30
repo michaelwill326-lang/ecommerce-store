@@ -40,6 +40,41 @@ const SORT_OPTIONS = [
 ];
 
 export default function Home() {
+  const [buyerJourneyStep, setBuyerJourneyStep] = useState(0);
+  const buyerJourneySteps = [
+    {
+      title: "Choose your item",
+      heading: "Your money stays with you.",
+      summary: "Browse and choose a device.",
+      description: "You choose an item and place an order. No payment has moved into escrow at this stage.",
+      position: "buyer",
+      positionLabel: "with you",
+    },
+    {
+      title: "Pay securely",
+      heading: "Payment is held securely.",
+      summary: "Eligible payment enters escrow.",
+      description: "For an eligible order, payment enters TechMart's escrow process. The seller cannot access the held funds while they fulfil the order.",
+      position: "held",
+      positionLabel: "held in TechMart Pay",
+    },
+    {
+      title: "Receive and inspect",
+      heading: "Your funds stay protected.",
+      summary: "Check your device before confirming.",
+      description: "Receive your device and inspect it. If there is a problem, raise a dispute. Funds remain held while the active dispute is reviewed.",
+      position: "held",
+      positionLabel: "held in TechMart Pay",
+    },
+    {
+      title: "Confirm your order",
+      heading: "Funds can be released.",
+      summary: "Confirmation completes the flow.",
+      description: "When you are satisfied, confirm your order. The escrow funds can then be released to the seller according to the order's protection flow.",
+      position: "seller",
+      positionLabel: "released to the seller",
+    },
+  ];
   const [products, setProducts] = useState([]);
   const [featuredStores, setFeaturedStores] = useState([]);
   const [categoryProducts, setCategoryProducts] = useState([]);
@@ -300,16 +335,42 @@ export default function Home() {
         .tm-v2-hero-note>span:last-child{color:var(--text-secondary);font-size:12px;line-height:1.6}
         .tm-v2-hero-tags{display:flex;flex-wrap:wrap;gap:7px}
         .tm-v2-hero-tags span{padding:7px 10px;border:1px solid var(--border-color);border-radius:999px;color:var(--text-secondary);font-size:11px;font-weight:700}
-        .tm-v2-trust{display:grid;grid-template-columns:minmax(190px,.85fr) minmax(0,2fr) auto;align-items:center;gap:22px;margin:0 0 22px;padding:22px;border:1px solid var(--border-color);border-radius:16px;background:var(--bg-card)}
-        .tm-v2-trust-heading h2{margin:7px 0;color:var(--text-primary);font-size:19px;line-height:1.25}
-        .tm-v2-trust-heading p{margin:0;color:var(--text-secondary);font-size:12px;line-height:1.65}
-        .tm-v2-trust-steps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
-        .tm-v2-trust-step{display:flex;align-items:flex-start;gap:9px}
-        .tm-v2-step-number{display:grid;place-items:center;flex:0 0 30px;width:30px;height:30px;border-radius:9px;background:rgba(255,194,26,.16);color:var(--brand-accent-text);font-size:11px;font-weight:900}
-        .tm-v2-trust-step strong{display:block;margin:2px 0 5px;color:var(--text-primary);font-size:12px}
-        .tm-v2-trust-step p{margin:0;color:var(--text-secondary);font-size:11px;line-height:1.55}
-        .tm-v2-trust-link{display:inline-flex;align-items:center;gap:7px;color:var(--brand-accent-text);font-size:12px;font-weight:800;text-decoration:none;white-space:nowrap}
+        .tm-v2-trust{display:grid;grid-template-columns:minmax(190px,.72fr) minmax(0,1.7fr);gap:20px;margin:0 0 22px;padding:22px;border:1px solid var(--border-color);border-radius:16px;background:var(--bg-card)}
+        .tm-v2-trust-heading h2{margin:8px 0;color:var(--text-primary);font-size:22px;line-height:1.2}
+        .tm-v2-trust-heading p{margin:0 0 14px;color:var(--text-secondary);font-size:12px;line-height:1.7}
+        .tm-v2-trust-link{display:inline-flex;align-items:center;gap:7px;color:var(--brand-accent-text);font-size:12px;font-weight:800;text-decoration:none}
         .tm-v2-trust-link:hover{text-decoration:underline}
+        .tm-v2-journey{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);min-width:0;border:1px solid var(--border-color);border-radius:13px;overflow:hidden;background:var(--bg-primary)}
+        .tm-v2-journey-stage{display:flex;flex-direction:column;justify-content:space-between;gap:20px;min-width:0;padding:20px;background:var(--bg-secondary)}
+        .tm-v2-journey-label{color:var(--brand-accent-text);font-size:9px;font-weight:900;letter-spacing:1.1px}
+        .tm-v2-journey-stage h3{margin:8px 0;color:var(--text-primary);font-size:18px;line-height:1.25}
+        .tm-v2-journey-stage>div:first-child>p{min-height:55px;margin:0;color:var(--text-secondary);font-size:12px;line-height:1.65}
+        .tm-v2-money-rail{position:relative;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}
+        .tm-v2-money-line{position:absolute;top:17px;left:16.66%;right:16.66%;height:4px;border-radius:9px;background:var(--border-color);overflow:hidden}
+        .tm-v2-money-progress{display:block;height:100%;width:0;background:var(--brand-yellow);transition:width .25s ease}
+        .tm-v2-money-progress.position-held{width:50%}
+        .tm-v2-money-progress.position-seller{width:100%}
+        .tm-v2-money-node{position:relative;z-index:1;display:flex;flex-direction:column;align-items:center;gap:7px;color:var(--text-muted);font-size:10px;font-weight:700}
+        .tm-v2-money-node>span{display:grid;place-items:center;width:36px;height:36px;border:1px solid var(--border-color);border-radius:50%;background:var(--bg-card);font-size:17px}
+        .tm-v2-money-node.active>span{border-color:var(--brand-yellow);background:var(--brand-yellow);color:#1b1a12}
+        .tm-v2-money-node.active{color:var(--text-primary)}
+        .tm-v2-money-node small{font-size:9px;text-align:center}
+        .tm-v2-journey-controls{display:flex;align-items:center;justify-content:space-between;gap:10px;color:var(--text-muted);font-size:10px}
+        .tm-v2-journey-controls button{display:inline-flex;align-items:center;gap:8px;padding:9px 13px;border:0;border-radius:999px;background:var(--brand-yellow);color:#1b1a12;font-size:11px;font-weight:900;cursor:pointer}
+        .tm-v2-journey-controls button:focus-visible,.tm-v2-journey-steps button:focus-visible{outline:2px solid var(--cta-color);outline-offset:3px}
+        .tm-v2-journey-steps{display:grid;align-content:center;gap:5px;margin:0;padding:12px;list-style:none}
+        .tm-v2-journey-steps button{display:flex;align-items:flex-start;gap:10px;width:100%;padding:10px;border:0;border-radius:10px;background:transparent;text-align:left;cursor:pointer}
+        .tm-v2-journey-steps li.active button{background:rgba(255,194,26,.13)}
+        .tm-v2-journey-steps .tm-v2-step-number{display:grid;place-items:center;flex:0 0 28px;width:28px;height:28px;border-radius:9px;background:var(--bg-secondary);color:var(--text-secondary);font-size:10px;font-weight:900}
+        .tm-v2-journey-steps li.active .tm-v2-step-number{background:var(--brand-yellow);color:#1b1a12}
+        .tm-v2-journey-steps li.past .tm-v2-step-number{background:var(--bg-secondary);color:var(--brand-accent-text)}
+        .tm-v2-journey-step-copy{display:grid;gap:4px;min-width:0}
+        .tm-v2-journey-step-copy strong{color:var(--text-primary);font-size:11px}
+        .tm-v2-journey-step-copy small{color:var(--text-secondary);font-size:10px;line-height:1.5}
+        .tm-v2-dispute-note{grid-column:1/-1;display:flex;align-items:flex-start;gap:9px;margin:0;padding:11px 13px;border:1px solid var(--border-color);border-radius:10px;color:var(--text-secondary);font-size:11px;line-height:1.6}
+        .tm-v2-dispute-note span{flex:none}
+        @media(max-width:900px){.tm-v2-trust{grid-template-columns:1fr}.tm-v2-journey{grid-template-columns:1fr 1fr}}
+        @media(max-width:620px){.tm-v2-trust{padding:18px;gap:16px}.tm-v2-journey{grid-template-columns:1fr}.tm-v2-journey-stage{padding:17px}.tm-v2-journey-stage>div:first-child>p{min-height:0}.tm-v2-journey-steps{padding:9px}.tm-v2-journey-steps button{padding:9px}.tm-v2-journey-step-copy small{font-size:11px}.tm-v2-dispute-note{font-size:10px}}
         .tm-v2-categories{margin:0 0 22px}
         .tm-v2-categories-heading{display:flex;align-items:end;justify-content:space-between;gap:12px;margin-bottom:12px}
         .tm-v2-categories-heading .tm-title{margin:6px 0 0}
@@ -402,24 +463,70 @@ export default function Home() {
         <section className="tm-v2-trust" aria-label="How buyer protection works">
           <div className="tm-v2-trust-heading">
             <span className="tm-v2-eyebrow">BUY WITH MORE CONFIDENCE</span>
-            <h2>Know what happens to your money.</h2>
-            <p>For orders covered by TechMart's escrow process, payment stays held while you receive and inspect your device.</p>
+            <h2>Follow your money through an order.</h2>
+            <p>See how payment protection works for an eligible order covered by TechMart's escrow process.</p>
+            <Link className="tm-v2-trust-link" to="/pay">Discover TechMart Pay <span aria-hidden="true">→</span></Link>
           </div>
-          <div className="tm-v2-trust-steps">
-            <article className="tm-v2-trust-step">
-              <span className="tm-v2-step-number">01</span>
-              <div><strong>Pay securely</strong><p>Your eligible order payment enters the escrow process.</p></div>
-            </article>
-            <article className="tm-v2-trust-step">
-              <span className="tm-v2-step-number">02</span>
-              <div><strong>Receive and inspect</strong><p>Check the device and make sure it matches your order.</p></div>
-            </article>
-            <article className="tm-v2-trust-step">
-              <span className="tm-v2-step-number">03</span>
-              <div><strong>Confirm or report</strong><p>Confirm when satisfied, or raise a dispute if there is a problem.</p></div>
-            </article>
+
+          <div className="tm-v2-journey">
+            <div className="tm-v2-journey-stage">
+              <div>
+                <span className="tm-v2-journey-label">YOUR ORDER JOURNEY</span>
+                <h3>{buyerJourneySteps[buyerJourneyStep].heading}</h3>
+                <p aria-live="polite">{buyerJourneySteps[buyerJourneyStep].description}</p>
+              </div>
+
+              <div className="tm-v2-money-rail" role="img" aria-label={`Illustration: money position is ${buyerJourneySteps[buyerJourneyStep].positionLabel}`}>
+                <div className="tm-v2-money-line">
+                  <span className={`tm-v2-money-progress position-${buyerJourneySteps[buyerJourneyStep].position}`} />
+                </div>
+                {[
+                  { icon: "👤", label: "You", id: "buyer" },
+                  { icon: "🔒", label: "TechMart Pay", id: "held" },
+                  { icon: "🏪", label: "Seller", id: "seller" },
+                ].map((node) => (
+                  <div className={`tm-v2-money-node${node.id === buyerJourneySteps[buyerJourneyStep].position ? " active" : ""}`} key={node.id}>
+                    <span>{node.icon}</span>
+                    <small>{node.label}</small>
+                  </div>
+                ))}
+              </div>
+
+              <div className="tm-v2-journey-controls">
+                <span>Step {buyerJourneyStep + 1} of {buyerJourneySteps.length}</span>
+                <button
+                  type="button"
+                  onClick={() => setBuyerJourneyStep((current) => (current + 1) % buyerJourneySteps.length)}
+                >
+                  {buyerJourneyStep === buyerJourneySteps.length - 1 ? "Start again" : "Next step"}
+                  <span aria-hidden="true">→</span>
+                </button>
+              </div>
+            </div>
+
+            <ol className="tm-v2-journey-steps">
+              {buyerJourneySteps.map((step, index) => (
+                <li key={step.title} className={index === buyerJourneyStep ? "active" : index < buyerJourneyStep ? "past" : ""}>
+                  <button
+                    type="button"
+                    aria-current={index === buyerJourneyStep ? "step" : undefined}
+                    onClick={() => setBuyerJourneyStep(index)}
+                  >
+                    <span className="tm-v2-step-number">{index < buyerJourneyStep ? "✓" : `0${index + 1}`}</span>
+                    <span className="tm-v2-journey-step-copy">
+                      <strong>{step.title}</strong>
+                      <small>{step.summary}</small>
+                    </span>
+                  </button>
+                </li>
+              ))}
+            </ol>
           </div>
-          <Link className="tm-v2-trust-link" to="/pay">Discover TechMart Pay <span aria-hidden="true">→</span></Link>
+
+          <p className="tm-v2-dispute-note">
+            <span aria-hidden="true">🛡️</span>
+            If something is wrong, report the issue and raise a dispute. Funds in escrow remain held while an active dispute is reviewed.
+          </p>
         </section>
 
         <section className="tm-v2-categories" aria-label="Browse product categories">
