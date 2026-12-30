@@ -75,7 +75,35 @@ export default function Home() {
       window.removeEventListener("keydown", handleEscape);
     };
   }, [mobileFiltersOpen]);
-  const [recent] = useState(() => { try { return JSON.parse(localStorage.getItem("recent")) || []; } catch { return []; } });
+  const [recent, setRecent] = useState(() => {
+    try {
+      const saved = JSON.parse(localStorage.getItem("recent"));
+      return Array.isArray(saved) ? saved : [];
+    } catch {
+      return [];
+    }
+  });
+
+  useEffect(() => {
+    const refreshRecent = () => {
+      try {
+        const saved = JSON.parse(localStorage.getItem("recent"));
+        setRecent(Array.isArray(saved) ? saved : []);
+      } catch {
+        setRecent([]);
+      }
+    };
+
+    window.addEventListener("focus", refreshRecent);
+    window.addEventListener("pageshow", refreshRecent);
+    window.addEventListener("storage", refreshRecent);
+
+    return () => {
+      window.removeEventListener("focus", refreshRecent);
+      window.removeEventListener("pageshow", refreshRecent);
+      window.removeEventListener("storage", refreshRecent);
+    };
+  }, []);
   const [page, setPage] = useState(1);
   const isLoggedIn = !!sessionStorage.getItem("token");
   const ITEMS_PER_PAGE = 20;
@@ -1012,7 +1040,28 @@ export default function Home() {
             </section>
             {recent.length > 0 && (
               <section>
-                <h2 className="tm-title">👀 Recently Viewed</h2>
+                <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: "12px", flexWrap: "wrap", marginBottom: "16px" }}>
+                  <h2 className="tm-title" style={{ margin: 0 }}>👀 Recently Viewed</h2>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      localStorage.removeItem("recent");
+                      setRecent([]);
+                    }}
+                    style={{
+                      background: "transparent",
+                      color: "var(--text-muted)",
+                      border: "1px solid var(--border-color)",
+                      borderRadius: "8px",
+                      padding: "8px 12px",
+                      fontSize: "13px",
+                      fontWeight: 600,
+                      cursor: "pointer"
+                    }}
+                  >
+                    Clear history
+                  </button>
+                </div>
                 <div className="tm-grid">{recent.map(p=><ProductCard key={p._id} p={p}/>)}</div>
               </section>
             )}
