@@ -1235,7 +1235,7 @@ export default function Home() {
           </div>
         )}
 
-        {(search || category !== "All" || minPrice || maxPrice || condition || storage || verifiedOnly || sortBy !== "newest") && (
+        {(search || category !== "All" || minPrice || maxPrice || conditions.length > 0 || storages.length > 0 || verifiedOnly || sortBy !== "newest") && (
           <div className="tm-active-filters" aria-label="Active filters">
             <span className="tm-active-filters-label">Active filters</span>
 
