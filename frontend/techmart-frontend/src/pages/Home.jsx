@@ -664,6 +664,144 @@ export default function Home() {
           </section>
         )}
 
+        {/* SELLER CALL TO ACTION */}
+        <section
+          aria-label="Sell on TechMart"
+          style={{
+            margin: "32px 0",
+            padding: "clamp(22px, 4vw, 36px)",
+            borderRadius: "20px",
+            background: "var(--bg-card)",
+            border: "1px solid var(--border-color)",
+            boxShadow: "0 8px 28px var(--shadow)",
+            display: "grid",
+            gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 280px), 1fr))",
+            gap: "28px",
+            alignItems: "center"
+          }}
+        >
+          <div>
+            <span style={{
+              color: "var(--cta-color)",
+              fontSize: "11px",
+              fontWeight: "800",
+              letterSpacing: "1.2px"
+            }}>
+              GROW WITH TECHMART
+            </span>
+
+            <h2 style={{
+              color: "var(--text-primary)",
+              fontSize: "clamp(24px, 3.5vw, 36px)",
+              fontWeight: "850",
+              lineHeight: 1.15,
+              letterSpacing: "-.02em",
+              margin: "12px 0"
+            }}>
+              Have devices to sell? Bring your store to TechMart.
+            </h2>
+
+            <p style={{
+              color: "var(--text-secondary)",
+              fontSize: "14px",
+              lineHeight: 1.8,
+              maxWidth: "480px",
+              margin: "0 0 20px"
+            }}>
+              Reach buyers across Nigeria. Apply to become a seller,
+              showcase your phones and electronics, and manage your
+              store and orders with TechMart.
+            </p>
+
+            <Link
+              to="/seller/apply"
+              style={{
+                display: "inline-flex",
+                alignItems: "center",
+                justifyContent: "center",
+                gap: "10px",
+                padding: "13px 20px",
+                borderRadius: "10px",
+                background: "var(--cta-color)",
+                color: "var(--cta-text)",
+                textDecoration: "none",
+                fontSize: "14px",
+                fontWeight: "800"
+              }}
+            >
+              Apply to become a seller <span aria-hidden="true">→</span>
+            </Link>
+
+            <p style={{
+              color: "var(--text-muted)",
+              fontSize: "12px",
+              margin: "14px 0 0"
+            }}>
+              Already approved?{" "}
+              <Link
+                to="/seller/login"
+                style={{ color: "var(--cta-color)", fontWeight: "700" }}
+              >
+                Seller login
+              </Link>
+            </p>
+          </div>
+
+          <div style={{
+            display: "grid",
+            gap: "12px",
+            padding: "clamp(16px, 3vw, 24px)",
+            borderRadius: "16px",
+            background: "var(--bg-secondary)",
+            border: "1px solid var(--border-color)"
+          }}>
+            {[
+              ["01", "Submit your application", "Tell us about yourself and your store."],
+              ["02", "Get your store approved", "TechMart reviews your seller application."],
+              ["03", "Start managing your store", "Add products and manage your orders."]
+            ].map(([number, heading, description]) => (
+              <div key={number} style={{
+                display: "flex",
+                alignItems: "flex-start",
+                gap: "14px",
+                padding: "12px 0"
+              }}>
+                <span style={{
+                  flex: "0 0 38px",
+                  width: "38px",
+                  height: "38px",
+                  display: "grid",
+                  placeItems: "center",
+                  borderRadius: "10px",
+                  background: "var(--cta-color)",
+                  color: "var(--cta-text)",
+                  fontSize: "13px",
+                  fontWeight: "900"
+                }}>
+                  {number}
+                </span>
+                <div>
+                  <strong style={{
+                    display: "block",
+                    color: "var(--text-primary)",
+                    fontSize: "14px",
+                    marginBottom: "4px"
+                  }}>
+                    {heading}
+                  </strong>
+                  <span style={{
+                    color: "var(--text-secondary)",
+                    fontSize: "12px",
+                    lineHeight: 1.6
+                  }}>
+                    {description}
+                  </span>
+                </div>
+              </div>
+            ))}
+          </div>
+        </section>
+
         {/* PHONE VERIFICATION PROMO */}
         <section style={{
           margin: "24px 0",
