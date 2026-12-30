@@ -29,7 +29,7 @@ export default function SellerDashboard() {
   const [images, setImages] = useState([]);
   const [uploading, setUploading] = useState(false);
   const [msg, setMsg] = useState("");
-  const [storefront, setStorefront] = useState({ storeDescription: "", storeBanner: "", storeLogo: "", storeColor: "#ffc21a" });
+  const [storefront, setStorefront] = useState({ storeDescription: "", storeLocation: "", storeBanner: "", storeLogo: "", storeColor: "#ffc21a" });
   const [newPayout, setNewPayout] = useState({ amount: "", bankName: "", accountNumber: "", accountName: "" });
   const [selectedDispute, setSelectedDispute] = useState(null);
   const [disputeReply, setDisputeReply] = useState("");
@@ -69,6 +69,7 @@ export default function SellerDashboard() {
       setMessages(messagesRes.data || []);
       setStorefront({
         storeDescription: dashRes.data.seller?.storeDescription || "",
+        storeLocation: dashRes.data.seller?.storeLocation || "",
         storeBanner: dashRes.data.seller?.storeBanner || "",
         storeLogo: dashRes.data.seller?.storeLogo || "",
         storeColor: dashRes.data.seller?.storeColor || "#ffc21a",
@@ -708,9 +709,17 @@ export default function SellerDashboard() {
               {storefront.storeLogo && <img src={storefront.storeLogo} style={{ width: "60px", height: "60px", borderRadius: "50%", objectFit: "cover", marginBottom: "8px" }} />}
               <h2 style={{ color: "#171717", margin: 0 }}>{seller.storeName}</h2>
               <p style={{ color: "rgba(23,23,23,0.78)", fontSize: "14px" }}>{storefront.storeDescription || "Add your store description"}</p>
+              {storefront.storeLocation && <p style={{ color: "rgba(23,23,23,0.78)", fontSize: "13px", margin: "8px 0 0" }}>📍 {storefront.storeLocation}</p>}
             </div>
             <input placeholder="Store Logo URL" value={storefront.storeLogo} onChange={e => setStorefront({...storefront, storeLogo: e.target.value})} style={inp} />
             <input placeholder="Store Banner URL" value={storefront.storeBanner} onChange={e => setStorefront({...storefront, storeBanner: e.target.value})} style={inp} />
+            <input
+              placeholder="Shop location (e.g. Ikeja, Lagos)"
+              maxLength={120}
+              value={storefront.storeLocation}
+              onChange={e => setStorefront({...storefront, storeLocation: e.target.value})}
+              style={inp}
+            />
             <div style={{ marginBottom: "12px" }}>
               <label style={{ color: "var(--text-secondary)", fontSize: "13px", display: "block", marginBottom: "6px" }}>Store Color</label>
               <input type="color" value={storefront.storeColor} onChange={e => setStorefront({...storefront, storeColor: e.target.value})} style={{ width: "60px", height: "40px", border: "none", borderRadius: "8px", cursor: "pointer" }} />

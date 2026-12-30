@@ -2262,6 +2262,7 @@ const SellerSchema = new mongoose.Schema({
   phone: { type: String, default: "" },
   storeName: { type: String, required: true },
   storeDescription: { type: String, default: "" },
+  storeLocation: { type: String, default: "" },
   storeBanner: { type: String, default: "" },
   storeLogo: { type: String, default: "" },
   storeColor: { type: String, default: "#f97316" },
@@ -5624,10 +5625,16 @@ app.put("/api/admin/sellers/:id/verify", adminOnly, async (req, res) => {
 // --- STOREFRONT CUSTOMIZATION ---
 app.put("/api/seller/storefront", sellerAuth, async (req, res) => {
   try {
-    const { storeDescription, storeBanner, storeLogo, storeColor } = req.body;
+    const { storeDescription, storeLocation, storeBanner, storeLogo, storeColor } = req.body;
     const seller = await Seller.findByIdAndUpdate(
       req.seller.id,
-      { storeDescription, storeBanner, storeLogo, storeColor },
+      {
+        storeDescription,
+        storeLocation: typeof storeLocation === "string" ? storeLocation.trim().slice(0, 120) : "",
+        storeBanner,
+        storeLogo,
+        storeColor
+      },
       { new: true }
     ).select("-password");
     res.json({ success: true, data: seller });
@@ -5636,6 +5643,65 @@ app.put("/api/seller/storefront", sellerAuth, async (req, res) => {
   }
 });
 
+// Calculate public seller statistics from approved reviews and delivered seller items.
+async function getPublicSellerStats(sellerIds) {
+  const ids = sellerIds.map(id => String(id));
+  const stats = new Map(ids.map(id => [
+    id,
+    { reviewStars: 0, reviewCount: 0, completedSales: 0 }
+  ]));
+
+  const [products, deliveredOrders] = await Promise.all([
+    Product.find({ vendorId: { $in: ids } }).select("vendorId reviews").lean(),
+    Order.find({
+      status: "Delivered",
+      "items.vendorId": { $in: ids }
+    }).select("items.vendorId items.quantity").lean()
+  ]);
+
+  for (const product of products) {
+    const sellerStats = stats.get(String(product.vendorId));
+    if (!sellerStats || !Array.isArray(product.reviews)) continue;
+
+    for (const review of product.reviews) {
+      const stars = Number(review.stars);
+      if (
+        review.approved === true &&
+        review.flagged !== true &&
+        Number.isFinite(stars) &&
+        stars >= 1 &&
+        stars <= 5
+      ) {
+        sellerStats.reviewStars += stars;
+        sellerStats.reviewCount += 1;
+      }
+    }
+  }
+
+  for (const order of deliveredOrders) {
+    for (const item of order.items || []) {
+      const sellerStats = stats.get(String(item.vendorId));
+      if (sellerStats) {
+        const quantity = Number(item.quantity);
+        sellerStats.completedSales += Number.isFinite(quantity) && quantity > 0
+          ? quantity
+          : 1;
+      }
+    }
+  }
+
+  return Object.fromEntries([...stats.entries()].map(([id, value]) => [
+    id,
+    {
+      rating: value.reviewCount
+        ? Number((value.reviewStars / value.reviewCount).toFixed(1))
+        : null,
+      reviewCount: value.reviewCount,
+      completedSales: value.completedSales
+    }
+  ]));
+}
+
 // List approved public stores for marketplace discovery.
 app.get("/api/seller/stores", async (req, res) => {
   try {
@@ -5643,13 +5709,14 @@ app.get("/api/seller/stores", async (req, res) => {
       status: "approved",
       storeName: { $exists: true, $ne: "" }
     })
-      .select("_id name storeName storeDescription storeBanner storeLogo storeColor verified")
+      .select("_id name storeName storeDescription storeLocation storeBanner storeLogo storeColor verified")
       .sort({ createdAt: -1 })
       .lean();
 
     if (!sellers.length) return res.json([]);
 
     const sellerIds = sellers.map(seller => String(seller._id));
+    const publicStats = await getPublicSellerStats(sellerIds);
     const products = await Product.find({
       vendorId: { $in: sellerIds }
     })
@@ -5676,6 +5743,12 @@ app.get("/api/seller/stores", async (req, res) => {
           name: seller.name,
           storeName: seller.storeName,
           storeDescription: seller.storeDescription,
+          storeLocation: seller.storeLocation || "",
+          ...(publicStats[String(seller._id)] || {
+            rating: null,
+            reviewCount: 0,
+            completedSales: 0
+          }),
           storeBanner: seller.storeBanner,
           storeLogo: seller.storeLogo,
           storeColor: seller.storeColor,
@@ -5695,7 +5768,7 @@ app.get("/api/seller/stores", async (req, res) => {
 app.get("/api/seller/store/:id", async (req, res) => {
   try {
     const seller = await Seller.findById(req.params.id)
-      .select("_id name storeName storeDescription storeBanner storeLogo storeColor verified status")
+      .select("_id name storeName storeDescription storeLocation storeBanner storeLogo storeColor verified status")
       .lean();
 
     // Only approved sellers may have a public storefront.
@@ -5710,6 +5783,7 @@ app.get("/api/seller/store/:id", async (req, res) => {
       .lean();
 
     const productIds = products.map(product => product._id);
+    const publicStats = await getPublicSellerStats([String(seller._id)]);
 
     const verifiedPassports = await DevicePassport.find({
       productId: { $in: productIds },
@@ -5733,6 +5807,12 @@ app.get("/api/seller/store/:id", async (req, res) => {
         name: seller.name,
         storeName: seller.storeName,
         storeDescription: seller.storeDescription,
+        storeLocation: seller.storeLocation || "",
+        ...(publicStats[String(seller._id)] || {
+          rating: null,
+          reviewCount: 0,
+          completedSales: 0
+        }),
         storeBanner: seller.storeBanner,
         storeLogo: seller.storeLogo,
         storeColor: seller.storeColor,

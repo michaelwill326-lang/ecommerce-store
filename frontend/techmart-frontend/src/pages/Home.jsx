@@ -789,6 +789,21 @@ export default function Home() {
                       {store.storeDescription || "Explore this seller's available products on TechMart."}
                     </p>
 
+                    <div style={{
+                      display: "flex",
+                      flexWrap: "wrap",
+                      gap: "8px 12px",
+                      color: "var(--text-secondary)",
+                      fontSize: "11px",
+                      marginBottom: "12px"
+                    }}>
+                      {store.storeLocation && <span>📍 {store.storeLocation}</span>}
+                      {store.rating != null && (
+                        <span>★ {Number(store.rating).toFixed(1)} ({store.reviewCount} {store.reviewCount === 1 ? "review" : "reviews"})</span>
+                      )}
+                      <span>{store.completedSales || 0} completed sales</span>
+                    </div>
+
                     <span style={{
                       color: "var(--text-muted)",
                       fontSize: "12px",

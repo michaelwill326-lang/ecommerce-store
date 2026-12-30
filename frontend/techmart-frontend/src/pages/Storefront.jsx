@@ -120,6 +120,20 @@ export default function Storefront() {
                 {store.storeDescription}
               </p>
             )}
+            <div style={{
+              display: "flex",
+              flexWrap: "wrap",
+              gap: "8px 14px",
+              marginTop: 10,
+              color: "var(--text-secondary)",
+              fontSize: 13
+            }}>
+              {store.storeLocation && <span>📍 {store.storeLocation}</span>}
+              {store.rating != null && (
+                <span>★ {Number(store.rating).toFixed(1)} ({store.reviewCount} {store.reviewCount === 1 ? "review" : "reviews"})</span>
+              )}
+              <span>{store.completedSales || 0} completed sales</span>
+            </div>
           </div>
 
           <div style={{
