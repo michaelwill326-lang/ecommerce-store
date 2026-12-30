@@ -1935,7 +1935,7 @@ app.get("/api/products", async (req, res) => {
           _id: { $in: sellerIds },
           status: "approved"
         })
-          .select("_id verified")
+          .select("_id verified storeName")
           .lean()
       : [];
 
@@ -1951,7 +1951,9 @@ app.get("/api/products", async (req, res) => {
         imeiClean: imeiCleanIds.has(String(product._id)),
         sellerVerification: seller?.verified === true
           ? "verified"
-          : "not_verified"
+          : "not_verified",
+        sellerStoreId: seller?._id ? String(seller._id) : "",
+        sellerStoreName: seller?.storeName || ""
       };
     }));
   } catch (err) {

@@ -260,6 +260,27 @@ export default function ProductCard({ p }) {
 
           <p className="tm-card-name">{p.name}</p>
 
+          {p.sellerStoreId && p.sellerStoreName && (
+            <p style={{
+              margin: "0 0 10px",
+              fontSize: 11,
+              color: "var(--text-muted)",
+              fontWeight: 600
+            }}>
+              Store:{" "}
+              <Link
+                to={`/store/${p.sellerStoreId}`}
+                onClick={e => e.stopPropagation()}
+                style={{
+                  color: "var(--cta-color)",
+                  textDecoration: "none"
+                }}
+              >
+                {p.sellerStoreName}
+              </Link>
+            </p>
+          )}
+
           {specs.length > 0 && (
             <div className="tm-card-specs">
               {specs.map((spec, index) => (
