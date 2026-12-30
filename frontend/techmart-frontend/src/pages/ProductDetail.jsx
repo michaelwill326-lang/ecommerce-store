@@ -138,7 +138,7 @@ export default function ProductDetail() {
       )
     : 0;
 
-  const inCart = cart.some((item) => item._id === id);
+  const inCart = existingCartQuantity > 0;
   const wishlisted = isInWishlist(id);
 
   useEffect(() => {
