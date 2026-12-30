@@ -88,7 +88,7 @@ export default function SellerLogin() {
     <div style={{ minHeight: "100vh", background: "var(--bg-primary)", display: "flex", alignItems: "center", justifyContent: "center", padding: "24px" }}>
       <div style={{ width: "100%", maxWidth: "420px" }}>
         <div style={{ textAlign: "center", marginBottom: "32px" }}>
-          <h1 style={{ color: "#f97316", fontSize: "28px", fontWeight: "900", margin: 0 }}>TechMart</h1>
+          <h1 style={{ color: "#ffc21a", fontSize: "28px", fontWeight: "900", margin: 0 }}>TechMart</h1>
           <p style={{ color: "var(--text-muted)", fontSize: "14px", marginTop: "4px" }}>Seller Portal</p>
         </div>
         <div style={{ background: "var(--bg-card)", border: "1px solid var(--border-color)", borderRadius: "16px", padding: "32px" }}>
@@ -108,13 +108,13 @@ export default function SellerLogin() {
               <button
                 onClick={handleForgotPassword}
                 disabled={loading}
-                style={{ width:"100%", padding:"14px", background:"linear-gradient(135deg,#f97316,#dc2626)", color:"white", border:"none", borderRadius:"12px", fontWeight:"700", cursor:"pointer" }}
+                style={{ width:"100%", padding:"14px", background:"var(--cta-primary)", color:"var(--cta-text)", border:"none", borderRadius:"12px", fontWeight:"700", cursor:"pointer" }}
               >
                 {loading ? "Sending..." : "Send Reset Code"}
               </button>
 
               <p style={{textAlign:"center", marginTop:"18px"}}>
-                <span onClick={() => setView("reset")} style={{color:"#f97316", cursor:"pointer"}}>
+                <span onClick={() => setView("reset")} style={{color:"#b88600", cursor:"pointer"}}>
                   I have a reset code
                 </span>
               </p>
@@ -173,7 +173,7 @@ export default function SellerLogin() {
               <button
                 onClick={handleResetPassword}
                 disabled={loading}
-                style={{ width:"100%", padding:"14px", background:"linear-gradient(135deg,#f97316,#dc2626)", color:"white", border:"none", borderRadius:"12px", fontWeight:"700", cursor:"pointer" }}
+                style={{ width:"100%", padding:"14px", background:"var(--cta-primary)", color:"var(--cta-text)", border:"none", borderRadius:"12px", fontWeight:"700", cursor:"pointer" }}
               >
                 {loading ? "Resetting..." : "Reset Password"}
               </button>
@@ -226,18 +226,18 @@ export default function SellerLogin() {
                 </button>
               </div>
 
-              <button onClick={handleLogin} disabled={loading} style={{width:"100%", padding:"14px", background:"linear-gradient(135deg,#f97316,#dc2626)", color:"white", border:"none", borderRadius:"12px", fontWeight:"700", cursor:"pointer"}}>
+              <button onClick={handleLogin} disabled={loading} style={{width:"100%", padding:"14px", background:"var(--cta-primary)", color:"var(--cta-text)", border:"none", borderRadius:"12px", fontWeight:"700", cursor:"pointer"}}>
                 {loading ? "Logging in..." : "Login"}
               </button>
 
               <p style={{textAlign:"right", marginTop:"10px"}}>
-                <span onClick={() => setView("forgot")} style={{color:"#f97316", cursor:"pointer"}}>
+                <span onClick={() => setView("forgot")} style={{color:"#b88600", cursor:"pointer"}}>
                   Forgot Password?
                 </span>
               </p>
 
               <p style={{color:"var(--text-muted)", fontSize:"13px", textAlign:"center"}}>
-                Not a seller yet? <Link to="/seller/apply" style={{color:"#f97316"}}>Apply here</Link>
+                Not a seller yet? <Link to="/seller/apply" style={{color:"#b88600"}}>Apply here</Link>
               </p>
             </>
           )}
