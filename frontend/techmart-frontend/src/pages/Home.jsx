@@ -57,6 +57,24 @@ export default function Home() {
   const [storage, setStorage] = useState("");
   const [verifiedOnly, setVerifiedOnly] = useState(false);
   const [showFilters, setShowFilters] = useState(false);
+  const [mobileFiltersOpen, setMobileFiltersOpen] = useState(false);
+
+  useEffect(() => {
+    if (!mobileFiltersOpen) return;
+
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+
+    const handleEscape = (event) => {
+      if (event.key === "Escape") setMobileFiltersOpen(false);
+    };
+
+    window.addEventListener("keydown", handleEscape);
+    return () => {
+      document.body.style.overflow = previousOverflow;
+      window.removeEventListener("keydown", handleEscape);
+    };
+  }, [mobileFiltersOpen]);
   const [recent] = useState(() => { try { return JSON.parse(localStorage.getItem("recent")) || []; } catch { return []; } });
   const [page, setPage] = useState(1);
   const isLoggedIn = !!sessionStorage.getItem("token");
@@ -299,7 +317,26 @@ export default function Home() {
         @media(min-width:600px){.tm-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}.tm-title{font-size:19px}}
         @media(min-width:900px){.tm-grid{grid-template-columns:repeat(4,minmax(0,1fr));gap:20px}.tm-title{font-size:21px}}
         @media(min-width:1200px){.tm-grid{grid-template-columns:repeat(5,minmax(0,1fr));gap:20px}}
-      `}</style>
+        .tm-mobile-filter-trigger{display:none}
+        .tm-mobile-filter-overlay{position:fixed;inset:0;z-index:10020;display:flex;align-items:flex-end;justify-content:center;background:rgba(0,0,0,.58)}
+        .tm-mobile-filter-sheet{display:flex;flex-direction:column;width:100%;max-width:560px;max-height:88vh;max-height:88dvh;overflow-y:auto;padding:20px 18px calc(16px + env(safe-area-inset-bottom,0px));border:1px solid var(--border-color);border-bottom:0;border-radius:20px 20px 0 0;background:var(--bg-card);color:var(--text-primary);box-shadow:0 -12px 40px rgba(0,0,0,.22)}
+        .tm-mobile-filter-header{display:flex;align-items:center;justify-content:space-between;gap:12px;padding-bottom:16px;border-bottom:1px solid var(--border-color)}
+        .tm-mobile-filter-header h2{margin:0;font-size:19px;font-weight:850;color:var(--text-primary)}
+        .tm-mobile-filter-header p{margin:5px 0 0;color:var(--text-muted);font-size:12px}
+        .tm-mobile-filter-close{width:38px;height:38px;border:1px solid var(--border-color);border-radius:50%;background:var(--bg-secondary);color:var(--text-primary);font-size:25px;line-height:1;cursor:pointer}
+        .tm-mobile-filter-fields{display:grid;gap:15px;padding:18px 0}
+        .tm-mobile-filter-fields>label{display:grid;gap:7px;color:var(--text-secondary);font-size:12px;font-weight:750}
+        .tm-mobile-filter-fields .tm-select{width:100%;min-height:44px}
+        .tm-mobile-price-fields{display:grid;gap:9px;color:var(--text-secondary);font-size:12px}
+        .tm-mobile-price-fields>div{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+        .tm-mobile-price-fields .tm-price-input{min-height:44px}
+        .tm-mobile-filter-footer{position:sticky;bottom:-1px;display:grid;grid-template-columns:1fr 1.5fr;gap:10px;padding-top:13px;border-top:1px solid var(--border-color);background:var(--bg-card)}
+        .tm-mobile-filter-footer button{min-height:46px;padding:10px 14px;border:1px solid var(--border-color);border-radius:10px;background:var(--bg-secondary);color:var(--text-primary);font-size:13px;font-weight:800;cursor:pointer}
+        .tm-mobile-filter-footer button:last-child{border-color:var(--cta-color);background:var(--cta-color);color:var(--cta-text)}
+        @media(max-width:620px){.tm-desktop-filter-control,.tm-desktop-price-panel{display:none!important}.tm-mobile-filter-trigger{display:inline-flex;align-items:center;justify-content:center;min-height:40px;padding:8px 13px;border:1px solid var(--border-color);border-radius:9px;background:var(--bg-card);color:var(--text-primary);font-size:13px;font-weight:750;cursor:pointer}.tm-filter-row{justify-content:space-between}.tm-filter-row>span{margin-left:auto}}
+
+      `}
+      </style>
       <div className="tm-container">
         <section className="tm-market-hero tm-v2-hero" aria-label="TechMart marketplace introduction">
           <div className="tm-v2-hero-copy">
@@ -699,47 +736,151 @@ export default function Home() {
         </div>
 
         {/* FILTER ROW */}
-        <div style={{ display: "flex", gap: "8px", alignItems: "center", marginBottom: "16px", flexWrap: "wrap" }}>
-          <select value={sortBy} onChange={e => setSortBy(e.target.value)} className="tm-select">
+        <div className="tm-filter-row" style={{ display: "flex", gap: "8px", alignItems: "center", marginBottom: "16px", flexWrap: "wrap" }}>
+          <select value={sortBy} onChange={e => setSortBy(e.target.value)} className="tm-select tm-desktop-filter-control">
             {SORT_OPTIONS.map(o => <option key={o.value} value={o.value}>{o.label}</option>)}
           </select>
-          <select value={condition} onChange={e => setCondition(e.target.value)} className="tm-select" aria-label="Filter by condition">
+          <select value={condition} onChange={e => setCondition(e.target.value)} className="tm-select tm-desktop-filter-control" aria-label="Filter by condition">
             <option value="">All Conditions</option>
             {availableConditions.map(value => <option key={value} value={value}>{value}</option>)}
           </select>
-          <select value={storage} onChange={e => setStorage(e.target.value)} className="tm-select" aria-label="Filter by storage" disabled={availableStorage.length === 0}>
+          <select value={storage} onChange={e => setStorage(e.target.value)} className="tm-select tm-desktop-filter-control" aria-label="Filter by storage" disabled={availableStorage.length === 0}>
             <option value="">{availableStorage.length ? "All Storage" : "Storage not listed"}</option>
             {availableStorage.map(value => <option key={value} value={value}>{value}</option>)}
           </select>
           <select
             value={verifiedOnly ? "verified" : ""}
             onChange={e => setVerifiedOnly(e.target.value === "verified")}
-            className="tm-select"
+            className="tm-select tm-desktop-filter-control"
             aria-label="Filter by seller verification"
           >
             <option value="">All Sellers</option>
             <option value="verified">Verified Sellers</option>
           </select>
-          <button onClick={() => setShowFilters(!showFilters)} style={{ padding: "8px 14px", borderRadius: "8px", border: "1px solid var(--border-color)", background: showFilters ? "var(--cta-color)" : "var(--bg-card)", color: showFilters ? "#fff" : "var(--text-primary)", fontSize: "13px", cursor: "pointer", fontWeight: "600" }}>
+          <button className="tm-desktop-filter-control" onClick={() => setShowFilters(!showFilters)} style={{ padding: "8px 14px", borderRadius: "8px", border: "1px solid var(--border-color)", background: showFilters ? "var(--cta-color)" : "var(--bg-card)", color: showFilters ? "#fff" : "var(--text-primary)", fontSize: "13px", cursor: "pointer", fontWeight: "600" }}>
             {showFilters ? "Hide Filters" : "Price Filter"}
           </button>
           {isFiltering && (
-            <button onClick={() => { setSearch(""); setInputValue(""); setCategory("All"); setSortBy("newest"); setMinPrice(""); setMaxPrice(""); setCondition(""); setStorage(""); setVerifiedOnly(false); }} style={{ padding: "8px 14px", borderRadius: "8px", border: "1px solid #dc2626", background: "transparent", color: "#dc2626", fontSize: "13px", cursor: "pointer", fontWeight: "600" }}>
+            <button onClick={() => { setSearch(""); setInputValue(""); setCategory("All"); setSortBy("newest"); setMinPrice(""); setMaxPrice(""); setCondition(""); setStorage(""); setVerifiedOnly(false); }} className="tm-desktop-filter-control" style={{ padding: "8px 14px", borderRadius: "8px", border: "1px solid #dc2626", background: "transparent", color: "#dc2626", fontSize: "13px", cursor: "pointer", fontWeight: "600" }}>
               Clear All
             </button>
           )}
+          <button
+            type="button"
+            className="tm-mobile-filter-trigger"
+            onClick={() => setMobileFiltersOpen(true)}
+            aria-haspopup="dialog"
+            aria-expanded={mobileFiltersOpen}
+          >
+            ☷ Filters{isFiltering ? " • Active" : ""}
+          </button>
           <span style={{ color: "var(--text-muted)", fontSize: "13px", marginLeft: "auto" }}>{filtered.length} product{filtered.length !== 1 ? "s" : ""}</span>
         </div>
 
         {/* PRICE FILTER */}
         {showFilters && (
-          <div style={{ background: "var(--bg-card)", border: "1px solid var(--border-color)", borderRadius: "12px", padding: "16px", marginBottom: "16px" }}>
+          <div className="tm-desktop-price-panel" style={{ background: "var(--bg-card)", border: "1px solid var(--border-color)", borderRadius: "12px", padding: "16px", marginBottom: "16px" }}>
             <p style={{ color: "var(--text-primary)", fontWeight: "700", fontSize: "14px", margin: "0 0 12px" }}>Price Range (₦)</p>
             <div style={{ display: "flex", gap: "12px", alignItems: "center" }}>
               <input type="number" placeholder="Min price" value={minPrice} onChange={e => setMinPrice(e.target.value)} className="tm-price-input" />
               <span style={{ color: "var(--text-muted)" }}>—</span>
               <input type="number" placeholder="Max price" value={maxPrice} onChange={e => setMaxPrice(e.target.value)} className="tm-price-input" />
             </div>
+          </div>
+        )}
+
+        {mobileFiltersOpen && (
+          <div
+            className="tm-mobile-filter-overlay"
+            onClick={() => setMobileFiltersOpen(false)}
+          >
+            <section
+              className="tm-mobile-filter-sheet"
+              role="dialog"
+              aria-modal="true"
+              aria-labelledby="tm-mobile-filter-title"
+              onClick={event => event.stopPropagation()}
+            >
+              <header className="tm-mobile-filter-header">
+                <div>
+                  <h2 id="tm-mobile-filter-title">Filters and sorting</h2>
+                  <p>{filtered.length} matching product{filtered.length !== 1 ? "s" : ""}</p>
+                </div>
+                <button
+                  type="button"
+                  className="tm-mobile-filter-close"
+                  onClick={() => setMobileFiltersOpen(false)}
+                  aria-label="Close filters"
+                >×</button>
+              </header>
+
+              <div className="tm-mobile-filter-fields">
+                <label>
+                  <span>Sort by</span>
+                  <select value={sortBy} onChange={e => setSortBy(e.target.value)} className="tm-select">
+                    {SORT_OPTIONS.map(o => <option key={o.value} value={o.value}>{o.label}</option>)}
+                  </select>
+                </label>
+
+                <label>
+                  <span>Condition</span>
+                  <select value={condition} onChange={e => setCondition(e.target.value)} className="tm-select">
+                    <option value="">All Conditions</option>
+                    {availableConditions.map(value => <option key={value} value={value}>{value}</option>)}
+                  </select>
+                </label>
+
+                <label>
+                  <span>Storage</span>
+                  <select value={storage} onChange={e => setStorage(e.target.value)} className="tm-select" disabled={availableStorage.length === 0}>
+                    <option value="">{availableStorage.length ? "All Storage" : "Storage not listed"}</option>
+                    {availableStorage.map(value => <option key={value} value={value}>{value}</option>)}
+                  </select>
+                </label>
+
+                <label>
+                  <span>Seller verification</span>
+                  <select
+                    value={verifiedOnly ? "verified" : ""}
+                    onChange={e => setVerifiedOnly(e.target.value === "verified")}
+                    className="tm-select"
+                  >
+                    <option value="">All Sellers</option>
+                    <option value="verified">Verified Sellers</option>
+                  </select>
+                </label>
+
+                <div className="tm-mobile-price-fields">
+                  <strong>Price range (₦)</strong>
+                  <div>
+                    <input type="number" min="0" inputMode="numeric" placeholder="Minimum price" aria-label="Minimum price" value={minPrice} onChange={e => setMinPrice(e.target.value)} className="tm-price-input" />
+                    <input type="number" min="0" inputMode="numeric" placeholder="Maximum price" aria-label="Maximum price" value={maxPrice} onChange={e => setMaxPrice(e.target.value)} className="tm-price-input" />
+                  </div>
+                </div>
+              </div>
+
+              <footer className="tm-mobile-filter-footer">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setSearch("");
+                    setInputValue("");
+                    setCategory("All");
+                    setSortBy("newest");
+                    setMinPrice("");
+                    setMaxPrice("");
+                    setCondition("");
+                    setStorage("");
+                    setVerifiedOnly(false);
+                    setShowFilters(false);
+                  }}
+                >Clear all</button>
+                <button
+                  type="button"
+                  onClick={() => setMobileFiltersOpen(false)}
+                >Show {filtered.length} product{filtered.length !== 1 ? "s" : ""}</button>
+              </footer>
+            </section>
           </div>
         )}
 
