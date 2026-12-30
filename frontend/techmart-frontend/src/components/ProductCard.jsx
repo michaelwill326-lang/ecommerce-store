@@ -234,31 +234,32 @@ export default function ProductCard({ p }) {
           )}
         </div>
 
-        <Link to={`/product/${p._id}`} className="tm-card-body-link">
         <div className="tm-card-body">
-          {p.category && (
-            <p className="tm-card-category">{p.category}</p>
-          )}
+          <Link to={`/product/${p._id}`} className="tm-card-body-link">
+            {p.category && (
+              <p className="tm-card-category">{p.category}</p>
+            )}
 
-          {p.imeiClean === true && (
-            <span style={{
-              display: "inline-flex",
-              alignItems: "center",
-              gap: 5,
-              marginBottom: 8,
-              padding: "5px 9px",
-              borderRadius: 999,
-              background: "var(--bg-secondary)",
-              border: "1px solid #16a34a",
-              color: "#16a34a",
-              fontSize: 10,
-              fontWeight: 800
-            }}>
-              🛡 IMEI CLEAN
-            </span>
-          )}
+            {p.imeiClean === true && (
+              <span style={{
+                display: "inline-flex",
+                alignItems: "center",
+                gap: 5,
+                marginBottom: 8,
+                padding: "5px 9px",
+                borderRadius: 999,
+                background: "var(--bg-secondary)",
+                border: "1px solid #16a34a",
+                color: "#16a34a",
+                fontSize: 10,
+                fontWeight: 800
+              }}>
+                🛡 IMEI CLEAN
+              </span>
+            )}
 
-          <p className="tm-card-name">{p.name}</p>
+            <p className="tm-card-name">{p.name}</p>
+          </Link>
 
           {p.sellerStoreId && p.sellerStoreName && (
             <p style={{
@@ -270,7 +271,6 @@ export default function ProductCard({ p }) {
               Store:{" "}
               <Link
                 to={`/store/${p.sellerStoreId}`}
-                onClick={e => e.stopPropagation()}
                 style={{
                   color: "var(--cta-color)",
                   textDecoration: "none"
@@ -281,25 +281,26 @@ export default function ProductCard({ p }) {
             </p>
           )}
 
-          {specs.length > 0 && (
-            <div className="tm-card-specs">
-              {specs.map((spec, index) => (
-                <span className="tm-card-spec" key={`${spec}-${index}`}>
-                  {spec}
-                </span>
-              ))}
-            </div>
-          )}
+          <Link to={`/product/${p._id}`} className="tm-card-body-link">
+            {specs.length > 0 && (
+              <div className="tm-card-specs">
+                {specs.map((spec, index) => (
+                  <span className="tm-card-spec" key={`${spec}-${index}`}>
+                    {spec}
+                  </span>
+                ))}
+              </div>
+            )}
 
-          <div className="tm-card-bottom">
-            <p className="tm-card-price">
-              {p.price != null
-                ? `₦${Number(p.price).toLocaleString("en-NG")}`
-                : "Price unavailable"}
-            </p>
-          </div>
+            <div className="tm-card-bottom">
+              <p className="tm-card-price">
+                {p.price != null
+                  ? `₦${Number(p.price).toLocaleString("en-NG")}`
+                  : "Price unavailable"}
+              </p>
+            </div>
+          </Link>
         </div>
-        </Link>
       </article>
     </>
   );
