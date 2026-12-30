@@ -186,7 +186,8 @@ export default function Home() {
       .filter(product =>
         normalizeCategory(product.category) === "phones" &&
         Number.isFinite(Number(product.price)) &&
-        Number(product.price) > 0
+        Number(product.price) > 0 &&
+        Number(product.price) <= 300000
       )
       .sort((a, b) => Number(a.price) - Number(b.price))
       .slice(0, 6);
@@ -437,13 +438,28 @@ export default function Home() {
                   letterSpacing: "1px"
                 }}>EXPLORE PHONES</span>
                 <h2 className="tm-title" style={{ marginTop: "5px" }}>
-                  📱 Phones at great prices
+                  📱 Phones under ₦300,000
                 </h2>
                 <span style={{ color: "var(--text-muted)", fontSize: "12px" }}>
-                  Real listings, ordered by price
+                  Affordable phones from real TechMart sellers
                 </span>
               </div>
-              <div style={{ display: "flex", gap: "8px" }}>
+              <div style={{ display: "flex", gap: "8px", alignItems: "center" }}>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setSearch("");
+                    setInputValue("");
+                    setCategory("Phones");
+                    setMaxPrice("300000");
+                    setMinPrice("");
+                    setCondition("");
+                    setStorage("");
+                    setVerifiedOnly(false);
+                    setSortBy("price_asc");
+                  }}
+                  style={{ padding: "9px 13px", borderRadius: "9px", border: "1px solid var(--border-color)", background: "var(--bg-card)", color: "var(--text-primary)", cursor: "pointer", fontSize: "12px", fontWeight: "750", whiteSpace: "nowrap" }}
+                >See all</button>
                 <button
                   type="button"
                   aria-label="Scroll phones left"
