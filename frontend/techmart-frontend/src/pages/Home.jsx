@@ -335,6 +335,14 @@ export default function Home() {
         .tm-mobile-filter-footer button:last-child{border-color:var(--cta-color);background:var(--cta-color);color:var(--cta-text)}
         @media(max-width:620px){.tm-desktop-filter-control,.tm-desktop-price-panel{display:none!important}.tm-mobile-filter-trigger{display:inline-flex;align-items:center;justify-content:center;min-height:40px;padding:8px 13px;border:1px solid var(--border-color);border-radius:9px;background:var(--bg-card);color:var(--text-primary);font-size:13px;font-weight:750;cursor:pointer}.tm-filter-row{justify-content:space-between}.tm-filter-row>span{margin-left:auto}}
 
+
+        .tm-active-filters{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:-2px 0 18px;padding:0}
+        .tm-active-filters-label{color:var(--text-muted);font-size:12px;font-weight:750;margin-right:2px}
+        .tm-filter-chip{display:inline-flex;align-items:center;gap:7px;min-height:32px;padding:6px 10px;border:1px solid var(--border-color);border-radius:999px;background:var(--bg-secondary);color:var(--text-primary);font-size:12px;font-weight:650;cursor:pointer;max-width:100%}
+        .tm-filter-chip span{font-size:16px;line-height:12px;color:var(--text-muted)}
+        .tm-filter-chip:hover{border-color:var(--cta-color)}
+        .tm-filter-chip-clear{border-color:transparent;background:transparent;color:var(--cta-color);font-weight:800}
+        @media(max-width:620px){.tm-active-filters{gap:7px;margin:0 0 16px}.tm-active-filters-label{width:100%;margin-bottom:1px}.tm-filter-chip{min-height:34px;padding:7px 10px}}
       `}
       </style>
       <div className="tm-container">
@@ -881,6 +889,76 @@ export default function Home() {
                 >Show {filtered.length} product{filtered.length !== 1 ? "s" : ""}</button>
               </footer>
             </section>
+          </div>
+        )}
+
+        {(search || category !== "All" || minPrice || maxPrice || condition || storage || verifiedOnly || sortBy !== "newest") && (
+          <div className="tm-active-filters" aria-label="Active filters">
+            <span className="tm-active-filters-label">Active filters</span>
+
+            {search && (
+              <button type="button" className="tm-filter-chip" onClick={() => { setSearch(""); setInputValue(""); }}>
+                Search: {search} <span aria-hidden="true">×</span>
+              </button>
+            )}
+
+            {category !== "All" && (
+              <button type="button" className="tm-filter-chip" onClick={() => setCategory("All")}>
+                {category} <span aria-hidden="true">×</span>
+              </button>
+            )}
+
+            {minPrice && (
+              <button type="button" className="tm-filter-chip" onClick={() => setMinPrice("")}>
+                Min: ₦{Number(minPrice).toLocaleString("en-NG")} <span aria-hidden="true">×</span>
+              </button>
+            )}
+
+            {maxPrice && (
+              <button type="button" className="tm-filter-chip" onClick={() => setMaxPrice("")}>
+                Max: ₦{Number(maxPrice).toLocaleString("en-NG")} <span aria-hidden="true">×</span>
+              </button>
+            )}
+
+            {condition && (
+              <button type="button" className="tm-filter-chip" onClick={() => setCondition("")}>
+                {condition} <span aria-hidden="true">×</span>
+              </button>
+            )}
+
+            {storage && (
+              <button type="button" className="tm-filter-chip" onClick={() => setStorage("")}>
+                {storage} <span aria-hidden="true">×</span>
+              </button>
+            )}
+
+            {verifiedOnly && (
+              <button type="button" className="tm-filter-chip" onClick={() => setVerifiedOnly(false)}>
+                Verified sellers <span aria-hidden="true">×</span>
+              </button>
+            )}
+
+            {sortBy !== "newest" && (
+              <button type="button" className="tm-filter-chip" onClick={() => setSortBy("newest")}>
+                Sort: {SORT_OPTIONS.find(option => option.value === sortBy)?.label || sortBy} <span aria-hidden="true">×</span>
+              </button>
+            )}
+
+            <button
+              type="button"
+              className="tm-filter-chip tm-filter-chip-clear"
+              onClick={() => {
+                setSearch("");
+                setInputValue("");
+                setCategory("All");
+                setSortBy("newest");
+                setMinPrice("");
+                setMaxPrice("");
+                setCondition("");
+                setStorage("");
+                setVerifiedOnly(false);
+              }}
+            >Clear all</button>
           </div>
         )}
 
