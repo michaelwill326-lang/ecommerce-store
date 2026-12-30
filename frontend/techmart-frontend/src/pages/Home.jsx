@@ -88,8 +88,8 @@ export default function Home() {
   const [sortBy, setSortBy] = useState("newest");
   const [minPrice, setMinPrice] = useState("");
   const [maxPrice, setMaxPrice] = useState("");
-  const [condition, setCondition] = useState("");
-  const [storage, setStorage] = useState("");
+  const [conditions, setConditions] = useState([]);
+  const [storages, setStorages] = useState([]);
   const [verifiedOnly, setVerifiedOnly] = useState(false);
   const [showFilters, setShowFilters] = useState(false);
   const [mobileFiltersOpen, setMobileFiltersOpen] = useState(false);
@@ -256,6 +256,22 @@ export default function Home() {
       .slice(0, 6);
   }, [categoryProducts]);
 
+  const toggleCondition = (value, checked) => {
+    setConditions(current =>
+      checked
+        ? [...current.filter(item => item !== value), value]
+        : current.filter(item => item !== value)
+    );
+  };
+
+  const toggleStorage = (value, checked) => {
+    setStorages(current =>
+      checked
+        ? [...current.filter(item => item !== value), value]
+        : current.filter(item => item !== value)
+    );
+  };
+
   const availableConditions = useMemo(
     () => [...new Set(products.map(p => String(p.condition || "").trim()).filter(Boolean))].sort(),
     [products]
@@ -269,15 +285,17 @@ export default function Home() {
   const filtered = useMemo(() => {
     let result = [...products];
 
-    if (condition) {
-      result = result.filter(
-        p => String(p.condition || "").trim().toLowerCase() === condition.toLowerCase()
+    if (conditions.length) {
+      const selectedConditions = conditions.map(value => value.toLowerCase());
+      result = result.filter(p =>
+        selectedConditions.includes(String(p.condition || "").trim().toLowerCase())
       );
     }
 
-    if (storage) {
-      result = result.filter(
-        p => String(p.storage || "").trim().toLowerCase() === storage.toLowerCase()
+    if (storages.length) {
+      const selectedStorages = storages.map(value => value.toLowerCase());
+      result = result.filter(p =>
+        selectedStorages.includes(String(p.storage || "").trim().toLowerCase())
       );
     }
 
@@ -291,9 +309,9 @@ export default function Home() {
     else result.sort((a,b) => new Date(b.createdAt) - new Date(a.createdAt));
 
     return result;
-  }, [products, sortBy, condition, storage, verifiedOnly]);
+  }, [products, sortBy, conditions, storages, verifiedOnly]);
 
-  const isFiltering = search || category !== "All" || minPrice || maxPrice || sortBy !== "newest" || condition || storage || verifiedOnly;
+  const isFiltering = search || category !== "All" || minPrice || maxPrice || sortBy !== "newest" || conditions.length > 0 || storages.length > 0 || verifiedOnly;
   const paginatedProducts = useMemo(() => filtered.slice(0, page * ITEMS_PER_PAGE), [filtered, page]);
   const hasMore = paginatedProducts.length < filtered.length;
 
@@ -312,7 +330,7 @@ export default function Home() {
   }, [handleObserver]);
 
   // Reset page when filters change
-  useEffect(() => { setPage(1); }, [search, category, sortBy, minPrice, maxPrice, condition, storage, verifiedOnly]);
+  useEffect(() => { setPage(1); }, [search, category, sortBy, minPrice, maxPrice, conditions, storages, verifiedOnly]);
 
 
   if (loading) return <div className="tm-container"><ProductGridSkeleton count={8} /></div>;
@@ -403,6 +421,20 @@ export default function Home() {
         .tm-cat-btn{padding:6px 14px;border-radius:999px;border:1px solid var(--border-color);background:var(--bg-card);color:var(--text-secondary);font-size:12px;cursor:pointer;white-space:nowrap;font-weight:600;transition:all 0.2s}
         .tm-cat-btn.active{background:var(--cta-color);color:var(--cta-text);border-color:transparent}
         .tm-select{padding:8px 12px;border-radius:8px;border:1px solid var(--border-color);background:var(--bg-card);color:var(--text-primary);font-size:13px;outline:none;cursor:pointer}
+        .tm-multi-filter{position:relative;min-width:145px;color:var(--text-primary);font-size:13px}
+        .tm-multi-filter>summary{display:flex;align-items:center;gap:9px;min-height:36px;padding:7px 12px;border:1px solid var(--border-color);border-radius:8px;background:var(--bg-card);cursor:pointer;list-style:none}
+        .tm-multi-filter>summary::-webkit-details-marker{display:none}
+        .tm-multi-filter>summary:after{content:"▾";color:var(--text-muted)}
+        .tm-multi-filter[open]>summary{border-color:var(--cta-color)}
+        .tm-multi-filter-options{position:absolute;top:calc(100% + 6px);left:0;z-index:30;display:grid;gap:2px;min-width:190px;max-height:240px;overflow:auto;padding:8px;border:1px solid var(--border-color);border-radius:10px;background:var(--bg-card);box-shadow:0 10px 28px var(--shadow)}
+        .tm-multi-filter-options label,.tm-mobile-multi-options label{display:flex;align-items:center;gap:9px;padding:8px;border-radius:6px;color:var(--text-primary);font-size:13px;cursor:pointer}
+        .tm-multi-filter-options label:hover,.tm-mobile-multi-options label:hover{background:var(--bg-secondary)}
+        .tm-multi-filter-options input,.tm-mobile-multi-options input{width:16px;height:16px;accent-color:var(--cta-color)}
+        .tm-filter-empty{padding:8px;color:var(--text-muted);font-size:12px}
+        .tm-mobile-multi-filter{display:grid;gap:7px;color:var(--text-secondary);font-size:12px;font-weight:750}
+        .tm-mobile-multi-options{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:3px;padding:8px;border:1px solid var(--border-color);border-radius:10px;background:var(--bg-secondary)}
+        .tm-mobile-multi-options label{min-width:0;overflow-wrap:anywhere}
+        @media(max-width:620px){.tm-multi-filter-options{position:static;min-width:0;max-height:180px;margin-top:6px;box-shadow:none}}
         .tm-price-input{width:100%;padding:8px 12px;border-radius:8px;border:1px solid var(--border-color);background:var(--bg-card);color:var(--text-primary);font-size:13px;outline:none;box-sizing:border-box}
         @media(min-width:600px){.tm-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}.tm-title{font-size:19px}}
         @media(min-width:900px){.tm-grid{grid-template-columns:repeat(4,minmax(0,1fr));gap:20px}.tm-title{font-size:21px}}
@@ -588,8 +620,8 @@ export default function Home() {
                     setCategory("Phones");
                     setMaxPrice("300000");
                     setMinPrice("");
-                    setCondition("");
-                    setStorage("");
+                    setConditions([]);
+                    setStorages([]);
                     setVerifiedOnly(false);
                     setSortBy("price_asc");
                   }}
@@ -1037,14 +1069,28 @@ export default function Home() {
           <select value={sortBy} onChange={e => setSortBy(e.target.value)} className="tm-select tm-desktop-filter-control">
             {SORT_OPTIONS.map(o => <option key={o.value} value={o.value}>{o.label}</option>)}
           </select>
-          <select value={condition} onChange={e => setCondition(e.target.value)} className="tm-select tm-desktop-filter-control" aria-label="Filter by condition">
-            <option value="">All Conditions</option>
-            {availableConditions.map(value => <option key={value} value={value}>{value}</option>)}
-          </select>
-          <select value={storage} onChange={e => setStorage(e.target.value)} className="tm-select tm-desktop-filter-control" aria-label="Filter by storage" disabled={availableStorage.length === 0}>
-            <option value="">{availableStorage.length ? "All Storage" : "Storage not listed"}</option>
-            {availableStorage.map(value => <option key={value} value={value}>{value}</option>)}
-          </select>
+          <details className="tm-multi-filter tm-desktop-filter-control">
+            <summary>Condition{conditions.length ? ` (${conditions.length})` : ""}</summary>
+            <div className="tm-multi-filter-options">
+              {availableConditions.length ? availableConditions.map(value => (
+                <label key={value}>
+                  <input type="checkbox" checked={conditions.includes(value)} onChange={e => toggleCondition(value, e.target.checked)} />
+                  <span>{value}</span>
+                </label>
+              )) : <span className="tm-filter-empty">No conditions listed</span>}
+            </div>
+          </details>
+          <details className="tm-multi-filter tm-desktop-filter-control">
+            <summary>Storage{storages.length ? ` (${storages.length})` : ""}</summary>
+            <div className="tm-multi-filter-options">
+              {availableStorage.length ? availableStorage.map(value => (
+                <label key={value}>
+                  <input type="checkbox" checked={storages.includes(value)} onChange={e => toggleStorage(value, e.target.checked)} />
+                  <span>{value}</span>
+                </label>
+              )) : <span className="tm-filter-empty">No storage listed</span>}
+            </div>
+          </details>
           <select
             value={verifiedOnly ? "verified" : ""}
             onChange={e => setVerifiedOnly(e.target.value === "verified")}
@@ -1058,7 +1104,7 @@ export default function Home() {
             {showFilters ? "Hide Filters" : "Price Filter"}
           </button>
           {isFiltering && (
-            <button onClick={() => { setSearch(""); setInputValue(""); setCategory("All"); setSortBy("newest"); setMinPrice(""); setMaxPrice(""); setCondition(""); setStorage(""); setVerifiedOnly(false); }} className="tm-desktop-filter-control" style={{ padding: "8px 14px", borderRadius: "8px", border: "1px solid #dc2626", background: "transparent", color: "#dc2626", fontSize: "13px", cursor: "pointer", fontWeight: "600" }}>
+            <button onClick={() => { setSearch(""); setInputValue(""); setCategory("All"); setSortBy("newest"); setMinPrice(""); setMaxPrice(""); setConditions([]); setStorages([]); setVerifiedOnly(false); }} className="tm-desktop-filter-control" style={{ padding: "8px 14px", borderRadius: "8px", border: "1px solid #dc2626", background: "transparent", color: "#dc2626", fontSize: "13px", cursor: "pointer", fontWeight: "600" }}>
               Clear All
             </button>
           )}
@@ -1119,21 +1165,29 @@ export default function Home() {
                   </select>
                 </label>
 
-                <label>
+                <div className="tm-mobile-multi-filter">
                   <span>Condition</span>
-                  <select value={condition} onChange={e => setCondition(e.target.value)} className="tm-select">
-                    <option value="">All Conditions</option>
-                    {availableConditions.map(value => <option key={value} value={value}>{value}</option>)}
-                  </select>
-                </label>
+                  <div className="tm-mobile-multi-options">
+                    {availableConditions.length ? availableConditions.map(value => (
+                      <label key={value}>
+                        <input type="checkbox" checked={conditions.includes(value)} onChange={e => toggleCondition(value, e.target.checked)} />
+                        <span>{value}</span>
+                      </label>
+                    )) : <span className="tm-filter-empty">No conditions listed</span>}
+                  </div>
+                </div>
 
-                <label>
+                <div className="tm-mobile-multi-filter">
                   <span>Storage</span>
-                  <select value={storage} onChange={e => setStorage(e.target.value)} className="tm-select" disabled={availableStorage.length === 0}>
-                    <option value="">{availableStorage.length ? "All Storage" : "Storage not listed"}</option>
-                    {availableStorage.map(value => <option key={value} value={value}>{value}</option>)}
-                  </select>
-                </label>
+                  <div className="tm-mobile-multi-options">
+                    {availableStorage.length ? availableStorage.map(value => (
+                      <label key={value}>
+                        <input type="checkbox" checked={storages.includes(value)} onChange={e => toggleStorage(value, e.target.checked)} />
+                        <span>{value}</span>
+                      </label>
+                    )) : <span className="tm-filter-empty">No storage listed</span>}
+                  </div>
+                </div>
 
                 <label>
                   <span>Seller verification</span>
@@ -1166,8 +1220,8 @@ export default function Home() {
                     setSortBy("newest");
                     setMinPrice("");
                     setMaxPrice("");
-                    setCondition("");
-                    setStorage("");
+                    setConditions([]);
+                    setStorages([]);
                     setVerifiedOnly(false);
                     setShowFilters(false);
                   }}
@@ -1209,17 +1263,17 @@ export default function Home() {
               </button>
             )}
 
-            {condition && (
-              <button type="button" className="tm-filter-chip" onClick={() => setCondition("")}>
-                {condition} <span aria-hidden="true">×</span>
+            {conditions.map(value => (
+              <button key={`condition-${value}`} type="button" className="tm-filter-chip" onClick={() => toggleCondition(value, false)}>
+                {value} <span aria-hidden="true">×</span>
               </button>
-            )}
+            ))}
 
-            {storage && (
-              <button type="button" className="tm-filter-chip" onClick={() => setStorage("")}>
-                {storage} <span aria-hidden="true">×</span>
+            {storages.map(value => (
+              <button key={`storage-${value}`} type="button" className="tm-filter-chip" onClick={() => toggleStorage(value, false)}>
+                {value} <span aria-hidden="true">×</span>
               </button>
-            )}
+            ))}
 
             {verifiedOnly && (
               <button type="button" className="tm-filter-chip" onClick={() => setVerifiedOnly(false)}>
@@ -1243,8 +1297,8 @@ export default function Home() {
                 setSortBy("newest");
                 setMinPrice("");
                 setMaxPrice("");
-                setCondition("");
-                setStorage("");
+                setConditions([]);
+                setStorages([]);
                 setVerifiedOnly(false);
               }}
             >Clear all</button>
@@ -1261,7 +1315,7 @@ export default function Home() {
               <div style={{ textAlign: "center", padding: "40px 0" }}>
                 <p style={{ fontSize: "40px", margin: "0 0 12px" }}>😕</p>
                 <p style={{ color: "var(--text-muted)" }}>No products found. Try different filters.</p>
-                <button onClick={() => { setSearch(""); setInputValue(""); setCategory("All"); setSortBy("newest"); setMinPrice(""); setMaxPrice(""); setCondition(""); setStorage(""); setVerifiedOnly(false); }} style={{ marginTop: "12px", padding: "10px 24px", background: "var(--cta-color)", color: "var(--cta-text)", border: "none", borderRadius: "10px", cursor: "pointer", fontWeight: "700" }}>Clear Filters</button>
+                <button onClick={() => { setSearch(""); setInputValue(""); setCategory("All"); setSortBy("newest"); setMinPrice(""); setMaxPrice(""); setConditions([]); setStorages([]); setVerifiedOnly(false); }} style={{ marginTop: "12px", padding: "10px 24px", background: "var(--cta-color)", color: "var(--cta-text)", border: "none", borderRadius: "10px", cursor: "pointer", fontWeight: "700" }}>Clear Filters</button>
               </div>
             ) : (
               <div className="tm-grid">{filtered.map(p=><ProductCard key={p._id} p={p}/>)}</div>
