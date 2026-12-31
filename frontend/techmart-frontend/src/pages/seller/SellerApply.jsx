@@ -60,7 +60,7 @@ export default function SellerApply() {
     <div style={{ minHeight: "100vh", background: "var(--bg-primary)", display: "flex", alignItems: "center", justifyContent: "center", padding: "24px 24px 80px" }}>
       <div style={{ width: "100%", maxWidth: "500px" }}>
         <div style={{ textAlign: "center", marginBottom: "32px" }}>
-          <h1 style={{ color: "#f97316", fontSize: "28px", fontWeight: "900", margin: 0 }}>TechMart</h1>
+          <h1 style={{ color: "#ffc21a", fontSize: "28px", fontWeight: "900", margin: 0 }}>TechMart</h1>
           <p style={{ color: "var(--text-muted)", fontSize: "14px", marginTop: "4px" }}>Seller Portal</p>
         </div>
         <div style={{ background: "var(--bg-card)", border: "1px solid var(--border-color)", borderRadius: "16px", padding: "32px" }}>
@@ -129,11 +129,11 @@ export default function SellerApply() {
 
           <input placeholder="Store Name *" value={form.storeName} onChange={e => setForm({...form, storeName: e.target.value})} style={inp} />
           <textarea placeholder="Tell us about your store and what you sell..." value={form.storeDescription} onChange={e => setForm({...form, storeDescription: e.target.value})} style={{ ...inp, height: "100px", resize: "vertical" }} />
-          <button onClick={handleSubmit} disabled={loading} style={{ width: "100%", padding: "14px", background: "linear-gradient(135deg, #f97316, #dc2626)", color: "#fff", border: "none", borderRadius: "12px", fontSize: "16px", fontWeight: "700", cursor: "pointer", opacity: loading ? 0.7 : 1 }}>
+          <button onClick={handleSubmit} disabled={loading} style={{ width: "100%", padding: "14px", background: "var(--cta-primary)", color: "var(--cta-text)", border: "none", borderRadius: "12px", fontSize: "16px", fontWeight: "700", cursor: "pointer", opacity: loading ? 0.7 : 1 }}>
             {loading ? "Submitting..." : "Submit Application"}
           </button>
           <p style={{ color: "var(--text-muted)", fontSize: "13px", textAlign: "center", marginTop: "16px" }}>
-            Already approved? <Link to="/seller/login" style={{ color: "#f97316" }}>Login here</Link>
+            Already approved? <Link to="/seller/login" style={{ color: "#b88600" }}>Login here</Link>
           </p>
         </div>
       </div>
