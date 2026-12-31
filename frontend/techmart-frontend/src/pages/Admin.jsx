@@ -129,6 +129,25 @@ export default function Admin() {
     }
   };
 
+  const viewSellerEvidence = async (sellerId, check, index = 0) => {
+    const evidenceWindow = window.open("about:blank", "_blank");
+    try {
+      const res = await axios.get(
+        `${API}/api/admin/sellers/${sellerId}/verification/${check}/evidence/${index}`,
+        { headers }
+      );
+      if (!res.data?.url) throw new Error("No evidence link was returned");
+      if (evidenceWindow) {
+        evidenceWindow.location.href = res.data.url;
+      } else {
+        window.location.assign(res.data.url);
+      }
+    } catch (err) {
+      if (evidenceWindow) evidenceWindow.close();
+      showToast(err.response?.data?.error || err.message || "Unable to open private evidence");
+    }
+  };
+
   const fetchAll = async () => {
     try {
       setLoading(true);
@@ -1484,6 +1503,7 @@ ${url}`, "success");
                           </div>
                           {s.sellerType === "business" && (
                             <div style={{ display: "flex", gap: "6px", flexWrap: "wrap" }}>
+                              {v.cac?.evidence?.publicId && <button style={actionStyle} onClick={() => viewSellerEvidence(s._id, "cac", 0)}>View CAC evidence</button>}
                               <button style={actionStyle} onClick={() => reviewSellerVerification(s._id, "cac", "under_review")}>Review</button>
                               <button style={actionStyle} onClick={() => reviewSellerVerification(s._id, "cac", "verified")}>Approve CAC</button>
                               <button style={actionStyle} onClick={() => reviewSellerVerification(s._id, "cac", "rejected")}>Reject</button>
@@ -1552,6 +1572,7 @@ ${url}`, "success");
                             </div>
                           </div>
                           <div style={{ display: "flex", gap: "6px", flexWrap: "wrap" }}>
+                            {v.liveAddress?.proofEvidence?.publicId && <button style={actionStyle} onClick={() => viewSellerEvidence(s._id, "liveAddress", 0)}>View address proof</button>}
                             <button style={actionStyle} onClick={() => reviewSellerVerification(s._id, "liveAddress", "under_review")}>Review</button>
                             <button style={actionStyle} onClick={() => reviewSellerVerification(s._id, "liveAddress", "verified")}>Approve</button>
                             <button style={actionStyle} onClick={() => reviewSellerVerification(s._id, "liveAddress", "rejected")}>Reject</button>
@@ -1566,6 +1587,9 @@ ${url}`, "success");
                             </div>
                           </div>
                           <div style={{ display: "flex", gap: "6px", flexWrap: "wrap" }}>
+                            {(v.shop?.evidence || []).map((evidence, index) => evidence?.publicId && (
+                              <button key={index} style={actionStyle} onClick={() => viewSellerEvidence(s._id, "shop", index)}>View shop photo {index + 1}</button>
+                            ))}
                             <button style={actionStyle} onClick={() => reviewSellerVerification(s._id, "shop", "under_review")}>Review</button>
                             <button style={actionStyle} onClick={() => reviewSellerVerification(s._id, "shop", "verified")}>Approve</button>
                             <button style={actionStyle} onClick={() => reviewSellerVerification(s._id, "shop", "rejected")}>Reject</button>

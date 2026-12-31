@@ -90,6 +90,113 @@ const phoneCheckUpload = multer({
   }
 });
 
+// Private seller verification evidence uploads — separate from public product uploads.
+const verificationUpload = multer({
+  storage,
+  limits: {
+    fileSize: 5 * 1024 * 1024,
+    files: 5,
+    fields: 10,
+    parts: 20
+  }
+});
+
+
+// Validate and privately store seller verification evidence.
+async function uploadSellerVerificationEvidence(
+  file,
+  sellerId,
+  allowedMimes = [
+    "application/pdf",
+    "image/jpeg",
+    "image/png",
+    "image/webp"
+  ]
+) {
+  if (!file || !Buffer.isBuffer(file.buffer) || !file.buffer.length) {
+    throw new Error("A valid evidence file is required");
+  }
+
+  if (file.buffer.length > 5 * 1024 * 1024) {
+    throw new Error("Evidence files must not exceed 5 MB");
+  }
+
+  const { fileTypeFromBuffer } = await import("file-type");
+  const detected = await fileTypeFromBuffer(file.buffer);
+
+  const allowedTypes = {
+    "application/pdf": { resourceType: "raw", extension: "pdf" },
+    "image/jpeg": { resourceType: "image", extension: "jpg" },
+    "image/png": { resourceType: "image", extension: "png" },
+    "image/webp": { resourceType: "image", extension: "webp" }
+  };
+
+  const accepted = detected && allowedTypes[detected.mime];
+  if (
+    !accepted ||
+    !allowedMimes.includes(detected.mime) ||
+    detected.ext !== accepted.extension
+  ) {
+    const error = new Error(
+      allowedMimes.every(mime => mime.startsWith("image/"))
+        ? "Shop photos must be genuine JPEG, PNG, or WebP images"
+        : "Evidence must be a genuine PDF, JPEG, PNG, or WebP file"
+    );
+    error.status = 400;
+    throw error;
+  }
+
+  const originalName = String(file.originalname || "evidence")
+    .split(/[\\/]/).pop()
+    .replace(/[^a-zA-Z0-9._-]/g, "_")
+    .slice(0, 120) || "evidence";
+
+  const result = await new Promise((resolve, reject) => {
+    cloudinary.uploader.upload_stream(
+      {
+        folder: `techmart/seller-verification/${String(sellerId)}`,
+        resource_type: accepted.resourceType,
+        type: "authenticated",
+        overwrite: false,
+        use_filename: false,
+        unique_filename: true
+      },
+      (error, uploaded) => {
+        if (error) reject(error);
+        else if (!uploaded || !uploaded.public_id) {
+          reject(new Error("Cloudinary did not return an evidence identifier"));
+        } else resolve(uploaded);
+      }
+    ).end(file.buffer);
+  });
+
+  return {
+    publicId: result.public_id,
+    resourceType: result.resource_type,
+    format: result.format || accepted.extension,
+    originalName,
+    mimeType: detected.mime,
+    uploadedAt: new Date()
+  };
+}
+
+// Remove an authenticated evidence asset if its database save fails.
+async function deleteSellerVerificationEvidence(evidence) {
+  if (!evidence || !evidence.publicId) return;
+
+  const resourceType = ["image", "raw"].includes(evidence.resourceType)
+    ? evidence.resourceType
+    : null;
+
+  if (!resourceType) return;
+
+  await cloudinary.uploader.destroy(evidence.publicId, {
+    resource_type: resourceType,
+    type: "authenticated",
+    invalidate: true
+  });
+}
+
 // Strong password security rule
 function isStrongPassword(password) {
   return /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[!@#$%^&*]).{8,}$/.test(password);
@@ -2290,7 +2397,15 @@ const SellerSchema = new mongoose.Schema({
         default: "not_submitted"
       },
       verifiedAt: { type: Date, default: null },
-      reviewerNote: { type: String, default: "" }
+      reviewerNote: { type: String, default: "" },
+      evidence: {
+        publicId: { type: String, default: "" },
+        resourceType: { type: String, default: "" },
+        format: { type: String, default: "" },
+        originalName: { type: String, default: "" },
+        mimeType: { type: String, default: "" },
+        uploadedAt: { type: Date, default: null }
+      }
     },
     bank: {
       status: {
@@ -2343,6 +2458,14 @@ const SellerSchema = new mongoose.Schema({
       },
       address: { type: String, default: "" },
       proofReference: { type: String, default: "" },
+      proofEvidence: {
+        publicId: { type: String, default: "" },
+        resourceType: { type: String, default: "" },
+        format: { type: String, default: "" },
+        originalName: { type: String, default: "" },
+        mimeType: { type: String, default: "" },
+        uploadedAt: { type: Date, default: null }
+      },
       verifiedAt: { type: Date, default: null }
     },
     shop: {
@@ -2352,6 +2475,14 @@ const SellerSchema = new mongoose.Schema({
         default: "not_submitted"
       },
       photoReferences: [{ type: String }],
+      evidence: [{
+        publicId: { type: String, default: "" },
+        resourceType: { type: String, default: "" },
+        format: { type: String, default: "" },
+        originalName: { type: String, default: "" },
+        mimeType: { type: String, default: "" },
+        uploadedAt: { type: Date, default: null }
+      }],
       verifiedAt: { type: Date, default: null },
       reviewerNote: { type: String, default: "" }
     }
@@ -5430,6 +5561,104 @@ function getSellerVerificationSummary(seller) {
   };
 }
 
+// Admin-only access to private seller verification evidence.
+// Signed download links expire after five minutes.
+app.get(
+  "/api/admin/sellers/:id/verification/:check/evidence/:index",
+  adminOnly,
+  async (req, res) => {
+    try {
+      const { id, check } = req.params;
+      const index = Number(req.params.index);
+
+      if (!Number.isInteger(index) || index < 0) {
+        return res.status(400).json({ error: "Invalid evidence index" });
+      }
+
+      if (!["cac", "liveAddress", "shop"].includes(check)) {
+        return res.status(400).json({ error: "Invalid evidence category" });
+      }
+
+      if ((check === "cac" || check === "liveAddress") && index !== 0) {
+        return res.status(400).json({ error: "Invalid evidence index" });
+      }
+
+      const seller = await Seller.findById(id)
+        .select("sellerType verification.cac.evidence verification.liveAddress.proofEvidence verification.shop.evidence");
+
+      if (!seller) {
+        return res.status(404).json({ error: "Seller not found" });
+      }
+
+      if (check === "cac" && seller.sellerType !== "business") {
+        return res.status(400).json({
+          error: "CAC evidence does not apply to individual sellers"
+        });
+      }
+
+      let evidence = null;
+
+      if (check === "cac") {
+        evidence = seller.verification?.cac?.evidence;
+      } else if (check === "liveAddress") {
+        evidence = seller.verification?.liveAddress?.proofEvidence;
+      } else {
+        evidence = seller.verification?.shop?.evidence?.[index];
+      }
+
+      if (!evidence?.publicId || !evidence?.format) {
+        return res.status(404).json({ error: "Evidence not found" });
+      }
+
+      const expectedFolder =
+        `techmart/seller-verification/${String(seller._id)}/`;
+
+      if (!evidence.publicId.startsWith(expectedFolder)) {
+        console.error("Seller evidence folder ownership check failed", {
+          sellerId: String(seller._id),
+          check
+        });
+        return res.status(403).json({ error: "Evidence ownership validation failed" });
+      }
+
+      if (
+        !["image", "raw"].includes(evidence.resourceType) ||
+        !/^[a-zA-Z0-9]+$/.test(evidence.format)
+      ) {
+        return res.status(400).json({ error: "Invalid evidence metadata" });
+      }
+
+      const expiresAt = Math.floor(Date.now() / 1000) + 300;
+
+      const url = cloudinary.utils.private_download_url(
+        evidence.publicId,
+        evidence.format,
+        {
+          resource_type: evidence.resourceType,
+          type: "authenticated",
+          expires_at: expiresAt
+        }
+      );
+
+      return res.json({
+        success: true,
+        url,
+        expiresAt
+      });
+    } catch (err) {
+      console.error("Admin evidence access failed:", err.message);
+
+      if (err.name === "CastError") {
+        return res.status(400).json({ error: "Invalid seller ID" });
+      }
+
+      return res.status(500).json({
+        error: "Could not generate the private evidence link"
+      });
+    }
+  }
+);
+
 // --- SELLER VERIFICATION REVIEW (Admin) ---
 app.patch("/api/admin/sellers/:id/verification/:check", adminOnly, async (req, res) => {
   try {
@@ -7876,6 +8105,242 @@ async function sellerAuth(req, res, next) {
 };
 
 
+// Seller verification evidence submissions.
+// All submissions are pending until an administrator completes review.
+
+app.post(
+  "/api/seller/verification/cac",
+  sellerAuth,
+  verificationUpload.single("cacEvidence"),
+  async (req, res) => {
+    let evidence = null;
+    try {
+      if (!req.file) {
+        return res.status(400).json({ error: "Upload your CAC evidence document" });
+      }
+
+      const seller = await Seller.findById(req.seller.id);
+      if (!seller) return res.status(404).json({ error: "Seller account not found" });
+
+      if (seller.sellerType !== "business") {
+        return res.status(400).json({
+          error: "CAC evidence is only required for business sellers"
+        });
+      }
+
+      if (!seller.businessLegalName || !seller.cacRegistrationNumber) {
+        return res.status(400).json({
+          error: "Complete your registered business details before submitting CAC evidence"
+        });
+      }
+
+      evidence = await uploadSellerVerificationEvidence(req.file, seller._id);
+
+      seller.verification.cac.evidence = evidence;
+      seller.verification.cac.status = "pending";
+      seller.verification.cac.verifiedAt = null;
+      seller.verification.cac.reviewerNote = "";
+
+      await seller.save();
+
+      return res.json({
+        success: true,
+        message: "CAC evidence submitted for administrator review",
+        status: "pending"
+      });
+    } catch (err) {
+      if (evidence) {
+        try { await deleteSellerVerificationEvidence(evidence); }
+        catch (cleanupError) {
+          console.error("CAC evidence cleanup failed:", cleanupError.message);
+        }
+      }
+      console.error("CAC evidence submission failed:", err.message);
+      return res.status(err.status === 400 ? 400 : 500).json({
+        error: err.status === 400
+          ? err.message
+          : "Could not submit CAC evidence"
+      });
+    }
+  }
+);
+
+app.post(
+  "/api/seller/verification/guarantors",
+  sellerAuth,
+  async (req, res) => {
+    try {
+      const references = req.body?.references;
+
+      if (!Array.isArray(references) || references.length < 1 || references.length > 3) {
+        return res.status(400).json({
+          error: "Submit between one and three guarantor references"
+        });
+      }
+
+      const cleanedReferences = [];
+
+      for (const reference of references) {
+        const name = sanitize(String(reference?.name || "")).trim().slice(0, 100);
+        const phone = String(reference?.phone || "").trim();
+        const relationship = sanitize(
+          String(reference?.relationship || "")
+        ).trim().slice(0, 60);
+
+        if (
+          name.length < 2 ||
+          !/^\+?[0-9\s()-]{7,20}$/.test(phone) ||
+          relationship.length < 2 ||
+          reference?.consent !== true
+        ) {
+          return res.status(400).json({
+            error: "Each guarantor needs a valid name, phone, relationship and your consent declaration"
+          });
+        }
+
+        cleanedReferences.push({
+          name,
+          phone,
+          relationship,
+          consent: true,
+          status: "pending"
+        });
+      }
+
+      const seller = await Seller.findById(req.seller.id);
+      if (!seller) return res.status(404).json({ error: "Seller account not found" });
+
+      seller.verification.guarantors.references = cleanedReferences;
+      seller.verification.guarantors.status = "pending";
+      seller.verification.guarantors.verifiedAt = null;
+
+      await seller.save();
+
+      return res.json({
+        success: true,
+        message: "Guarantor references submitted for review and contact",
+        status: "pending",
+        consentMeaning: "You declared that the listed guarantors have agreed to be contacted. This declaration is not independent confirmation."
+      });
+    } catch (err) {
+      console.error("Guarantor submission failed:", err.message);
+      return res.status(500).json({ error: "Could not submit guarantor references" });
+    }
+  }
+);
+
+app.post(
+  "/api/seller/verification/live-address",
+  sellerAuth,
+  verificationUpload.single("addressProof"),
+  async (req, res) => {
+    let evidence = null;
+    try {
+      const address = sanitize(String(req.body?.address || "")).trim();
+
+      if (address.length < 10 || address.length > 500) {
+        return res.status(400).json({
+          error: "Enter a complete address between 10 and 500 characters"
+        });
+      }
+
+      if (!req.file) {
+        return res.status(400).json({ error: "Upload proof of your live address" });
+      }
+
+      const seller = await Seller.findById(req.seller.id);
+      if (!seller) return res.status(404).json({ error: "Seller account not found" });
+
+      evidence = await uploadSellerVerificationEvidence(req.file, seller._id);
+
+      seller.verification.liveAddress.address = address;
+      seller.verification.liveAddress.proofReference = evidence.publicId;
+      seller.verification.liveAddress.proofEvidence = evidence;
+      seller.verification.liveAddress.status = "pending";
+      seller.verification.liveAddress.verifiedAt = null;
+
+      await seller.save();
+
+      return res.json({
+        success: true,
+        message: "Address evidence submitted for administrator review",
+        status: "pending"
+      });
+    } catch (err) {
+      if (evidence) {
+        try { await deleteSellerVerificationEvidence(evidence); }
+        catch (cleanupError) {
+          console.error("Address evidence cleanup failed:", cleanupError.message);
+        }
+      }
+      console.error("Address evidence submission failed:", err.message);
+      return res.status(err.status === 400 ? 400 : 500).json({
+        error: err.status === 400
+          ? err.message
+          : "Could not submit address evidence"
+      });
+    }
+  }
+);
+
+app.post(
+  "/api/seller/verification/shop",
+  sellerAuth,
+  verificationUpload.array("shopPhotos", 5),
+  async (req, res) => {
+    const uploadedEvidence = [];
+    try {
+      if (!req.files?.length || req.files.length > 5) {
+        return res.status(400).json({
+          error: "Upload between one and five shop photos"
+        });
+      }
+
+      const seller = await Seller.findById(req.seller.id);
+      if (!seller) return res.status(404).json({ error: "Seller account not found" });
+
+      for (const file of req.files) {
+        uploadedEvidence.push(
+          await uploadSellerVerificationEvidence(file, seller._id, [
+            "image/jpeg",
+            "image/png",
+            "image/webp"
+          ])
+        );
+      }
+
+      seller.verification.shop.evidence = uploadedEvidence;
+      seller.verification.shop.photoReferences =
+        uploadedEvidence.map(item => item.publicId);
+      seller.verification.shop.status = "pending";
+      seller.verification.shop.verifiedAt = null;
+      seller.verification.shop.reviewerNote = "";
+
+      await seller.save();
+
+      return res.json({
+        success: true,
+        message: "Shop photos submitted for administrator review",
+        status: "pending",
+        photoCount: uploadedEvidence.length
+      });
+    } catch (err) {
+      for (const evidence of uploadedEvidence) {
+        try { await deleteSellerVerificationEvidence(evidence); }
+        catch (cleanupError) {
+          console.error("Shop evidence cleanup failed:", cleanupError.message);
+        }
+      }
+      console.error("Shop photo submission failed:", err.message);
+      return res.status(err.status === 400 ? 400 : 500).json({
+        error: err.status === 400
+          ? err.message
+          : "Could not submit shop photos"
+      });
+    }
+  }
+);
+
 // Seller bank details — provider verification is performed server-side
 app.get("/api/seller/bank-details", sellerAuth, async (req, res) => {
   try {
@@ -8012,16 +8477,40 @@ app.post("/api/seller/bank-details", sellerAuth, async (req, res) => {
 // Get seller dashboard stats
 app.get("/api/seller/dashboard", sellerAuth, async (req, res) => {
   try {
-    const seller = await Seller.findById(req.seller.id).select("-password");
+    const seller = await Seller.findById(req.seller.id)
+      .select("name email storeName storeDescription storeLocation storeBanner storeLogo storeColor sellerType status verified verification");
+
+    if (!seller) {
+      return res.status(404).json({ error: "Seller account not found" });
+    }
+
+    const verificationSummary = getSellerVerificationSummary(seller);
+
+    const safeSeller = {
+      _id: seller._id,
+      name: seller.name,
+      email: seller.email,
+      storeName: seller.storeName,
+      storeDescription: seller.storeDescription,
+      storeLocation: seller.storeLocation,
+      storeBanner: seller.storeBanner,
+      storeLogo: seller.storeLogo,
+      storeColor: seller.storeColor,
+      sellerType: seller.sellerType,
+      status: seller.status,
+      verified: seller.verified
+    };
+
     const products = await Product.find({ vendorId: req.seller.id });
     const orders = await Order.find({ "items.vendorId": req.seller.id, status: { $in: ["Paid", "Shipped", "Delivered"] } });
     const revenue = orders.reduce((sum, o) => {
       const sellerItems = o.items.filter(i => i.vendorId === req.seller.id.toString());
       return sum + sellerItems.reduce((s, i) => s + (i.price * (i.quantity || 1)), 0);
     }, 0);
+
     res.json({
-      seller,
-      verificationSummary: getSellerVerificationSummary(seller),
+      seller: safeSeller,
+      verificationSummary,
       products,
       totalProducts: products.length,
       totalOrders: orders.length,

@@ -29,6 +29,10 @@ export default function SellerDashboard() {
   const [images, setImages] = useState([]);
   const [uploading, setUploading] = useState(false);
   const [msg, setMsg] = useState("");
+  const [verificationBusy, setVerificationBusy] = useState("");
+  const [guarantors, setGuarantors] = useState([
+    { name: "", phone: "", relationship: "", consent: false }
+  ]);
   const [storefront, setStorefront] = useState({ storeDescription: "", storeLocation: "", storeBanner: "", storeLogo: "", storeColor: "#ffc21a" });
   const [newPayout, setNewPayout] = useState({ amount: "", bankName: "", accountNumber: "", accountName: "" });
   const [selectedDispute, setSelectedDispute] = useState(null);
@@ -77,6 +81,43 @@ export default function SellerDashboard() {
     } catch (err) {
       if (err.response?.status === 401) navigate("/seller/login");
     } finally { setLoading(false); }
+  };
+
+  const submitVerificationFile = async (e, endpoint, fieldName, busyKey, successMessage) => {
+    e.preventDefault();
+    const form = e.currentTarget;
+    const formData = new FormData(form);
+    setMsg("");
+    setVerificationBusy(busyKey);
+    try {
+      await axios.post(`${API}${endpoint}`, formData, { headers });
+      setMsg(successMessage);
+      form.reset();
+      await fetchAll();
+    } catch (err) {
+      setMsg(err.response?.data?.error || "Verification submission failed. Please try again.");
+    } finally {
+      setVerificationBusy("");
+    }
+  };
+
+  const submitGuarantors = async (e) => {
+    e.preventDefault();
+    setMsg("");
+    setVerificationBusy("guarantors");
+    try {
+      await axios.post(
+        `${API}/api/seller/verification/guarantors`,
+        { references: guarantors },
+        { headers }
+      );
+      setMsg("Guarantor references submitted for review.");
+      await fetchAll();
+    } catch (err) {
+      setMsg(err.response?.data?.error || "Guarantor submission failed.");
+    } finally {
+      setVerificationBusy("");
+    }
   };
 
   const handleImageUpload = async (e) => {
@@ -205,7 +246,7 @@ export default function SellerDashboard() {
   if (loading) return <div style={{ minHeight: "100vh", background: "var(--bg-primary)", display: "flex", alignItems: "center", justifyContent: "center", color: "var(--text-primary)" }}>Loading...</div>;
 
   const inp = { width: "100%", padding: "12px 16px", background: "var(--bg-secondary)", border: "1px solid var(--border-color)", borderRadius: "10px", color: "var(--text-primary)", fontSize: "14px", outline: "none", boxSizing: "border-box", marginBottom: "12px" };
-  const TABS = ["Overview", "Analytics", "Orders", "Products", "Storefront", "Wallet", "Payouts", "Disputes", "Messages", "Promote"];
+  const TABS = ["Overview", "Verification", "Analytics", "Orders", "Products", "Storefront", "Wallet", "Payouts", "Disputes", "Messages", "Promote"];
 
   const ordersNeedingAction = orders.filter(order => ["Paid", "Processing"].includes(order.status)).length;
   const activeDisputes = disputes.filter(dispute => ["open", "seller_responded"].includes(dispute.status)).length;
@@ -363,6 +404,121 @@ export default function SellerDashboard() {
       )}
 
       {/* ANALYTICS */}
+
+      {tab === "Verification" && (
+        <div style={{ display: "grid", gap: "16px", maxWidth: "850px" }}>
+          <div style={{ background: "var(--bg-card)", border: "1px solid var(--border-color)", borderRadius: "12px", padding: "18px" }}>
+            <h3 style={{ color: "var(--text-primary)", margin: "0 0 8px" }}>Seller verification</h3>
+            <p style={{ color: "var(--text-muted)", fontSize: "13px", lineHeight: 1.6, margin: 0 }}>
+              Submit genuine business, guarantor, address and shop evidence. Submissions are private and remain pending until reviewed by TechMart.
+            </p>
+          </div>
+
+          {data?.seller?.sellerType === "business" && (
+            <form onSubmit={(e) => submitVerificationFile(e, "/api/seller/verification/cac", "cacEvidence", "cac", "CAC evidence submitted for review.")}
+              style={{ background: "var(--bg-card)", border: "1px solid var(--border-color)", borderRadius: "12px", padding: "18px" }}>
+              <h3 style={{ color: "var(--text-primary)", margin: "0 0 12px" }}>1. CAC business registration</h3>
+              <label style={{ display: "block", color: "var(--text-secondary)", fontSize: "13px", marginBottom: "6px" }}>Registered business name</label>
+              <input name="legalName" required defaultValue={data?.seller?.businessLegalName || seller.businessLegalName || ""}
+                style={{ width: "100%", padding: "11px", marginBottom: "12px", borderRadius: "8px", border: "1px solid var(--border-color)", background: "var(--bg-secondary)", color: "var(--text-primary)" }} />
+              <label style={{ display: "block", color: "var(--text-secondary)", fontSize: "13px", marginBottom: "6px" }}>CAC registration number</label>
+              <input name="registrationNumber" required defaultValue={data?.seller?.cacRegistrationNumber || seller.cacRegistrationNumber || ""}
+                style={{ width: "100%", padding: "11px", marginBottom: "12px", borderRadius: "8px", border: "1px solid var(--border-color)", background: "var(--bg-secondary)", color: "var(--text-primary)" }} />
+              <label style={{ display: "block", color: "var(--text-secondary)", fontSize: "13px", marginBottom: "6px" }}>CAC certificate (PDF, JPEG, PNG or WebP; max 5 MB)</label>
+              <input name="cacEvidence" type="file" required accept=".pdf,.jpg,.jpeg,.png,.webp,application/pdf,image/jpeg,image/png,image/webp"
+                style={{ display: "block", color: "var(--text-primary)", marginBottom: "14px" }} />
+              <button disabled={!!verificationBusy} style={{ padding: "11px 18px", border: 0, borderRadius: "8px", background: "var(--cta-primary)", color: "#171717", fontWeight: 700, cursor: "pointer" }}>
+                {verificationBusy === "cac" ? "Submitting…" : "Submit CAC evidence"}
+              </button>
+            </form>
+          )}
+
+          <form onSubmit={submitGuarantors}
+            style={{ background: "var(--bg-card)", border: "1px solid var(--border-color)", borderRadius: "12px", padding: "18px" }}>
+            <h3 style={{ color: "var(--text-primary)", margin: "0 0 8px" }}>2. Guarantor / community references</h3>
+            <p style={{ color: "var(--text-muted)", fontSize: "12px", margin: "0 0 14px" }}>
+              Provide 1–3 references. The consent checkbox is your declaration that you have permission to provide their contact details; TechMart may contact them independently.
+            </p>
+            {guarantors.map((reference, index) => (
+              <div key={index} style={{ padding: "12px", marginBottom: "10px", border: "1px solid var(--border-color)", borderRadius: "8px" }}>
+                <strong style={{ color: "var(--text-primary)", fontSize: "13px" }}>Reference {index + 1}</strong>
+                <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(180px,1fr))", gap: "9px", marginTop: "10px" }}>
+                  {[
+                    ["name", "Full name", "text"],
+                    ["phone", "Phone number", "tel"],
+                    ["relationship", "Relationship", "text"]
+                  ].map(([field, label, type]) => (
+                    <label key={field} style={{ color: "var(--text-secondary)", fontSize: "12px" }}>
+                      {label}
+                      <input type={type} required value={reference[field]}
+                        onChange={e => setGuarantors(current => current.map((item, i) => i === index ? { ...item, [field]: e.target.value } : item))}
+                        style={{ display: "block", width: "100%", boxSizing: "border-box", padding: "10px", marginTop: "5px", borderRadius: "8px", border: "1px solid var(--border-color)", background: "var(--bg-secondary)", color: "var(--text-primary)" }} />
+                    </label>
+                  ))}
+                </div>
+                <label style={{ display: "flex", gap: "8px", alignItems: "flex-start", color: "var(--text-secondary)", fontSize: "12px", marginTop: "12px" }}>
+                  <input type="checkbox" required checked={reference.consent}
+                    onChange={e => setGuarantors(current => current.map((item, i) => i === index ? { ...item, consent: e.target.checked } : item))} />
+                  I confirm I have permission to submit this person's details and request that TechMart contact them.
+                </label>
+                {guarantors.length > 1 && (
+                  <button type="button" onClick={() => setGuarantors(current => current.filter((_, i) => i !== index))}
+                    style={{ marginTop: "9px", padding: "6px 10px", borderRadius: "6px", border: "1px solid var(--border-color)", background: "transparent", color: "var(--text-secondary)" }}>Remove reference</button>
+                )}
+              </div>
+            ))}
+            {guarantors.length < 3 && (
+              <button type="button" onClick={() => setGuarantors(current => [...current, { name: "", phone: "", relationship: "", consent: false }])}
+                style={{ padding: "8px 12px", borderRadius: "8px", border: "1px solid var(--border-color)", background: "transparent", color: "var(--text-primary)", marginRight: "8px" }}>+ Add reference</button>
+            )}
+            <button disabled={!!verificationBusy} style={{ padding: "10px 16px", border: 0, borderRadius: "8px", background: "var(--cta-primary)", color: "#171717", fontWeight: 700, cursor: "pointer" }}>
+              {verificationBusy === "guarantors" ? "Submitting…" : "Submit references"}
+            </button>
+          </form>
+
+          <form onSubmit={(e) => submitVerificationFile(e, "/api/seller/verification/live-address", "addressProof", "address", "Address evidence submitted for review.")}
+            style={{ background: "var(--bg-card)", border: "1px solid var(--border-color)", borderRadius: "12px", padding: "18px" }}>
+            <h3 style={{ color: "var(--text-primary)", margin: "0 0 12px" }}>3. Live address verification</h3>
+            <label style={{ display: "block", color: "var(--text-secondary)", fontSize: "13px", marginBottom: "6px" }}>Full shop / business address</label>
+            <textarea name="address" required minLength={10} maxLength={500} rows={3}
+              placeholder="Enter the complete physical address"
+              style={{ width: "100%", boxSizing: "border-box", padding: "11px", marginBottom: "12px", borderRadius: "8px", border: "1px solid var(--border-color)", background: "var(--bg-secondary)", color: "var(--text-primary)" }} />
+            <label style={{ display: "block", color: "var(--text-secondary)", fontSize: "13px", marginBottom: "6px" }}>Address proof (PDF, JPEG, PNG or WebP; max 5 MB)</label>
+            <input name="addressProof" type="file" required accept=".pdf,.jpg,.jpeg,.png,.webp,application/pdf,image/jpeg,image/png,image/webp"
+              style={{ display: "block", color: "var(--text-primary)", marginBottom: "14px" }} />
+            <button disabled={!!verificationBusy} style={{ padding: "11px 18px", border: 0, borderRadius: "8px", background: "var(--cta-primary)", color: "#171717", fontWeight: 700, cursor: "pointer" }}>
+              {verificationBusy === "address" ? "Submitting…" : "Submit address proof"}
+            </button>
+          </form>
+
+          <form onSubmit={(e) => {
+            const files = e.currentTarget.querySelector('input[name="shopPhotos"]').files;
+            if (!files.length || files.length > 5) {
+              e.preventDefault();
+              setMsg("Please select between 1 and 5 shop photos.");
+              return;
+            }
+            submitVerificationFile(e, "/api/seller/verification/shop", "shopPhotos", "shop", "Shop photos submitted for review.");
+          }}
+            style={{ background: "var(--bg-card)", border: "1px solid var(--border-color)", borderRadius: "12px", padding: "18px" }}>
+            <h3 style={{ color: "var(--text-primary)", margin: "0 0 8px" }}>4. Physical shop photos</h3>
+            <p style={{ color: "var(--text-muted)", fontSize: "12px", margin: "0 0 12px" }}>Upload 1–5 genuine photos of your shop or business premises. JPEG, PNG or WebP only; max 5 MB each.</p>
+            <input name="shopPhotos" type="file" required multiple accept="image/jpeg,image/png,image/webp,.jpg,.jpeg,.png,.webp"
+              style={{ display: "block", color: "var(--text-primary)", marginBottom: "14px" }} />
+            <button disabled={!!verificationBusy} style={{ padding: "11px 18px", border: 0, borderRadius: "8px", background: "var(--cta-primary)", color: "#171717", fontWeight: 700, cursor: "pointer" }}>
+              {verificationBusy === "shop" ? "Submitting…" : "Submit shop photos"}
+            </button>
+          </form>
+
+          <div style={{ background: "var(--bg-card)", border: "1px solid var(--border-color)", borderRadius: "12px", padding: "16px" }}>
+            <h3 style={{ color: "var(--text-primary)", margin: "0 0 7px" }}>NIN and face matching</h3>
+            <p style={{ color: "var(--text-muted)", fontSize: "12px", margin: 0 }}>
+              This check remains pending until TechMart connects an authorized identity-verification provider. Do not upload NIN documents or facial images here.
+            </p>
+          </div>
+        </div>
+      )}
+
       {tab === "Analytics" && (
         <div>
           <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "16px" }}>
@@ -1271,6 +1427,9 @@ export default function SellerDashboard() {
         </button>
         <button className={tab === "Wallet" ? "active" : ""} aria-current={tab === "Wallet" ? "page" : undefined} onClick={() => { setTab("Wallet"); setShowAddProduct(false); }}>
           <span>₦</span><span>Wallet</span>
+        </button>
+        <button className={tab === "Verification" ? "active" : ""} aria-current={tab === "Verification" ? "page" : undefined} onClick={() => { setTab("Verification"); setShowAddProduct(false); }}>
+          <span>✓</span><span>Verify</span>
         </button>
       </nav>
     </div>
