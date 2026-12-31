@@ -274,6 +274,58 @@ export default function SellerDashboard() {
               ))}
             </div>
           </div>
+          {/* SELLER VERIFICATION OVERVIEW */}
+          {data?.verificationSummary && (() => {
+            const checks = data.verificationSummary.checks || {};
+            const items = [
+              ...(data.seller?.sellerType === "business"
+                ? [{ key: "cac", label: "Business registration (CAC)" }]
+                : []),
+              { key: "bank", label: "Bank account verification" },
+              { key: "ninFaceMatch", label: "NIN and face match" },
+              { key: "guarantors", label: "Guarantor references" },
+              { key: "liveAddress", label: "Live address verification" },
+              { key: "shop", label: "Physical shop verification" },
+            ];
+            const completed = items.filter(item => checks[item.key]).length;
+            const allChecksComplete = completed === items.length;
+
+            return (
+              <div style={{ background: "var(--bg-card)", border: "1px solid var(--border-color)", borderRadius: "12px", padding: "16px", marginBottom: "20px" }}>
+                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: "12px", flexWrap: "wrap", marginBottom: "12px" }}>
+                  <div>
+                    <h3 style={{ color: "var(--text-primary)", fontSize: "15px", margin: "0 0 5px" }}>Seller Verification</h3>
+                    <p style={{ color: "var(--text-muted)", fontSize: "12px", margin: 0 }}>
+                      {completed} of {items.length} required checks completed
+                    </p>
+                  </div>
+                  <Badge tone={data.seller?.verified ? "good" : "warn"}>
+                    {data.seller?.verified ? "VERIFIED" : "IN PROGRESS"}
+                  </Badge>
+                </div>
+                <div style={{ height: "7px", background: "var(--bg-secondary)", borderRadius: "10px", overflow: "hidden", marginBottom: "12px" }}>
+                  <div style={{ width: `${items.length ? (completed / items.length) * 100 : 0}%`, height: "100%", background: "var(--cta-primary)", borderRadius: "10px" }} />
+                </div>
+                <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(190px, 1fr))", gap: "9px" }}>
+                  {items.map(item => (
+                    <div key={item.key} style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: "8px", padding: "10px", border: "1px solid var(--border-color)", borderRadius: "8px" }}>
+                      <span style={{ color: "var(--text-primary)", fontSize: "12px" }}>{item.label}</span>
+                      <span style={{ color: checks[item.key] ? "#16a34a" : "#d97706", fontSize: "11px", fontWeight: "700", whiteSpace: "nowrap" }}>
+                        {checks[item.key] ? "✓ Complete" : "Pending"}
+                      </span>
+                    </div>
+                  ))}
+                </div>
+                <p style={{ color: "var(--text-muted)", fontSize: "12px", margin: "12px 0 0" }}>
+                  {data.seller?.verified
+                    ? "Your seller verification is complete."
+                    : allChecksComplete
+                      ? "All checks are complete. Final seller approval is still required before your verified badge activates."
+                      : "Outstanding checks must be completed and reviewed before your verified badge can activate."}
+                </p>
+              </div>
+            );
+          })()}
           <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(140px, 1fr))", gap: "12px", marginBottom: "20px" }}>
             {statCards.map((s, i) => (
               <div key={i} style={{ background: "var(--bg-card)", border: "1px solid var(--border-color)", borderRadius: "12px", padding: "16px" }}>

@@ -8019,7 +8019,14 @@ app.get("/api/seller/dashboard", sellerAuth, async (req, res) => {
       const sellerItems = o.items.filter(i => i.vendorId === req.seller.id.toString());
       return sum + sellerItems.reduce((s, i) => s + (i.price * (i.quantity || 1)), 0);
     }, 0);
-    res.json({ seller, products, totalProducts: products.length, totalOrders: orders.length, revenue });
+    res.json({
+      seller,
+      verificationSummary: getSellerVerificationSummary(seller),
+      products,
+      totalProducts: products.length,
+      totalOrders: orders.length,
+      revenue
+    });
   } catch (err) {
     res.status(500).json({ error: "Failed to load dashboard" });
   }
