@@ -10954,178 +10954,20 @@ app.post("/api/orders/:orderId/confirm-delivery", auth, async (req, res) => {
   }
 });
 
-// Cancel order and refund to wallet
-app.post("/api/orders/:orderId/cancel", auth, async (req, res) => {
-  const session = await mongoose.startSession();
-
-  try {
-    const { reason } = req.body;
-    let refundAmount = 0;
-    let isBnpl = false;
-
-    await session.withTransaction(async () => {
-      const order = await Order.findById(req.params.orderId).session(session);
-
-      if (!order) {
-        const error = new Error("Order not found");
-        error.statusCode = 404;
-        throw error;
-      }
-
-      if (order.email !== req.user.email) {
-        const error = new Error("Not your order");
-        error.statusCode = 403;
-        throw error;
-      }
-
-      const activeDispute = await Dispute.findOne({
-        orderId: order._id,
-        status: { $in: ["open", "seller_responded"] }
-      }).session(session);
-
-      if (activeDispute) {
-        const error = new Error(
-          "This order has an unresolved dispute and cannot be cancelled."
-        );
-        error.statusCode = 409;
-        throw error;
-      }
-
-      isBnpl = String(order.paymentMethod || "").toUpperCase() === "BNPL";
-
-      const cancellableStatuses = isBnpl
-        ? ["Paid", "Processing"]
-        : ["Pending", "Processing"];
-
-      if (!cancellableStatuses.includes(order.status)) {
-        const error = new Error(`Cannot cancel an order that is ${order.status}`);
-        error.statusCode = 400;
-        throw error;
-      }
-
-      const existingReturn = await Return.findOne({
-        orderId: order._id,
-        status: { $in: ["pending", "approved", "completed"] }
-      }).session(session);
-
-      if (existingReturn) {
-        const error = new Error("This order has a return request that must be resolved before cancellation");
-        error.statusCode = 409;
-        throw error;
-      }
-
-      let bnplPlan = null;
-
-      if (isBnpl) {
-        bnplPlan = await BNPLPlan.findOne({
-          orderId: order._id
-        }).session(session);
-
-        if (!bnplPlan || ["cancelled", "return_pending"].includes(bnplPlan.status)) {
-          const error = new Error("This BNPL plan cannot be cancelled");
-          error.statusCode = 409;
-          throw error;
-        }
-
-        refundAmount = bnplPlan.payments.reduce((total, payment) => {
-          return payment.status === "paid"
-            ? total + Number(payment.amount || 0)
-            : total;
-        }, 0);
-
-        refundAmount = Math.round(refundAmount * 100) / 100;
-        bnplPlan.status = "cancelled";
-        await bnplPlan.save({ session });
-      } else {
-        refundAmount = Number(order.amount) || 0;
-      }
-
-      const buyer = await User.findOne({ email: order.email }).session(session);
-
-      if (refundAmount > 0) {
-        if (!buyer) {
-          const error = new Error("Buyer account not found for refund");
-          error.statusCode = 404;
-          throw error;
-        }
-
-        buyer.walletBalance = (buyer.walletBalance || 0) + refundAmount;
-        buyer.walletTransactions = buyer.walletTransactions || [];
-        buyer.walletTransactions.push({
-          type: "credit",
-          amount: refundAmount,
-          description: `Refund for cancelled order #${order.trackingNumber || order._id}`,
-          reference: isBnpl
-            ? `BNPL-CANCEL-${order._id}`
-            : `REF-${order._id}`
-        });
-
-        await buyer.save({ session });
-      }
-
-      const previousOrderStatus = order.status;
-      const previousEscrowStatus = order.escrowStatus;
-
-      order.status = "Cancelled";
-      order.cancelledAt = new Date();
-      order.cancelReason = reason || "Cancelled by buyer";
-
-      if (order.escrowStatus === "holding") {
-        order.escrowStatus = "refunded";
-      }
-
-      order.escrowEvents = order.escrowEvents || [];
-      order.escrowEvents.push({
-        type: "order_cancelled",
-        description: refundAmount > 0
-          ? `Order cancelled; ₦${refundAmount.toLocaleString()} credited to buyer wallet.`
-          : "Order cancelled; no refund amount was due.",
-        previousStatus: previousOrderStatus,
-        newStatus: order.status,
-        amount: refundAmount,
-        actor: req.user.email,
-        actorRole: "buyer",
-        reference: isBnpl
-          ? `BNPL-CANCEL-${order._id}`
-          : `REF-${order._id}`,
-        createdAt: new Date()
-      });
-
-      if (previousEscrowStatus === "holding") {
-        order.escrowEvents.push({
-          type: "escrow_refunded",
-          description: "Escrow status changed to refunded following order cancellation.",
-          previousStatus: "holding",
-          newStatus: "refunded",
-          amount: refundAmount,
-          actor: req.user.email,
-          actorRole: "buyer",
-          reference: isBnpl
-            ? `BNPL-CANCEL-${order._id}`
-            : `REF-${order._id}`,
-          createdAt: new Date()
-        });
-      }
-
-      await order.save({ session });
-    });
-
-    res.json({
-      success: true,
-      refundAmount,
-      message: refundAmount > 0
-        ? `Order cancelled. ₦${refundAmount.toLocaleString()} refunded to your TechMart wallet.`
-        : "Order cancelled successfully."
-    });
-  } catch (err) {
-    console.error("Cancel error:", err.message);
-    res.status(err.statusCode || 500).json({
-      error: err.statusCode ? err.message : "Failed to cancel order"
-    });
-  } finally {
-    await session.endSession();
-  }
-});
+// Order cancellation with verified refunds and inventory restoration.
+app.use(require("./routes/orderCancellation")({
+  express,
+  auth,
+  mongoose,
+  Order,
+  User,
+  Dispute,
+  Return,
+  BNPLPlan,
+  Product,
+  axios,
+  paystackSecretKey: process.env.PAYSTACK_SECRET_KEY
+}));
 
 /* ===========================
    🛡️ TRUST & SAFETY
