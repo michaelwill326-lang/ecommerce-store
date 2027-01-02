@@ -460,7 +460,21 @@ export default function Tracking() {
               )}
 
               {/* CANCEL ORDER BUTTON */}
-              {order.isOwner && (order.status === "Pending" || order.status === "Processing") && (
+              {order.isOwner && (
+                (
+                  String(order.paymentMethod || "").trim().toUpperCase() === "BNPL" &&
+                  ["Paid", "Processing"].includes(order.status)
+                ) ||
+                (
+                  String(order.paymentMethod || "").trim().toLowerCase() === "techmart wallet" &&
+                  Number(order.amount || 0) === 0 &&
+                  order.status === "Paid"
+                ) ||
+                (
+                  String(order.paymentMethod || "").trim().toLowerCase() === "paystack" &&
+                  ["Pending", "Processing"].includes(order.status)
+                )
+              ) && (
                 <div style={{ marginTop: "16px" }}>
                   <button onClick={async () => {
                     const reason = window.prompt("Reason for cancellation (optional):");
@@ -474,7 +488,7 @@ export default function Tracking() {
                       });
                       const data = await res.json();
                       if (data.success) {
-                        showToast("Order cancelled. Refund added to your TechMart wallet.", "success");
+                        showToast(data.message || "Order cancelled successfully.", "success");
                         window.location.reload();
                       } else {
                         showToast(data.error || "Could not cancel order", "error");
